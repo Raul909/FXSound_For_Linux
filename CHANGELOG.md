@@ -6,6 +6,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [1.2.1] - 2026-11-30
+
+### Fixed
+- **The AppImage shows its window again on Arch, Manjaro, CachyOS and other distros with a current Mesa ([#516](https://github.com/Raul909/FXSound_For_Linux/issues/516)).** The window stayed blank and the terminal ended with `Could not create default EGL display: EGL_BAD_PARAMETER. Aborting...`, while audio was still routed. The AppImage is built on Ubuntu 22.04 and bundled that release's libwayland, but never Mesa, so the system's newer Mesa got loaded next to the old libwayland, and WebKit could not create its EGL display. None of the `WEBKIT_*` or `LIBGL_ALWAYS_SOFTWARE` workarounds helped, because the failure is in which libraries get loaded. The AppImage now uses the system's libwayland (`scripts/appimage-use-host-wayland.sh`, run by the release build). On current Arch (Mesa 26.3, PipeWire 1.6) it renders and passes every routing test, and CI now checks this on every pull request.
+- **The Snap explains itself on Ubuntu 22.04 and other systems running Ubuntu's PulseAudio.** That PulseAudio has a snap policy that lets only classic snaps load modules, and no snap permission grants it, so the snap can never add the FXSound device there. It used to retry forever with "The audio server won't create the FXSound device"; it now says that PulseAudio doesn't allow this in a snap, and the window points to the AppImage, `.deb` and `.rpm`, which work there. The system's audio is left untouched. The snap works wherever the audio server is PipeWire (Ubuntu 22.10 and newer, Fedora, Mint 22…).
+- **Quitting right after changing a setting could lose all your settings.** On exit FXSound wrote the settings file at the same moment as its delayed background save. The two could leave an unreadable file, which was then ignored at the next launch, so everything reset to defaults. The exit save now waits for the background one.
+- **Far less CPU while the window is open.** The power button and the status light pulsed forever, and since WebKitGTK draws in software here (see `lib.rs`), every frame of that pulse was repainted and re-blurred on the CPU. That cost about 30% of a core for the web view, even in silence; #516 measured 46%. Both now glow steadily. The visualizer also draws at 30 fps instead of 60, since its data changes 20 times a second. In testing, the web view now uses about 4% of a core, with or without music.
+
+### Changed
+- **New app icon** for the menu, the dock, the Snap Store and the website, replacing Tauri's placeholder logo. Its source is `src-tauri/icons/icon.svg`; `scripts/make-icons.sh` regenerates every size.
+- **New screenshots, taken from the running app** on a real PipeWire session (`tests/audio-routing/screenshots.sh`), replacing pre-1.1.4 images that showed a device list the app no longer fakes. The README, `GUIDE.md`, website and Snap Store description were rewritten. They stated that an AUR package existed (it doesn't) and that the snap works everywhere (it needs PipeWire).
+- The Snap now has a proper title, licence, links and icon in the store.
+- Images in `public/` were being built into the app; they're gone, which makes the app smaller.
+
+### Tests
+- The end-to-end routing suite now also checks that the system volume and mute still work through FXSound, that the power button in the real window bypasses and restores processing, and that music already playing when FXSound starts moves into it and back out at exit. It runs on Ubuntu 22.04's PulseAudio 15.99 too.
+- New CI jobs run the release AppImage on current Arch Linux and the Snap on Ubuntu 22.04's PulseAudio.
+- The Docker test harness works with current Ubuntu 24.04 packages again: WirePlumber 0.4.17-1ubuntu4.1 quits without logind, so the tests switch its Bluetooth monitor off.
+
+
 ## [1.2.0] - 2026-10-04
 
 ### Fixed

@@ -3,8 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FXSound for Linux</title>
-  <meta name="description" content="A free, open-source audio enhancer for Linux — 10-band EQ, effects, presets, and real-time visualizer." />
+  <title>FXSound for Linux: system-wide equalizer and audio effects</title>
+  <meta name="description" content="Free, open-source equalizer and audio effects for Linux. A 10-band EQ, bass boost, surround and presets for everything your PC plays, on PipeWire and PulseAudio." />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://fxsound-linux.pages.dev/" />
+  <meta property="og:title" content="FXSound for Linux" />
+  <meta property="og:description" content="Equalizer and effects for everything your PC plays. Free and open source, for PipeWire and PulseAudio." />
+  <meta property="og:image" content="https://fxsound-linux.pages.dev/og-image.png" />
+  <meta name="twitter:card" content="summary_large_image" />
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-MYEP23FWJC"></script>
   <script>
@@ -34,13 +42,13 @@
       background: radial-gradient(ellipse at 50% 0%, rgba(230,52,98,0.12) 0%, transparent 65%);
     }
 
+    .hero__icon { width: 96px; height: 96px; display: block; margin: 0 auto 18px; }
     .hero__logo {
-      font-size: 48px;
+      font-size: 44px;
       font-weight: 800;
-      letter-spacing: 4px;
+      letter-spacing: -0.5px;
       color: #fff;
     }
-    .hero__logo span { color: #e63462; }
 
     .hero__tagline {
       margin-top: 14px;
@@ -112,7 +120,6 @@
       color: #fff;
     }
 
-    .download-btn__icon { font-size: 28px; }
     .download-btn__sub { font-size: 11px; color: #555; font-weight: 400; }
 
     .download-btn--primary {
@@ -148,7 +155,6 @@
       padding: 20px;
     }
 
-    .feature-card__icon { font-size: 24px; margin-bottom: 10px; }
     .feature-card__title { font-size: 14px; font-weight: 700; color: #fff; margin-bottom: 6px; }
     .feature-card__desc { font-size: 13px; color: #666; line-height: 1.5; }
 
@@ -168,6 +174,8 @@
     }
 
     .install-block { margin-bottom: 24px; }
+    .install-block__note { margin-top: 10px; font-size: 13px; color: #777; line-height: 1.55; }
+    .install-block__note code { color: #c5c5d0; }
     .install-block__label {
       font-size: 11px;
       color: #555;
@@ -281,11 +289,12 @@
 <body>
 
   <section class="hero">
-    <div class="hero__logo"><span>FX</span>SOUND</div>
-    <p class="hero__tagline">Bring the legendary FXSound experience to Linux — a free, open-source, <strong>system-wide</strong> audio enhancer. A 10-band EQ, five studio effects, 10 presets, and a real-time visualizer that process <em>all</em> your audio. No ads. No telemetry. Ever.</p>
+    <img class="hero__icon" src="./favicon.svg" alt="" />
+    <h1 class="hero__logo">FXSound for Linux</h1>
+    <p class="hero__tagline">An equalizer and effects for everything your PC plays: the browser, your music player, games and calls. Free and open source, for PipeWire and PulseAudio.</p>
     <div class="hero__cta">
-      <a class="hero__btn hero__btn--primary" href="#download">↓&nbsp; Download Free</a>
-      <a class="hero__btn" href="https://github.com/Raul909/FXSound_For_Linux" target="_blank" rel="noopener">★&nbsp; Star on GitHub</a>
+      <a class="hero__btn hero__btn--primary" href="#download">Download</a>
+      <a class="hero__btn" href="https://github.com/Raul909/FXSound_For_Linux" target="_blank" rel="noopener">Source code on GitHub</a>
     </div>
     <div class="hero__badges">
       <span class="badge">MIT License</span>
@@ -298,12 +307,12 @@
   <section class="showcase">
     <div class="showcase__grid">
       <figure>
-        <img src="./screenshot-eq.png" alt="FXSound for Linux — 10-band equalizer with a live spectrum visualizer" loading="lazy" />
-        <figcaption>10-Band Equalizer</figcaption>
+        <img src="./screenshot-eq.png" alt="The equalizer tab: ten sliders set to the Music preset under a live spectrum" loading="lazy" />
+        <figcaption>Equalizer</figcaption>
       </figure>
       <figure>
-        <img src="./screenshot-effects.png" alt="FXSound for Linux — Fidelity, Ambiance, Dynamic Boost, 3D Surround and HyperBass effects" loading="lazy" />
-        <figcaption>Studio Effects</figcaption>
+        <img src="./screenshot-effects.png" alt="The effects tab: Fidelity, Ambiance, Dynamic Boost, 3D Surround and HyperBass sliders" loading="lazy" />
+        <figcaption>Effects</figcaption>
       </figure>
     </div>
   </section>
@@ -311,28 +320,23 @@
   <section class="downloads" id="download">
     <h2>DOWNLOAD</h2>
     <div class="download-grid">
-      <a class="download-btn download-btn--primary" href="https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux_1.2.0_amd64.AppImage">
-        <span class="download-btn__icon">📦</span>
+      <a class="download-btn download-btn--primary" href="https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux_1.2.1_amd64.AppImage">
         AppImage
-        <span class="download-btn__sub">Universal · All distros</span>
+        <span class="download-btn__sub">Any distro, including Arch</span>
       </a>
-      <a class="download-btn" href="https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux_1.2.0_amd64.deb">
-        <span class="download-btn__icon">🟠</span>
+      <a class="download-btn" href="https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux_1.2.1_amd64.deb">
         .deb
         <span class="download-btn__sub">Ubuntu · Debian · Mint</span>
       </a>
-      <a class="download-btn" href="https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux-1.2.0-1.x86_64.rpm">
-        <span class="download-btn__icon">🔵</span>
+      <a class="download-btn" href="https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux-1.2.1-1.x86_64.rpm">
         .rpm
         <span class="download-btn__sub">Fedora · RHEL · openSUSE</span>
       </a>
       <a class="download-btn" href="https://snapcraft.io/fxsound-linux">
-        <span class="download-btn__icon">🟣</span>
         Snap
-        <span class="download-btn__sub">snapcraft.io</span>
+        <span class="download-btn__sub">For systems running PipeWire</span>
       </a>
       <a class="download-btn" href="https://github.com/Raul909/FXSound_For_Linux/releases/latest">
-        <span class="download-btn__icon">⭐</span>
         GitHub Releases
         <span class="download-btn__sub">All versions</span>
       </a>
@@ -343,34 +347,28 @@
     <h2>FEATURES</h2>
     <div class="feature-grid">
       <div class="feature-card">
-        <div class="feature-card__icon">🎚️</div>
         <div class="feature-card__title">10-Band Parametric EQ</div>
         <div class="feature-card__desc">Fine-tune from 32Hz to 16kHz, ±12dB per band with biquad filters.</div>
       </div>
       <div class="feature-card">
-        <div class="feature-card__icon">✨</div>
         <div class="feature-card__title">5 Audio Effects</div>
         <div class="feature-card__desc">Fidelity, Ambiance, Dynamic Boost, 3D Surround, HyperBass.</div>
       </div>
       <div class="feature-card">
-        <div class="feature-card__icon">🎵</div>
         <div class="feature-card__title">10 Built-in Presets</div>
         <div class="feature-card__desc">Music, Movies, Gaming, Podcast, Bass Boost, and more.</div>
       </div>
       <div class="feature-card">
-        <div class="feature-card__icon">📊</div>
         <div class="feature-card__title">Real-time Visualizer</div>
-        <div class="feature-card__desc">FFT-based spectrum display with smooth 60fps animation.</div>
+        <div class="feature-card__desc">A live spectrum of what you are hearing, after the EQ and effects.</div>
       </div>
       <div class="feature-card">
-        <div class="feature-card__icon">🔊</div>
         <div class="feature-card__title">PipeWire / PulseAudio</div>
-        <div class="feature-card__desc">Adds an FXSound output device and enhances everything your system plays — in real time, exactly once.</div>
+        <div class="feature-card__desc">Adds an FXSound output device and processes everything your system plays through it, then sends it on to your speakers or headphones.</div>
       </div>
       <div class="feature-card">
-        <div class="feature-card__icon">⚡</div>
         <div class="feature-card__title">Native &amp; Lightweight</div>
-        <div class="feature-card__desc">Built with Tauri (Rust + React) for minimal resource usage.</div>
+        <div class="feature-card__desc">A Rust audio engine in a small Tauri app. No account, no ads, no telemetry.</div>
       </div>
     </div>
   </section>
@@ -379,57 +377,51 @@
     <h2>INSTALL</h2>
 
     <div class="install-block">
-      <div class="install-block__label">AppImage (Universal)</div>
-      <pre>wget https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux_1.2.0_amd64.AppImage
-chmod +x fxsound-linux_1.2.0_amd64.AppImage
-./fxsound-linux_1.2.0_amd64.AppImage</pre>
+      <div class="install-block__label">AppImage (any distro, including Arch and Manjaro)</div>
+      <pre>wget https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux_1.2.1_amd64.AppImage
+chmod +x fxsound-linux_1.2.1_amd64.AppImage
+./fxsound-linux_1.2.1_amd64.AppImage</pre>
     </div>
 
     <div class="install-block">
       <div class="install-block__label">Debian / Ubuntu / Mint</div>
-      <pre>wget https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux_1.2.0_amd64.deb
-sudo apt install ./fxsound-linux_1.2.0_amd64.deb</pre>
+      <pre>wget https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux_1.2.1_amd64.deb
+sudo apt install ./fxsound-linux_1.2.1_amd64.deb</pre>
     </div>
 
     <div class="install-block">
       <div class="install-block__label">Fedora / RHEL / openSUSE</div>
-      <pre>wget https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux-1.2.0-1.x86_64.rpm
-sudo dnf install ./fxsound-linux-1.2.0-1.x86_64.rpm   # openSUSE: sudo zypper install ./fxsound-linux-1.2.0-1.x86_64.rpm</pre>
+      <pre>wget https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux-1.2.1-1.x86_64.rpm
+sudo dnf install ./fxsound-linux-1.2.1-1.x86_64.rpm   # openSUSE: sudo zypper install ./fxsound-linux-1.2.1-1.x86_64.rpm</pre>
     </div>
 
     <div class="install-block">
       <div class="install-block__label">Snap</div>
       <pre>sudo snap install fxsound-linux
 sudo snap connect fxsound-linux:audio-record   # needed on some systems to process system audio</pre>
-    </div>
-
-    <div class="install-block">
-      <div class="install-block__label">Arch Linux (AUR)</div>
-      <pre>yay -S fxsound-linux</pre>
+      <p class="install-block__note">The snap needs PipeWire (Ubuntu 22.10 and newer, Fedora, Linux Mint 22). Ubuntu's PulseAudio does not let snaps add an audio device, so on Ubuntu 22.04 or Linux Mint 21 use the AppImage or .deb. To check, run <code>pactl info | grep "Server Name"</code>.</p>
     </div>
   </section>
 
   <section class="community">
-    <h2>OPEN SOURCE &amp; COMMUNITY</h2>
+    <h2>OPEN SOURCE</h2>
     <p>
-      FXSound for Linux is built by the community, for the community — 100% free
-      and MIT-licensed. If it makes your audio better, a ⭐ helps others discover
-      it. Found a bug or have an idea? Contributions of every size are welcome.
+      FXSound for Linux is MIT-licensed and developed in the open. Bug reports,
+      presets, packaging and code are all welcome. If the app is useful to you,
+      starring the repository helps other people find it.
     </p>
     <div class="community__btns">
-      <a class="community__btn community__btn--star" href="https://github.com/Raul909/FXSound_For_Linux" target="_blank" rel="noopener">⭐ Star on GitHub</a>
-      <a class="community__btn" href="https://github.com/Raul909/FXSound_For_Linux/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">🛠 Contribute</a>
-      <a class="community__btn" href="https://github.com/Raul909/FXSound_For_Linux/issues" target="_blank" rel="noopener">🐞 Report a Bug</a>
+      <a class="community__btn community__btn--star" href="https://github.com/Raul909/FXSound_For_Linux" target="_blank" rel="noopener">Star on GitHub</a>
+      <a class="community__btn" href="https://github.com/Raul909/FXSound_For_Linux/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">Contribute</a>
+      <a class="community__btn" href="https://github.com/Raul909/FXSound_For_Linux/issues" target="_blank" rel="noopener">Report a bug</a>
     </div>
-    <p class="community__note">Built with Tauri (Rust + React) · Runs on PipeWire &amp; PulseAudio · Works on every major distro</p>
+    <p class="community__note">An independent project inspired by FXSound for Windows; not affiliated with FXSound Ltd.</p>
   </section>
 
   <footer>
     MIT © 2025 · <a href="https://github.com/Raul909/FXSound_For_Linux">GitHub</a> ·
     <a href="https://github.com/Raul909/FXSound_For_Linux/blob/main/CONTRIBUTING.md">Contribute</a> ·
     <a href="https://github.com/Raul909/FXSound_For_Linux/issues">Report a Bug</a>
-    <br><br>
-    Made for the Linux audio community 🐧
   </footer>
 
 </body>

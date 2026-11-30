@@ -4,6 +4,11 @@ import { call } from "../tauri";
 const BAR_COUNT = 32;
 const CANVAS_HEIGHT = 120;
 const POLL_INTERVAL_MS = 50;
+// The engine's spectrum only changes 20 times a second, so drawing at the
+// display's 60 Hz just repaints interpolation steps. WebKitGTK renders in
+// software here (see lib.rs), where every frame costs real CPU: 30 fps looks
+// the same and halves the drawing work while music plays (#516).
+const FRAME_INTERVAL_MS = 1000 / 30;
 
 // Canvas.roundRect is missing on WebKitGTK older than 2.40, which still ships
 // on long-support distros. Calling it there throws on every animation frame and
@@ -234,9 +239,14 @@ const Visualizer = React.memo(function Visualizer({ powered }) {
 
         init();
 
+        let lastDraw = 0;
         function loop(now) {
             if (cancelled) return;
-            drawFrame(now, lastTimeRef);
+            // A couple of ms of slack so a 60 Hz display lands on every other frame.
+            if (now - lastDraw >= FRAME_INTERVAL_MS - 2) {
+                lastDraw = now;
+                drawFrame(now, lastTimeRef);
+            }
             animFrameRef.current = requestAnimationFrame(loop);
         }
         animFrameRef.current = requestAnimationFrame(loop);

@@ -1,155 +1,102 @@
 <div align="center">
-  <img src="./public/screenshots/promo-graphic.png" width="100%" alt="FXSound for Linux">
 
-  <h1>FXSound for Linux</h1>
-  <p><b>The legendary FXSound audio enhancer, reborn for Linux.</b><br/>
-  A free, open-source, <b>system-wide</b> equalizer &amp; effects suite — a 10-band EQ, five studio effects, 10 presets, and a real-time visualizer that process <i>all</i> your audio. No ads. No telemetry. Ever.</p>
+<img src="src-tauri/icons/icon.svg" width="112" alt="">
 
-  <p>
-    <a href="https://github.com/Raul909/FXSound_For_Linux/releases/latest"><img src="https://img.shields.io/github/v/release/Raul909/FXSound_For_Linux?style=for-the-badge&color=e63462" alt="Latest Release"></a>
-    <img src="https://img.shields.io/badge/license-MIT-blue?style=for-the-badge" alt="MIT License">
-    <img src="https://img.shields.io/badge/platform-Linux-0d1117?style=for-the-badge&logo=linux&logoColor=white" alt="Linux">
-    <a href="./CONTRIBUTING.md"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen?style=for-the-badge" alt="PRs Welcome"></a>
-  </p>
+# FXSound for Linux
 
-  <p>
-    <a href="https://fxsound-linux.pages.dev" target="_blank" rel="noopener noreferrer">
-      <img src="https://img.shields.io/badge/Official_Website-Download_Here-e63462?style=for-the-badge" alt="Official Website">
-    </a>
-  </p>
+An equalizer and effects processor for everything your Linux desktop plays:<br>
+the browser, your music player, games and calls. Free and open source.
 
-  <p>
-    <a href="https://snapcraft.io/fxsound-linux">
-      <img alt="Get it from the Snap Store" src="https://snapcraft.io/static/images/badges/en/snap-store-black.svg" width="180">
-    </a>
-  </p>
+<a href="https://snapcraft.io/fxsound-linux"><img alt="Get it from the Snap Store" src="https://snapcraft.io/static/images/badges/en/snap-store-black.svg" height="48"></a>
 
-  <p>
-    <a href="https://github.com/Raul909/FXSound_For_Linux/releases/latest">Download AppImage / .deb / .rpm →</a>
-  </p>
+[![Latest release](https://img.shields.io/github/v/release/Raul909/FXSound_For_Linux?color=e63462&label=release)](https://github.com/Raul909/FXSound_For_Linux/releases/latest)
+[![Snap Store](https://snapcraft.io/fxsound-linux/badge.svg)](https://snapcraft.io/fxsound-linux)
+[![CI](https://github.com/Raul909/FXSound_For_Linux/actions/workflows/ci.yml/badge.svg)](https://github.com/Raul909/FXSound_For_Linux/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
+<img src="docs/screenshots/overview.png" width="860" alt="FXSound for Linux: the equalizer tab on the Music preset, and the effects tab">
+
 </div>
 
----
+## Features
 
-<div align="center">
-  <table>
-    <tr>
-      <td align="center"><b>10-Band Equalizer</b></td>
-      <td align="center"><b>Studio Effects</b></td>
-    </tr>
-    <tr>
-      <td><img src="./public/screenshots/screenshot-eq.png" width="100%" alt="FXSound Linux Equalizer"></td>
-      <td><img src="./public/screenshots/screenshot-effects.png" width="100%" alt="FXSound Linux Effects"></td>
-    </tr>
-  </table>
-</div>
+- 10-band equalizer from 32 Hz to 16 kHz, ±12 dB per band.
+- Five effects: Fidelity (treble clarity), Ambiance (stereo reverb), Dynamic Boost (compressor), 3D Surround (stereo widening) and HyperBass (bass shelf).
+- Ten presets: Music, Movies, Gaming, Podcast, Bass Boost, Vocal Boost, Deep Bass, Treble Boost, Night Mode and Flat. Move any slider to make your own.
+- A live spectrum of what you're hearing, after the EQ and effects.
+- A power button that bypasses everything, for quick before-and-after comparisons.
+- Follows your output: pick speakers or headphones in FXSound or in your system's sound settings, or just plug headphones in.
+- Remembers your settings between launches.
+- Works with PipeWire and PulseAudio. No account, no ads, no telemetry.
 
----
+## Install
 
-## ✨ Why FXSound for Linux?
+### Snap
 
-- **System-wide, not per-app.** Adds an "FXSound" output device and enhances everything your system plays through it — browser, music player, games — in real time via PipeWire / PulseAudio.
-- **Real DSP, not a mockup.** A Rust audio engine with genuine biquad EQ filters, a full effects chain, a hard limiter, and FFT spectrum analysis. See [How it works](#-how-it-works).
-- **Lightweight & native.** Built with Tauri (Rust + React) — a small binary with low memory and CPU use.
-- **Private & free forever.** MIT-licensed. No ads, no accounts, no telemetry.
-
-## 🎛️ Features
-
-- **10-band parametric EQ** — 32 Hz → 16 kHz, ±12 dB per band, real biquad peaking filters.
-- **5 audio effects** — Fidelity, Ambiance (reverb), Dynamic Boost, 3D Surround, and HyperBass.
-- **10 built-in presets** — Music, Movies, Gaming, Podcast, Bass Boost, Vocal Boost, Deep Bass, Treble Boost, Night Mode, Flat — plus fully custom.
-- **Real-time visualizer** — 32-bin FFT spectrum with smooth animation.
-- **One-click bypass** — instant A/B with the power toggle.
-- **Remembers your setup** — EQ, effects, preset and output device are restored at launch; the output follows your sound settings and hot-plugged headphones.
-- **Universal packaging** — AppImage, `.deb`, `.rpm`, Snap, and AUR.
-
----
-
-## ⚡ Quick Start
-
-The fastest way to install is via the **Snap Store** or the universal **AppImage**.
-
-### 🌐 Official Downloads
-Grab the right build for your system from the landing page:
-**[👉 fxsound-linux.pages.dev](https://fxsound-linux.pages.dev)**
-
-### 📦 Snap Store (Ubuntu, Linux Mint, etc.)
 ```bash
 sudo snap install fxsound-linux
-sudo snap connect fxsound-linux:audio-record   # needed on some systems to process system audio
+sudo snap connect fxsound-linux:audio-record   # needed on some systems
 ```
 
-### 🐧 AppImage (Universal Linux — works everywhere, incl. Arch)
+The snap needs **PipeWire**, the default on Ubuntu 22.10 and newer, Fedora, Linux Mint 22 and most current distros. Ubuntu's own PulseAudio (Ubuntu 22.04, Linux Mint 21) does not let snaps add an audio device, so use the AppImage or `.deb` there. To see which one you have, run `pactl info | grep "Server Name"`.
+
+### AppImage (any distro, including Arch)
+
+Download `fxsound-linux_*_amd64.AppImage` from the [latest release](https://github.com/Raul909/FXSound_For_Linux/releases/latest), then:
+
 ```bash
-chmod +x fxsound-linux_*.AppImage
-./fxsound-linux_*.AppImage
+chmod +x fxsound-linux_*_amd64.AppImage
+./fxsound-linux_*_amd64.AppImage
 ```
 
-Debian/Ubuntu (`.deb`), Fedora/RHEL (`.rpm`) and Arch (AUR) instructions are in the **[Comprehensive Guide](./GUIDE.md)**.
+### Debian, Ubuntu, Mint (.deb) and Fedora, openSUSE (.rpm)
 
----
+Both are on the [latest release](https://github.com/Raul909/FXSound_For_Linux/releases/latest) page and on the [website](https://fxsound-linux.pages.dev). The [guide](GUIDE.md) has the exact commands and troubleshooting.
 
-## 🔧 Build from Source
+## How it works
 
-For contributors and tinkerers:
+While it runs, FXSound adds an output device called **FXSound** and makes it the default, so applications play into it. FXSound processes that audio and plays the result on your real speakers or headphones:
+
+```
+apps ──▶ FXSound device ──▶ EQ ▶ effects ▶ limiter ──▶ speakers / headphones
+```
+
+Each sound reaches your speakers exactly once, and your system volume keys keep working. When FXSound quits it removes the device and puts your previous output back.
+
+The audio engine is written in Rust ([`audio.rs`](src-tauri/src/audio.rs)): biquad filters that glide between settings so slider moves don't click, the effects chain, a sample-accurate limiter and an FFT for the spectrum. The routing ([`pulse.rs`](src-tauri/src/pulse.rs)) talks to the audio server from its own thread, so a slow or restarting server never freezes the window.
+
+Every pull request is tested end to end against real PipeWire and PulseAudio servers, on Arch and Ubuntu. The tests cover single playback with no echo, volume and mute, the bypass, device changes and unplugging, crashes, and server restarts ([`tests/audio-routing`](tests/audio-routing)). The snap is also built and launched under strict confinement.
+
+## Troubleshooting
+
+- **No sound after FXSound was killed.** Start FXSound again and it cleans up, or pick your speakers in the sound settings. [More in the guide](GUIDE.md#troubleshooting).
+- **The status bar says "Waiting for the audio server…"** Check that `pactl info` works.
+- **Something else.** Run `fxsound-linux` from a terminal, or grab the log from `~/.local/share/com.fxsound.linux/logs/`, and [open an issue](https://github.com/Raul909/FXSound_For_Linux/issues).
+
+## Build from source
+
+You need Rust (stable), Node.js 20+ and the WebKitGTK, GTK 3 and PulseAudio development packages. On Debian or Ubuntu:
 
 ```bash
-# Prerequisites: Rust (stable) + Node.js 20+ + Linux audio/webkit dev libs.
-# Debian/Ubuntu:
-sudo apt install libwebkit2gtk-4.1-dev libgtk-3-dev \
-  libayatana-appindicator3-dev librsvg2-dev libpulse-dev
+sudo apt install libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libpulse-dev build-essential pkg-config
 
 git clone https://github.com/Raul909/FXSound_For_Linux.git
 cd FXSound_For_Linux
 npm install
-npm run tauri:dev      # run in dev mode with hot reload
-npm run tauri:build    # produce AppImage / .deb / .rpm
+npm run tauri:dev     # run with hot reload
+npm run tauri:build   # build the AppImage, .deb and .rpm
 ```
 
-See the [Comprehensive Guide](./GUIDE.md) for distro-specific dependencies and troubleshooting.
+Fedora and Arch package names are in the [guide](GUIDE.md#build-from-source).
 
----
+## Contributing
 
-## 🧠 How it works
+Bug reports, presets, packaging for more distros, DSP work and UI fixes are all welcome; see [CONTRIBUTING.md](CONTRIBUTING.md). Releases are automated from tags ([DEPLOYMENT.md](DEPLOYMENT.md)), and the [changelog](CHANGELOG.md) lists what changed in each one.
 
-While it runs, FXSound adds an output device called **FXSound** and makes it the default, so applications play into it. The routing code ([`src-tauri/src/pulse.rs`](./src-tauri/src/pulse.rs)) records that device, runs the audio through the engine ([`src-tauri/src/audio.rs`](./src-tauri/src/audio.rs)) — ten biquad EQ filters, the effects chain (HyperBass → Fidelity → 3D Surround → Ambiance → Dynamic Boost) and a limiter — and plays the result on your real speakers or headphones, while feeding the FFT that drives the visualizer. When FXSound quits, the device is removed and your previous output is restored.
+If FXSound is useful to you, starring the repository helps other people find it.
 
-It's **real audio processing**, not a UI demo. The DSP is unit-tested (`cargo test`), and every pull request runs end-to-end routing tests against real PipeWire and PulseAudio servers ([`tests/audio-routing`](./tests/audio-routing)).
+## About
 
----
+FXSound for Linux is an independent project inspired by [FXSound](https://www.fxsound.com) for Windows. It is not affiliated with or endorsed by FXSound Ltd., and its audio engine is a separate implementation.
 
-## 🤝 Contributing
-
-Contributions of every size are welcome — bug fixes, new presets, DSP improvements, packaging, or docs. Start with **[CONTRIBUTING.md](./CONTRIBUTING.md)**.
-
-Good first areas: **presets**, **UI polish**, and **distro packaging**. Browse the [issues](https://github.com/Raul909/FXSound_For_Linux/issues) for ideas.
-
-> ⭐ If FXSound makes your audio better, **star the repo** — it genuinely helps others discover the project.
-
----
-
-## 🗺️ Roadmap
-
-See the [CHANGELOG](./CHANGELOG.md). On deck: **advanced HRTF 3D surround**, **per-app audio routing**, a **tray icon** to keep FXSound running without its window, and **native PipeWire** support.
-
----
-
-## 🚀 Releases & Deployment
-
-Releases are fully automated. Pushing a `v*` tag triggers CI to build and publish:
-
-- The `AppImage`, `.deb`, and `.rpm` to **GitHub Releases**
-- The Snap to the **Snap Store**
-- The landing page to **Cloudflare Pages**
-
-See [DEPLOYMENT.md](./DEPLOYMENT.md) for details.
-
----
-
-<p align="center">
-  Made for the Linux audio community 🐧<br/>
-  <a href="https://github.com/Raul909/FXSound_For_Linux/issues">Report Bug</a> ·
-  <a href="https://github.com/Raul909/FXSound_For_Linux/issues">Request Feature</a> ·
-  <a href="./CONTRIBUTING.md">Contribute</a> ·
-  <a href="https://fxsound-linux.pages.dev">Website</a>
-</p>
+Released under the [MIT License](LICENSE).
