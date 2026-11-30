@@ -41,7 +41,7 @@ jobs:
       # a release can never go out without it.
       - name: Use the system's libwayland in the AppImage
         run: |
-          APPIMAGE=$(ls src-tauri/target/release/bundle/appimage/*.AppImage)
+          APPIMAGE=$(realpath src-tauri/target/release/bundle/appimage/*.AppImage)
           scripts/appimage-use-host-wayland.sh "$APPIMAGE"
           ( cd "$RUNNER_TEMP" && "$APPIMAGE" --appimage-extract >/dev/null )
           if ls "$RUNNER_TEMP"/squashfs-root/usr/lib/libwayland-* 2>/dev/null; then
