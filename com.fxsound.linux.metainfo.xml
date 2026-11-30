@@ -43,7 +43,7 @@
   <releases>
     <release version="1.2.1" date="2026-11-30">
       <description>
-        <p>The AppImage works again on Arch, Manjaro, CachyOS and other distros with a current Mesa: it showed a blank window because the WebKit it bundles aborted at startup. The window now uses far less CPU (the pulsing glow on the power button was redrawn in software on every frame), and the app has a new icon.</p>
+        <p>The AppImage works again on Arch, Manjaro, CachyOS and other distros with a current Mesa: it showed a blank window because the WebKit it bundles aborted at startup. The window now uses far less CPU (the pulsing glow on the power button was redrawn in software on every frame), and the app has a new icon. Quitting right after changing a setting no longer risks losing your settings.</p>
         <p>On Ubuntu 22.04 and other systems running Ubuntu's PulseAudio, the Snap now explains that it cannot add its audio device there and points to the packages that work, instead of retrying with a vague error.</p>
       </description>
     </release>
