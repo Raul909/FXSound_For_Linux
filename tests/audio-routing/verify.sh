@@ -1,7 +1,8 @@
 #!/bin/bash
 # End-to-end checks of FXSound's audio routing against a real audio server:
-# no doubling, no feedback, device changes, unplugging, a second launch,
-# clean exit, crash recovery, server restarts and a frozen server.
+# no doubling, no feedback, volume and mute, the power button, device changes,
+# unplugging, a second launch, clean exit, music already playing, crash
+# recovery, server restarts and a frozen server.
 #
 # Usage: verify.sh pw|pa     (APP_BIN overrides the binary under test)
 # See README.md; run it in a container or CI, never on your desktop session.
@@ -99,6 +100,44 @@ expect "speakers receive exactly one copy of the sound" [ "$N" -eq 1 ]
 expect "nothing keeps sounding after it ends (no feedback)" python3 -c "import sys; sys.exit(0 if $TAIL < -60 else 1)"
 expect "headphones stay silent" [ "$(arrivals hw_headphones)" -eq 0 ]
 
+echo; echo "=== 2b. Volume keys and mute"
+# FXSound is the default device now, so the desktop's volume slider, the
+# volume keys and mute all act on it. They must still reach the speakers.
+probe_report hw_speakers; FULL=$GAIN
+pactl set-sink-volume fxsound_sink 30%
+probe_report hw_speakers
+expect "lowering the FXSound volume lowers the speakers (by >10 dB)" \
+    python3 -c "import sys; sys.exit(0 if '$GAIN' != 'none' and $FULL - $GAIN > 10 else 1)"
+pactl set-sink-volume fxsound_sink 100%
+pactl set-sink-mute fxsound_sink 1
+expect "muting the FXSound device silences the speakers" [ "$(arrivals hw_speakers)" -eq 0 ]
+pactl set-sink-mute fxsound_sink 0
+probe_report hw_speakers
+expect "unmuting restores the sound" [ "$N" -eq 1 ]
+
+echo; echo "=== 2c. Power button (pressed in the UI) bypasses processing"
+# The power button is the first control in the window: focus the window and
+# press it from the keyboard, as a user could.
+WIN=$(xdotool search --name "FXSound for Linux" | head -1)
+press() { xdotool windowfocus --sync "$WIN" key --clearmodifiers "$@" 2>/dev/null; sleep 0.5; }
+# On PulseAudio's null sinks parecord sometimes starts late and catches only
+# part of the burst, which reads several dB low. A real fault repeats; that
+# does not, so allow a few probes.
+probe_until() { # <python condition on N and GAIN>
+    for _ in 1 2 3; do
+        settle_output
+        probe_report hw_speakers
+        [ "$GAIN" != none ] && python3 -c "import sys; N=$N; GAIN=$GAIN; sys.exit(0 if $1 else 1)" && return 0
+    done
+    return 1
+}
+probe_report hw_speakers; ON=$GAIN
+press Tab space          # Tab reaches the power button first; focus stays there
+expect "power off plays the sound unprocessed (gain within 1 dB of 0)" \
+    probe_until "N == 1 and abs(GAIN) < 1"
+press space
+expect "power on processes it again" probe_until "N == 1 and abs(GAIN - $ON) < 1"
+
 echo; echo "=== 3. User picks Headphones in the system sound settings"
 pactl set-default-sink hw_headphones
 expect "FXSound follows to the headphones" wait_for 5 output_is hw_headphones
@@ -146,14 +185,36 @@ SETTINGS="$HOME/.config/com.fxsound.linux/settings.json"
 expect "settings were saved" test -f "$SETTINGS"
 expect "chosen output device remembered" grep -q '"output_device": "hw_headphones"' "$SETTINGS"
 
+echo; echo "=== 6b. Music already playing when FXSound starts, and when it quits"
+# Long, quiet pink noise standing in for a music player that was started first.
+sox -n -r 48000 -c 2 /tmp/music.wav synth 60 pinknoise vol 0.05 2>/dev/null
+paplay /tmp/music.wav & MUSIC=$!
+music_on() { # the paplay stream is playing into sink $1
+    local idx
+    idx=$(pactl list sink-inputs | awk '/^Sink Input #/{s=""} /^\tSink: /{s=$2} /application.name = "paplay"/{print s; exit}')
+    kill -0 "$MUSIC" 2>/dev/null && [ "$(pactl list short sinks | awk -v i="$idx" '$1==i{print $2}')" = "$1" ]
+}
+expect "(the music starts on the headphones)" wait_for 5 music_on hw_headphones
+BEFORE=$(routing_count)
+start_app
+wait_for 10 sh -c "[ \$(grep -c 'Routing system audio through FXSound' /tmp/app.log) -gt $BEFORE ]"
+expect "the playing music moves into FXSound" wait_for 5 music_on fxsound_sink
+expect "FXSound plays it on the device it was playing on" output_is hw_headphones
+kill -TERM "$APP"
+expect "FXSound exits within 5 s" wait_for 5 sh -c "! kill -0 $APP 2>/dev/null"
+expect "the music moves back to the headphones and keeps playing" wait_for 3 music_on hw_headphones
+kill "$MUSIC" 2>/dev/null; wait "$MUSIC" 2>/dev/null
+
 echo; echo "=== 7. Crash, then relaunch"
 pactl set-default-sink hw_speakers
+BEFORE=$(routing_count)
 start_app
-wait_for 10 sh -c '[ "$(grep -c "Routing system audio through FXSound" /tmp/app.log)" -ge 2 ]'
+wait_for 10 sh -c "[ \$(grep -c 'Routing system audio through FXSound' /tmp/app.log) -gt $BEFORE ]"
 kill -KILL "$APP"; sleep 1
 expect "(after SIGKILL the leftover device is still there, as expected)" [ "$(sink_count fxsound_sink)" -eq 1 ]
+BEFORE=$(routing_count)
 start_app
-expect "relaunch cleans up and routes again within 10 s" wait_for 10 sh -c '[ "$(grep -c "Routing system audio through FXSound" /tmp/app.log)" -ge 3 ]'
+expect "relaunch cleans up and routes again within 10 s" wait_for 10 sh -c "[ \$(grep -c 'Routing system audio through FXSound' /tmp/app.log) -gt $BEFORE ]"
 sleep 1
 expect "exactly one FXSound device after recovery" [ "$(sink_count fxsound_sink)" -eq 1 ]
 OUT=$(fx_output)
