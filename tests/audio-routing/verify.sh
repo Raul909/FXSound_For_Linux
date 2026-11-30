@@ -85,7 +85,9 @@ module_of() { pactl list short modules | awk -v n="sink_name=$1" 'index($0, n){p
 
 echo; echo "=== 1. Launch"
 start_app
-expect "FXSound routes system audio within 10 s" wait_for 10 sh -c '[ "$(grep -c "Routing system audio through FXSound" /tmp/app.log)" -ge 1 ]'
+# 20 s: the first launch also loads the large debug binary from a cold disk,
+# which took over 10 s on a CI runner. Relaunches below route within a second.
+expect "FXSound routes system audio within 20 s" wait_for 20 sh -c '[ "$(grep -c "Routing system audio through FXSound" /tmp/app.log)" -ge 1 ]'
 sleep 1
 expect "UI main thread is free (not blocked on the audio server)" main_thread_free
 expect "FXSound device is the system default" default_is fxsound_sink
