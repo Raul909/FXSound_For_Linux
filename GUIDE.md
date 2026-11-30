@@ -5,7 +5,7 @@
 - **10-Band Parametric Equalizer** — biquad peak filters from 32Hz to 16kHz, ±12dB per band
 - **5 Audio Effects** — Fidelity, Ambiance, Dynamic Boost, 3D Surround, HyperBass
 - **10 Built-in Presets** — Music, Movies, Gaming, Podcast, Bass Boost, Vocal Boost, Deep Bass, Treble Boost, Night Mode, Flat
-- **Real-time Audio Visualizer** — canvas-based FFT spectrum display at 60fps
+- **Real-time Audio Visualizer** — canvas-based FFT spectrum of the processed audio
 - **System-wide processing** — adds an "FXSound" output device; everything your system plays goes through it, exactly once (PipeWire or PulseAudio)
 - **Follows your devices** — pick an output in FXSound or in your sound settings, plug in headphones; FXSound plays wherever you choose
 - **Remembers your settings** — EQ, effects, preset, power state and output device
@@ -21,7 +21,8 @@
 - **Linux** — Any distro with a modern desktop environment
 - **Audio System** — PulseAudio or PipeWire (with PulseAudio compatibility layer)
   - Most modern distros ship with PipeWire by default (Ubuntu 22.10+, Fedora 34+, Arch)
-  - Older distros use PulseAudio natively — both work
+  - Older distros use PulseAudio natively — both work with the AppImage, .deb and .rpm
+  - The **Snap** needs PipeWire: Ubuntu's PulseAudio only lets snaps play and record, not add the FXSound device
 - **Architecture** — x86_64 (amd64)
 
 ---
@@ -42,18 +43,28 @@ wget https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsou
 sudo dnf install ./fxsound-linux-1.2.0-1.x86_64.rpm   # openSUSE: sudo zypper install ./fxsound-linux-1.2.0-1.x86_64.rpm
 ```
 
-### Snap
+### Snap (systems running PipeWire)
 
 ```bash
 sudo snap install fxsound-linux
 sudo snap connect fxsound-linux:audio-record   # needed on some systems to process system audio
 ```
 
-### Arch Linux (AUR)
+The snap works where the audio server is PipeWire: Ubuntu 22.10 and newer,
+Fedora, Linux Mint 22 and most current distros. On Ubuntu 22.04, Linux Mint 21
+and other systems running Ubuntu's PulseAudio, the snap can't add the FXSound
+device (the app says so in its window); use the AppImage or `.deb` instead.
+`pactl info | grep "Server Name"` shows which server you run.
+
+### AppImage (any distro, including Arch, Manjaro and CachyOS)
 
 ```bash
-yay -S fxsound-linux
+wget https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux_1.2.0_amd64.AppImage
+chmod +x fxsound-linux_1.2.0_amd64.AppImage
+./fxsound-linux_1.2.0_amd64.AppImage
 ```
+
+There is no AUR package yet; on Arch use the AppImage or build from source.
 
 ---
 
@@ -146,7 +157,7 @@ npm run tauri:dev
 
 ## Architecture
 
-- **Frontend** (`src/`) — React 19 with `useCallback`/`useMemo` throughout; canvas-based visualizer (zero DOM mutations at 60fps)
+- **Frontend** (`src/`) — React 19 with `useCallback`/`useMemo` throughout; canvas-based visualizer drawn at up to 30 fps
 - **DSP** (`src-tauri/src/audio.rs`) — biquad IIR filters per EQ band, the effects chain and limiter, FFT via RustFFT
 - **Routing** (`src-tauri/src/pulse.rs`) — creates the FXSound device, records its monitor and plays to the chosen output; one dedicated thread owns all audio-server communication, with every wait time-limited
 - **Settings** (`src-tauri/src/settings.rs`) — `~/.config/com.fxsound.linux/settings.json`
@@ -181,12 +192,27 @@ FXSound can't reach PipeWire/PulseAudio and keeps retrying.
 - PipeWire: `systemctl --user restart pipewire pipewire-pulse wireplumber`
 - Snap: allow recording with `sudo snap connect fxsound-linux:audio-record`
 
+### Snap says "PulseAudio doesn't allow this in a snap"
+
+Your system runs Ubuntu's PulseAudio, which lets snaps play and record but not
+add audio devices, and FXSound works by adding one. No snap permission changes
+that. Install the AppImage, `.deb` or `.rpm` instead, or switch the system to
+PipeWire (the default from Ubuntu 22.10 on).
+
 ### Sound comes from the wrong device
 
 Choose the device in FXSound's **Output Device** menu, or in your desktop's
 sound settings — FXSound follows either and remembers the choice. Apps you
 explicitly sent to a specific device (e.g. in `pavucontrol`) stay there and
 bypass FXSound.
+
+### AppImage shows a blank window
+
+Older AppImages aborted on Arch-based distros with a current Mesa, with
+`Could not create default EGL display: EGL_BAD_PARAMETER` in the terminal
+([#516](https://github.com/Raul909/FXSound_For_Linux/issues/516)). Update to the
+latest release. If the window is still blank, run the AppImage from a terminal
+and open an issue with the output.
 
 ### AppImage won't launch
 
