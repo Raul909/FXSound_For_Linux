@@ -572,6 +572,16 @@ select option {
 
 /* ---- Status Bar ---- */
 
+.notice {
+  margin: 0;
+  padding: 12px 20px;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--text-light);
+  background: rgba(230, 52, 98, 0.08);
+  border-top: 1px solid rgba(230, 52, 98, 0.3);
+}
+
 .status-bar {
   background: linear-gradient(180deg, var(--bg-deep) 0%, var(--bg-deepest) 100%);
   border-top: 1px solid var(--border);

@@ -31,7 +31,7 @@ export default function App() {
   const [fx, setFx] = useState({ ...PRESET_FX[INITIAL_PRESET] });
   // Live routing state from the backend: { state, message, devices, output }.
   // Devices are real sinks ({ name, description }) — never invented ones.
-  const [audio, setAudio] = useState({ state: "starting", message: null, devices: [], output: null });
+  const [audio, setAudio] = useState({ state: "starting", message: null, hint: null, devices: [], output: null });
   const [tab, setTab] = useState("eq");
 
   // Restore the last session. The backend has already applied these values to
@@ -329,6 +329,11 @@ export default function App() {
             </div>
           )}
         </div>
+
+        {/* ---- What to do about an error that won't fix itself ---- */}
+        {audio.state === "error" && audio.hint && (
+          <p className="notice" role="alert">{audio.hint}</p>
+        )}
 
         {/* ---- Status Bar ---- */}
         <div className="status-bar" role="status">
