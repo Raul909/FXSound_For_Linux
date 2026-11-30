@@ -1,0 +1,30 @@
+name: Snap Store listing
+
+# snapcraft.io keeps the listing's text and images in its dashboard and does
+# not take them from new uploads, so releases alone leave it stale. This
+# pushes the title, description, icon, screenshots and banner from the repo
+# (scripts/snap-store-listing.py). release.yml runs it after publishing; run
+# it by hand after changing any of them between releases.
+on:
+  workflow_dispatch:
+  workflow_call:
+    secrets:
+      SNAPCRAFT_TOKEN:
+        required: true
+
+jobs:
+  listing:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install craft-store pyyaml
+
+      - name: Push the listing
+        run: python3 scripts/snap-store-listing.py
+        env:
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_TOKEN }}

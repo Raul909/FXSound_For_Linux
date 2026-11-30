@@ -112,3 +112,11 @@ jobs:
           # detached-HEAD, so without this wrangler deploys to a preview alias
           # (head.fxsound-linux.pages.dev) and production silently stays stale.
           command: pages deploy landing --project-name=fxsound-linux --branch=main
+
+  # ── 4. Snap Store listing: title, description, icon, screenshots, banner ──
+  # The store keeps these from its dashboard, not from uploads.
+  store-listing:
+    needs: snap
+    uses: ./.github/workflows/snap-store-listing.yml
+    secrets:
+      SNAPCRAFT_TOKEN: ${{ secrets.SNAPCRAFT_TOKEN }}
