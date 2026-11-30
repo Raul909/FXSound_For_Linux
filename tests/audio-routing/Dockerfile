@@ -1,9 +1,11 @@
-# Test image for the audio-routing suite: Ubuntu 24.04 with either PipeWire
+# Test image for the audio-routing suite: Ubuntu with either PipeWire
 # (WirePlumber + pipewire-pulse) or native PulseAudio, plus the Tauri build
 # dependencies and the tools the suite uses.
 #   docker build --build-arg SERVER=pipewire -t fxsound-routing-pw .
 #   docker build --build-arg SERVER=pulseaudio -t fxsound-routing-pa .
-FROM ubuntu:24.04
+#   docker build --build-arg SERVER=pulseaudio --build-arg BASE=ubuntu:22.04 -t fxsound-routing-pa22 .
+ARG BASE=ubuntu:24.04
+FROM ${BASE}
 ARG SERVER=pipewire
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
