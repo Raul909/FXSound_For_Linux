@@ -43,8 +43,9 @@ else
     pulseaudio --daemonize=no --exit-idle-time=-1 --log-target=file:/tmp/pulseaudio.log >/dev/null 2>&1 &
 fi
 
-for _ in $(seq 1 50); do pactl info >/dev/null 2>&1 && break; sleep 0.2; done
-pactl info | grep -E "Server Name|Server Version"
+# Up to 30 s: a loaded machine or CI runner can be slow to start the server.
+for _ in $(seq 1 150); do pactl info >/dev/null 2>&1 && break; sleep 0.2; done
+pactl info | grep -E "Server Name|Server Version" || { echo "the audio server did not start" >&2; return 1 2>/dev/null || exit 1; }
 
 # Fake sound cards. Real ALSA devices are not available in a container; a null
 # sink behaves like an output device and its monitor lets us record exactly
