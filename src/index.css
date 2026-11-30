@@ -47,26 +47,6 @@
   --radius-lg:    16px;
 }
 
-/* ---- Keyframes ---- */
-
-@keyframes pulseGlow {
-  0%, 100% {
-    box-shadow: 0 0 18px rgba(230, 52, 98, 0.5), 0 4px 14px rgba(213, 21, 53, 0.3);
-  }
-  50% {
-    box-shadow: 0 0 28px rgba(230, 52, 98, 0.7), 0 4px 20px rgba(213, 21, 53, 0.5);
-  }
-}
-
-@keyframes activeGlow {
-  0%, 100% {
-    box-shadow: 0 0 6px rgba(40, 202, 66, 0.5);
-  }
-  50% {
-    box-shadow: 0 0 12px rgba(40, 202, 66, 0.8);
-  }
-}
-
 /* ---- Reset ---- */
 
 * {
@@ -174,7 +154,10 @@ select option {
 .power-btn--on {
   background: radial-gradient(circle at 35% 30%, var(--accent-light), #c4122e);
   border: 2px solid rgba(230, 52, 98, 0.7);
-  animation: pulseGlow 2.5s ease-in-out infinite;
+  /* A steady glow. It used to pulse forever, and WebKitGTK repaints in
+     software here (compositing is off, see lib.rs): re-blurring the shadow
+     every frame cost a quarter of a CPU core whenever the window was open. */
+  box-shadow: 0 0 22px rgba(230, 52, 98, 0.6), 0 4px 16px rgba(213, 21, 53, 0.4);
 }
 
 .power-btn--on:hover {
@@ -607,7 +590,7 @@ select option {
 
 .status-bar__dot--active {
   background: var(--green);
-  animation: activeGlow 2s ease-in-out infinite;
+  box-shadow: 0 0 8px rgba(40, 202, 66, 0.65);
 }
 
 .status-bar__text {
