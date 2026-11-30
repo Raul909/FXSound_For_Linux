@@ -650,7 +650,7 @@ impl Session {
             // 21) carries a snap policy module that lets only classic-confined
             // snaps load modules. No interface grants it to a strict snap, so
             // under that server the snap can never add its device.
-            let denied = self.context.errno() == pulse::error::Code::Access.into();
+            let denied = is_access_denied(self.context.errno());
             return Err(match (denied, in_snap()) {
                 (true, true) => SNAP_PULSEAUDIO_DENIED.into(),
                 (true, false) => {
@@ -1171,6 +1171,14 @@ fn in_snap() -> bool {
     std::env::var_os("SNAP").is_some()
 }
 
+/// Whether the server refused a request for lack of permission.
+/// `Context::errno` hands back libpulse's positive error number, while
+/// `PAErr::from(Code)` produces the negative form, so the two never compare
+/// equal; compare magnitudes instead.
+fn is_access_denied(err: pulse::error::PAErr) -> bool {
+    err.0.abs() == pulse::error::Code::Access as i32
+}
+
 /// Short, plain-language version of an internal error for the status bar; the
 /// full reason goes to the log.
 fn user_message(reason: &str) -> &'static str {
@@ -1353,6 +1361,15 @@ mod tests {
             user_message("the audio server denied permission to create the FXSound device"),
             "No permission to create the FXSound device"
         );
+    }
+
+    #[test]
+    fn access_errors_are_recognised_in_either_sign() {
+        use pulse::error::{Code, PAErr};
+        assert!(is_access_denied(PAErr(1)), "what Context::errno returns");
+        assert!(is_access_denied(Code::Access.into()));
+        assert!(!is_access_denied(PAErr(0)));
+        assert!(!is_access_denied(Code::Timeout.into()));
     }
 
     #[test]
