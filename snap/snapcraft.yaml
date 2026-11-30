@@ -1,12 +1,40 @@
 name: fxsound-linux
 base: core22
 version: '1.2.0'
-summary: Audio enhancer with 10-band EQ and effects
+title: FXSound for Linux
+summary: System-wide equalizer, bass boost and audio effects
 description: |
-  A free, open-source audio enhancer for Linux with a 10-band equalizer,
-  effects, presets, and real-time audio visualization. Adds an "FXSound"
-  output device and processes everything your system plays through it,
-  via PulseAudio or PipeWire.
+  FXSound for Linux is an equalizer and effects processor for everything your
+  desktop plays: the browser, your music player, games and calls.
+
+  * 10-band equalizer, 32 Hz to 16 kHz, ±12 dB per band
+  * Five effects: Fidelity, Ambiance (reverb), Dynamic Boost (compressor),
+    3D Surround (stereo widening) and HyperBass
+  * Ten presets, including Music, Movies, Gaming, Podcast, Bass Boost and
+    Night Mode, or your own settings
+  * A live spectrum of what you hear, and a bypass button for comparisons
+  * Follows your speakers and headphones, and remembers your settings
+
+  It adds an output device called "FXSound", makes it the default, and plays
+  the processed sound on your real speakers or headphones. Volume keys keep
+  working, and quitting puts your previous output back.
+
+  The snap needs PipeWire, the default on Ubuntu 22.10 and newer, Fedora and
+  most current distros. Ubuntu's PulseAudio (Ubuntu 22.04, Linux Mint 21) does
+  not let snaps add an audio device; use the AppImage or .deb from
+  https://fxsound-linux.pages.dev there. On some systems recording must be
+  allowed once:
+
+      sudo snap connect fxsound-linux:audio-record
+
+  Free and open source (MIT). An independent project inspired by FXSound for
+  Windows, not affiliated with FXSound Ltd.
+license: MIT
+icon: snap/gui/fxsound-linux.png
+website: https://fxsound-linux.pages.dev
+source-code: https://github.com/Raul909/FXSound_For_Linux
+issues: https://github.com/Raul909/FXSound_For_Linux/issues
+contact: https://github.com/Raul909/FXSound_For_Linux/issues
 grade: stable
 confinement: strict
 
