@@ -1,0 +1,28 @@
+<!-- FXSound for Linux app icon: four EQ sliders in a "smile" curve (bass and treble up, low mids down), in the app's own colours. Source for every PNG/ICO/ICNS in this folder, the snap icon and the favicons; regenerate them with scripts/make-icons.sh. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs>
+<linearGradient id="tile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#23232e"/><stop offset="1" stop-color="#15151c"/></linearGradient>
+<linearGradient id="fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7546f"/><stop offset="1" stop-color="#c8243f"/></linearGradient>
+</defs>
+<rect x="40" y="46" width="432" height="432" rx="96" fill="#0b0b10"/>
+<rect x="40" y="36" width="432" height="432" rx="96" fill="url(#tile)"/>
+<rect x="41.5" y="37.5" width="429" height="429" rx="94.5" fill="none" stroke="#fff" stroke-opacity=".07" stroke-width="3"/>
+<g fill="#0a0a0e">
+<rect x="119" y="120" width="34" height="264" rx="17"/>
+<rect x="199" y="120" width="34" height="264" rx="17"/>
+<rect x="279" y="120" width="34" height="264" rx="17"/>
+<rect x="359" y="120" width="34" height="264" rx="17"/>
+</g>
+<g fill="url(#fill)">
+<rect x="119" y="170" width="34" height="214" rx="17"/>
+<rect x="199" y="286" width="34" height="98" rx="17"/>
+<rect x="279" y="246" width="34" height="138" rx="17"/>
+<rect x="359" y="176" width="34" height="208" rx="17"/>
+</g>
+<g fill="#f6f6f9">
+<circle cx="136" cy="170" r="28"/>
+<circle cx="216" cy="286" r="28"/>
+<circle cx="296" cy="246" r="28"/>
+<circle cx="376" cy="176" r="28"/>
+</g>
+</svg>

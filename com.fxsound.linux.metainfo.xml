@@ -4,26 +4,49 @@
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>MIT</project_license>
   <name>FXSound for Linux</name>
-  <summary>Audio enhancer with 10-band EQ and effects</summary>
+  <summary>System-wide equalizer, bass boost and audio effects</summary>
   <description>
     <p>
-      A free, open-source audio enhancer for Linux with a 10-band equalizer, effects, presets, and real-time audio visualization.
+      An equalizer and effects processor for everything your desktop plays: the browser, your music player, games and calls.
     </p>
-    <p>Features:</p>
     <ul>
-      <li>10-Band Parametric Equalizer (32Hz to 16kHz)</li>
-      <li>5 Audio Effects: Fidelity, Ambiance, Dynamic Boost, 3D Surround, HyperBass</li>
-      <li>10 Built-in Presets</li>
-      <li>Real-time Audio Visualizer</li>
-      <li>System-wide processing through an "FXSound" output device (PipeWire and PulseAudio)</li>
+      <li>10-band equalizer, 32 Hz to 16 kHz, ±12 dB per band</li>
+      <li>Five effects: Fidelity, Ambiance (reverb), Dynamic Boost (compressor), 3D Surround (stereo widening) and HyperBass</li>
+      <li>Ten presets, including Music, Movies, Gaming, Podcast, Bass Boost and Night Mode</li>
+      <li>A live spectrum of what you hear, and a bypass button for comparisons</li>
+      <li>Follows your speakers and headphones, and remembers your settings</li>
     </ul>
+    <p>
+      FXSound adds an output device called "FXSound", makes it the default and plays the processed sound on your real speakers or headphones. It works with PipeWire and PulseAudio.
+    </p>
   </description>
   <launchable type="desktop-id">com.fxsound.linux.desktop</launchable>
   <url type="homepage">https://github.com/Raul909/FXSound_For_Linux</url>
   <url type="bugtracker">https://github.com/Raul909/FXSound_For_Linux/issues</url>
+  <url type="vcs-browser">https://github.com/Raul909/FXSound_For_Linux</url>
+  <url type="contribute">https://github.com/Raul909/FXSound_For_Linux/blob/main/CONTRIBUTING.md</url>
+  <keywords>
+    <keyword>equalizer</keyword>
+    <keyword>EQ</keyword>
+    <keyword>bass boost</keyword>
+    <keyword>audio enhancer</keyword>
+    <keyword>sound effects</keyword>
+    <keyword>PipeWire</keyword>
+    <keyword>PulseAudio</keyword>
+  </keywords>
+  <branding>
+    <color type="primary" scheme_preference="light">#f7546f</color>
+    <color type="primary" scheme_preference="dark">#8b1a2f</color>
+  </branding>
   <developer_name>FXSound Linux Contributors</developer_name>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.2.1" date="2026-11-30">
+      <description>
+        <p>The AppImage works again on Arch, Manjaro, CachyOS and other distros with a current Mesa: it showed a blank window because the WebKit it bundles aborted at startup. The window now uses far less CPU (the pulsing glow on the power button was redrawn in software on every frame), and the app has a new icon. Quitting right after changing a setting no longer risks losing your settings.</p>
+        <p>On Ubuntu 22.04 and other systems running Ubuntu's PulseAudio, the Snap now explains that it cannot add its audio device there and points to the packages that work, instead of retrying with a vague error.</p>
+      </description>
+    </release>
     <release version="1.2.0" date="2026-10-04">
       <description>
         <p>Fixes the window freezing a few seconds after launch, and audio playing twice and echoing. FXSound now adds its own "FXSound" output device: applications play into it and FXSound plays the enhanced result on your real speakers or headphones, exactly once. The Snap no longer aborts at launch with an EGL error and now appears in the applications menu.</p>
@@ -75,12 +98,12 @@
   </releases>
   <screenshots>
     <screenshot type="default">
-      <image>https://raw.githubusercontent.com/Raul909/FXSound_For_Linux/main/public/screenshots/screenshot-eq.png</image>
-      <caption>10-Band Equalizer</caption>
+      <image>https://raw.githubusercontent.com/Raul909/FXSound_For_Linux/main/docs/screenshots/equalizer.png</image>
+      <caption>The equalizer on the Music preset, with the live spectrum</caption>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/Raul909/FXSound_For_Linux/main/public/screenshots/screenshot-effects.png</image>
-      <caption>Audio Effects</caption>
+      <image>https://raw.githubusercontent.com/Raul909/FXSound_For_Linux/main/docs/screenshots/effects.png</image>
+      <caption>The five effects</caption>
     </screenshot>
   </screenshots>
 </component>

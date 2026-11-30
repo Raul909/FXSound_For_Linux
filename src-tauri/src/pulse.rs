@@ -109,6 +109,9 @@ pub enum ServiceState {
 pub struct RoutingStatus {
     pub state: ServiceState,
     pub message: Option<String>,
+    /// A longer explanation for errors the user has to act on, shown above
+    /// the status bar. `None` for errors that resolve themselves.
+    pub hint: Option<String>,
     /// Devices FXSound can play to. Never includes FXSound's own sink.
     pub devices: Vec<AudioSink>,
     /// The device FXSound is currently playing to.
@@ -122,6 +125,7 @@ impl RoutingStatus {
         Self {
             state: ServiceState::Starting,
             message: None,
+            hint: None,
             devices: Vec::new(),
             output: None,
             preferred,
@@ -223,9 +227,11 @@ impl Publisher {
     fn error(&self, reason: &str) {
         log::warn!("Audio routing unavailable: {reason}");
         let message = user_message(reason).to_string();
+        let hint = user_hint(reason).map(str::to_string);
         self.update(|s| {
             s.state = ServiceState::Error;
             s.message = Some(message);
+            s.hint = hint;
         });
     }
 }
@@ -640,9 +646,19 @@ impl Session {
             });
         let index = self.wait_for("the FXSound device to be created", &slot)?;
         if index == u32::MAX {
-            return Err(
-                "the audio server refused to create the FXSound device (module-null-sink)".into(),
-            );
+            // Ubuntu's PulseAudio (20.04, 22.04 and derivatives such as Mint
+            // 21) carries a snap policy module that lets only classic-confined
+            // snaps load modules. No interface grants it to a strict snap, so
+            // under that server the snap can never add its device.
+            let denied = is_access_denied(self.context.errno());
+            return Err(match (denied, in_snap()) {
+                (true, true) => SNAP_PULSEAUDIO_DENIED.into(),
+                (true, false) => {
+                    "the audio server denied permission to create the FXSound device".into()
+                }
+                _ => "the audio server refused to create the FXSound device (module-null-sink)"
+                    .into(),
+            });
         }
         self.module = Some(index);
         Ok(())
@@ -1132,6 +1148,7 @@ impl Session {
     fn describe(&self, status: &mut RoutingStatus) {
         status.state = ServiceState::Running;
         status.message = None;
+        status.hint = None;
         status.devices = self.devices.clone();
         status.output = Some(self.output.clone());
         status.preferred = self.preferred.clone();
@@ -1145,11 +1162,32 @@ fn is_output_candidate(name: &str) -> bool {
     name != VIRTUAL_SINK && name != "auto_null"
 }
 
+/// Why the snap cannot work under Ubuntu's PulseAudio (see
+/// `create_virtual_sink`).
+const SNAP_PULSEAUDIO_DENIED: &str = "PulseAudio's snap policy does not let snaps create audio \
+     devices, so the snap cannot add the FXSound device";
+
+fn in_snap() -> bool {
+    std::env::var_os("SNAP").is_some()
+}
+
+/// Whether the server refused a request for lack of permission.
+/// `Context::errno` hands back libpulse's positive error number, while
+/// `PAErr::from(Code)` produces the negative form, so the two never compare
+/// equal; compare magnitudes instead.
+fn is_access_denied(err: pulse::error::PAErr) -> bool {
+    err.0.abs() == pulse::error::Code::Access as i32
+}
+
 /// Short, plain-language version of an internal error for the status bar; the
 /// full reason goes to the log.
 fn user_message(reason: &str) -> &'static str {
     let reason = reason.to_ascii_lowercase();
-    if reason.contains("already running") {
+    if reason.contains("snap policy") {
+        "PulseAudio doesn't allow this in a snap"
+    } else if reason.contains("denied permission to create") {
+        "No permission to create the FXSound device"
+    } else if reason.contains("already running") {
         "FXSound is already running"
     } else if reason.contains("no audio output device") {
         "No output device found"
@@ -1160,6 +1198,19 @@ fn user_message(reason: &str) -> &'static str {
     } else {
         "Audio setup failed — retrying"
     }
+}
+
+/// What the user can do about an error that will not go away on its own.
+fn user_hint(reason: &str) -> Option<&'static str> {
+    reason
+        .to_ascii_lowercase()
+        .contains("snap policy")
+        .then_some(
+            "Your system runs PulseAudio, which only lets snaps play and record. FXSound needs \
+         to add an audio device, so install the .deb, .rpm or AppImage from \
+         fxsound-linux.pages.dev instead. Systems running PipeWire (Ubuntu 22.10 and \
+         newer) can use the snap.",
+        )
 }
 
 /// Devices FXSound may play to.
@@ -1302,6 +1353,31 @@ mod tests {
             user_message("something unexpected"),
             "Audio setup failed — retrying"
         );
+        assert_eq!(
+            user_message(SNAP_PULSEAUDIO_DENIED),
+            "PulseAudio doesn't allow this in a snap"
+        );
+        assert_eq!(
+            user_message("the audio server denied permission to create the FXSound device"),
+            "No permission to create the FXSound device"
+        );
+    }
+
+    #[test]
+    fn access_errors_are_recognised_in_either_sign() {
+        use pulse::error::{Code, PAErr};
+        assert!(is_access_denied(PAErr(1)), "what Context::errno returns");
+        assert!(is_access_denied(Code::Access.into()));
+        assert!(!is_access_denied(PAErr(0)));
+        assert!(!is_access_denied(Code::Timeout.into()));
+    }
+
+    #[test]
+    fn only_errors_the_user_must_act_on_carry_a_hint() {
+        let hint = user_hint(SNAP_PULSEAUDIO_DENIED).expect("the snap case needs a hint");
+        assert!(hint.contains(".deb") && hint.contains("AppImage"));
+        assert_eq!(user_hint("timed out waiting for the audio server"), None);
+        assert_eq!(user_hint("no audio output device was found"), None);
     }
 
     #[test]

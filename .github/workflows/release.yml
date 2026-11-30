@@ -29,12 +29,24 @@ jobs:
             build-essential curl wget file \
             libssl-dev libgtk-3-dev \
             libayatana-appindicator3-dev \
-            librsvg2-dev libpulse-dev
+            librsvg2-dev libpulse-dev squashfs-tools
 
       - run: npm ci
 
       - name: Build Tauri app
         run: npm run tauri:build
+
+      # Ship an AppImage that uses the system's libwayland: the bundled copy
+      # broke WebKit next to newer Mesa releases (#516). Checked again here so
+      # a release can never go out without it.
+      - name: Use the system's libwayland in the AppImage
+        run: |
+          APPIMAGE=$(realpath src-tauri/target/release/bundle/appimage/*.AppImage)
+          scripts/appimage-use-host-wayland.sh "$APPIMAGE"
+          ( cd "$RUNNER_TEMP" && "$APPIMAGE" --appimage-extract >/dev/null )
+          if ls "$RUNNER_TEMP"/squashfs-root/usr/lib/libwayland-* 2>/dev/null; then
+            echo "::error::the AppImage still bundles libwayland"; exit 1
+          fi
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
@@ -100,3 +112,11 @@ jobs:
           # detached-HEAD, so without this wrangler deploys to a preview alias
           # (head.fxsound-linux.pages.dev) and production silently stays stale.
           command: pages deploy landing --project-name=fxsound-linux --branch=main
+
+  # ── 4. Snap Store listing: title, description, icon, screenshots, banner ──
+  # The store keeps these from its dashboard, not from uploads.
+  store-listing:
+    needs: snap
+    uses: ./.github/workflows/snap-store-listing.yml
+    secrets:
+      SNAPCRAFT_TOKEN: ${{ secrets.SNAPCRAFT_TOKEN }}

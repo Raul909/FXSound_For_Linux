@@ -1,17 +1,16 @@
 # Contributing to FXSound for Linux
 
-Thanks for your interest in improving FXSound for Linux! 🎧 Whether you're fixing a
-bug, adding a preset, improving the DSP, or polishing docs — contributions of
-every size are welcome.
+Thanks for helping. Bug fixes, presets, DSP work, packaging and docs are all
+welcome, whatever their size.
 
 ## Ways to contribute
 
-- 🐞 **Report bugs** — open an [issue](https://github.com/Raul909/FXSound_For_Linux/issues) with your distro, desktop environment, and audio server (PipeWire or PulseAudio).
-- 🎚️ **Add or tune presets** — see `src/constants.js` (`PRESET_EQ` / `PRESET_FX`).
-- 🎨 **UI polish** — the frontend lives in `src/` (React 19).
-- 🔊 **DSP improvements** — the audio engine is `src-tauri/src/audio.rs` (Rust).
-- 📦 **Packaging** — help improve the AppImage / Snap / `.deb` / `.rpm` / AUR builds.
-- 📖 **Docs** — the README, `GUIDE.md`, and this file.
+- **Report bugs**: open an [issue](https://github.com/Raul909/FXSound_For_Linux/issues) with your distro, desktop environment, and audio server (PipeWire or PulseAudio).
+- **Add or tune presets**: see `src/constants.js` (`PRESET_EQ` / `PRESET_FX`).
+- **UI polish**: the frontend lives in `src/` (React 19).
+- **DSP improvements**: the audio engine is `src-tauri/src/audio.rs` (Rust).
+- **Packaging**: the AppImage, Snap, `.deb` and `.rpm` builds, or a package for a distro we don't cover yet (there is no AUR or Flathub package).
+- **Docs**: the README, `GUIDE.md`, and this file.
 
 New here? Look for issues labelled **good first issue**.
 
@@ -22,7 +21,9 @@ New here? Look for issues labelled **good first issue**.
 | `src/` | React frontend (UI, EQ sliders, effect sliders, visualizer) |
 | `src/constants.js` | Presets, EQ band labels, effect definitions |
 | `src-tauri/src/audio.rs` | Rust audio engine — EQ, effects, limiter, FFT |
+| `src-tauri/src/pulse.rs` | Audio routing: the FXSound device, capture and playback |
 | `src-tauri/src/lib.rs` | Tauri commands (the frontend ↔ backend IPC bridge) |
+| `tests/` | End-to-end tests against real audio servers, the snap and the AppImage |
 | `landing/` | Marketing site deployed to Cloudflare Pages |
 | `.github/workflows/` | Release automation (GitHub Releases, Snap, Pages) |
 
@@ -60,6 +61,10 @@ cd src-tauri && cargo test        # Rust unit tests (audio engine)
 cargo fmt --check && cargo clippy # Rust formatting + lints
 ```
 
+If you touch audio routing (`pulse.rs`), also run the end-to-end tests in
+Docker; see [`tests/audio-routing/README.md`](tests/audio-routing/README.md).
+CI runs them on every pull request either way.
+
 If you touch the audio engine, add or update a test in `src-tauri/src/audio.rs`
 (see the existing `#[cfg(test)]` module — it covers pipeline identity, mono
 preservation, and reverb stability).
@@ -87,7 +92,3 @@ them privately via [GitHub Security Advisories](https://github.com/Raul909/FXSou
 
 By contributing, you agree that your contributions will be licensed under the
 project's [MIT License](https://github.com/Raul909/FXSound_For_Linux/blob/main/LICENSE).
-
----
-
-Happy hacking, and thank you for making Linux audio better! 🐧
