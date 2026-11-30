@@ -32,15 +32,15 @@
 ### Debian / Ubuntu / Pop!_OS / Mint
 
 ```bash
-wget https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux_1.2.0_amd64.deb
-sudo apt install ./fxsound-linux_1.2.0_amd64.deb
+wget https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux_1.2.1_amd64.deb
+sudo apt install ./fxsound-linux_1.2.1_amd64.deb
 ```
 
 ### Fedora / RHEL / openSUSE
 
 ```bash
-wget https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux-1.2.0-1.x86_64.rpm
-sudo dnf install ./fxsound-linux-1.2.0-1.x86_64.rpm   # openSUSE: sudo zypper install ./fxsound-linux-1.2.0-1.x86_64.rpm
+wget https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux-1.2.1-1.x86_64.rpm
+sudo dnf install ./fxsound-linux-1.2.1-1.x86_64.rpm   # openSUSE: sudo zypper install ./fxsound-linux-1.2.1-1.x86_64.rpm
 ```
 
 ### Snap (systems running PipeWire)
@@ -59,9 +59,9 @@ device (the app says so in its window); use the AppImage or `.deb` instead.
 ### AppImage (any distro, including Arch, Manjaro and CachyOS)
 
 ```bash
-wget https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux_1.2.0_amd64.AppImage
-chmod +x fxsound-linux_1.2.0_amd64.AppImage
-./fxsound-linux_1.2.0_amd64.AppImage
+wget https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux_1.2.1_amd64.AppImage
+chmod +x fxsound-linux_1.2.1_amd64.AppImage
+./fxsound-linux_1.2.1_amd64.AppImage
 ```
 
 There is no AUR package yet; on Arch use the AppImage or build from source.

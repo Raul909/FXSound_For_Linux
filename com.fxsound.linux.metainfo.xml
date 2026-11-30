@@ -41,6 +41,12 @@
   <developer_name>FXSound Linux Contributors</developer_name>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.2.1" date="2026-11-30">
+      <description>
+        <p>The AppImage works again on Arch, Manjaro, CachyOS and other distros with a current Mesa: it showed a blank window because the WebKit it bundles aborted at startup. The window now uses far less CPU (the pulsing glow on the power button was redrawn in software on every frame), and the app has a new icon.</p>
+        <p>On Ubuntu 22.04 and other systems running Ubuntu's PulseAudio, the Snap now explains that it cannot add its audio device there and points to the packages that work, instead of retrying with a vague error.</p>
+      </description>
+    </release>
     <release version="1.2.0" date="2026-10-04">
       <description>
         <p>Fixes the window freezing a few seconds after launch, and audio playing twice and echoing. FXSound now adds its own "FXSound" output device: applications play into it and FXSound plays the enhanced result on your real speakers or headphones, exactly once. The Snap no longer aborts at launch with an EGL error and now appears in the applications menu.</p>
