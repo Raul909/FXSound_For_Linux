@@ -251,7 +251,11 @@ export default function App() {
         </div>
 
         {/* ---- Visualizer ---- */}
-        <Visualizer powered={powered} />
+        {/* An error the user must act on takes the visualizer's place: no
+            audio flows through FXSound then, and the window keeps its size. */}
+        {audio.state === "error" && audio.hint
+          ? <p className="notice" role="alert">{audio.hint}</p>
+          : <Visualizer powered={powered} />}
 
         {/* ---- Tab Buttons ---- */}
         <div className="tabs" role="tablist" aria-label="Settings pages">
@@ -329,11 +333,6 @@ export default function App() {
             </div>
           )}
         </div>
-
-        {/* ---- What to do about an error that won't fix itself ---- */}
-        {audio.state === "error" && audio.hint && (
-          <p className="notice" role="alert">{audio.hint}</p>
-        )}
 
         {/* ---- Status Bar ---- */}
         <div className="status-bar" role="status">
