@@ -9,8 +9,14 @@
 # for tag ..."). So the snap is launched as a transient unit of that user
 # session, and PipeWire comes from the same session, as on a desktop.
 #
-# Usage: tests/snap-smoke.sh path/to/fxsound-linux_*.snap
+# AUDIO=pa runs it on the system's PulseAudio instead (Ubuntu 22.04). Ubuntu's
+# PulseAudio only lets classic snaps load modules, so there the snap cannot add
+# its device: it must keep running, leave the audio alone and say why. If the
+# policy is not in force, it must route correctly like under PipeWire.
+#
+# Usage: [AUDIO=pw|pa] tests/snap-smoke.sh path/to/fxsound-linux_*.snap
 set -u
+AUDIO="${AUDIO:-pw}"
 [ -n "${CI:-}" ] || { echo "snap-smoke.sh installs snaps and changes the user session; CI only." >&2; exit 1; }
 SNAP_FILE="$1"
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -48,14 +54,25 @@ sudo loginctl enable-linger "$(id -un)"
 export XDG_RUNTIME_DIR="/run/user/$(id -u)"
 wait_for 30 test -S "$XDG_RUNTIME_DIR/bus" || { echo "no user session bus"; exit 1; }
 export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
-systemctl --user start pipewire.socket pipewire-pulse.socket wireplumber.service
-wait_for 30 pactl info || { echo "no audio server"; systemctl --user status pipewire pipewire-pulse wireplumber --no-pager; exit 1; }
+if [ "$AUDIO" = pa ]; then
+    systemctl --user start pulseaudio.socket pulseaudio.service
+    SERVICES="pulseaudio"
+else
+    systemctl --user start pipewire.socket pipewire-pulse.socket wireplumber.service
+    SERVICES="pipewire pipewire-pulse wireplumber"
+fi
+wait_for 30 pactl info || { echo "no audio server"; systemctl --user status $SERVICES --no-pager; exit 1; }
 pactl info | grep -E "Server Name|Server Version"
+[ "$AUDIO" = pa ] && { pactl list short modules | grep -q snap-policy && echo "  (snap policy module loaded)" || echo "  (no snap policy module)"; }
 
-# Fake sound cards, as in audio-routing/session.sh: native PipeWire null
-# sinks whose monitors record exactly what they would play.
+# Fake sound cards, as in audio-routing/session.sh: null sinks whose monitors
+# record exactly what they would play.
 for hw in hw_speakers:Speakers hw_headphones:Headphones; do
-    pw-cli create-node adapter "{ factory.name=support.null-audio-sink node.name=${hw%%:*} node.description=${hw##*:} media.class=Audio/Sink object.linger=true audio.position=[FL FR] }" >/dev/null
+    if [ "$AUDIO" = pa ]; then
+        pactl load-module module-null-sink sink_name="${hw%%:*}" sink_properties=device.description="${hw##*:}" >/dev/null
+    else
+        pw-cli create-node adapter "{ factory.name=support.null-audio-sink node.name=${hw%%:*} node.description=${hw##*:} media.class=Audio/Sink object.linger=true audio.position=[FL FR] }" >/dev/null
+    fi
 done
 wait_for 10 sh -c 'pactl list short sinks | grep -q hw_headphones'
 set_default hw_speakers
@@ -86,8 +103,9 @@ if grep -q "Routing system audio through FXSound" "$LOG"; then
     expect "routes correctly on a fresh install" sh -c \
         '[ "$(pactl get-default-sink)" = fxsound_sink ] && pactl list sink-inputs | grep -q "FXSound Output"'
 else
-    expect "leaves the default output alone without recording permission" \
+    expect "leaves the default output alone when it cannot route" \
         [ "$(pactl get-default-sink)" = hw_speakers ]
+    [ "$AUDIO" = pa ] && expect "says that PulseAudio's snap policy is the reason" grep -q "snap policy" "$LOG"
 fi
 echo "  what it reported:"; grep -E "WARN|ERROR|Routing" "$LOG" | grep -v "Permission denied" | tail -5 | sed 's/^/    /'
 import -window root "$SHOTS/snap-window-no-record.png" 2>/dev/null || true
@@ -107,6 +125,22 @@ fx_output() {
     idx=$(pactl list sink-inputs | awk '/^Sink Input #/{s=""} /^\tSink: /{s=$2} /media.name = "FXSound Output"/{print s; exit}')
     pactl list short sinks | awk -v i="$idx" '$1==i{print $2}'
 }
+if [ "$AUDIO" = pa ] && wait_for 60 grep -q "snap policy" "$LOG"; then
+    # Ubuntu's snap policy is in force: nothing can make this work, so check
+    # that the snap stays up, explains itself and leaves the audio alone.
+    sleep 5
+    expect "no EGL/Mesa abort" sh -c "! grep -qE 'libEGL fatal|DRI_Mesa|EGL_BAD|Aborting' '$LOG'"
+    expect "still running" running
+    expect "reports why it cannot route" grep -q "snap policy does not let snaps create audio devices" "$LOG"
+    expect "the default output is untouched" [ "$(pactl get-default-sink)" = hw_speakers ]
+    expect "no FXSound device was created" sh -c '! pactl list short sinks | grep -q fxsound_sink'
+    import -window root "$SHOTS/snap-window.png" 2>/dev/null || true
+    systemctl --user stop fxsound-smoke
+    expect "exits cleanly when stopped" wait_for 10 sh -c '! systemctl --user is-active --quiet fxsound-smoke'
+    echo "=== snap log"; grep -vE "dbind-WARNING" "$LOG" | tail -20
+    echo "RESULT (snap, $AUDIO): $PASS passed, $FAIL failed"
+    [ "$FAIL" -eq 0 ]; exit
+fi
 expect "routes system audio within 120 s" wait_for 120 grep -q "Routing system audio through FXSound" "$LOG"
 sleep 3
 expect "no EGL/Mesa abort" sh -c "! grep -qE 'libEGL fatal|DRI_Mesa|EGL_BAD|Aborting' '$LOG'"
@@ -124,5 +158,5 @@ expect "default output restored" [ "$(pactl get-default-sink)" = hw_speakers ]
 expect "FXSound device removed" sh -c '! pactl list short sinks | grep -q fxsound_sink'
 
 echo "=== snap log"; grep -vE "dbind-WARNING" "$LOG" | tail -40
-echo "RESULT (snap): $PASS passed, $FAIL failed"
+echo "RESULT (snap, $AUDIO): $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]
