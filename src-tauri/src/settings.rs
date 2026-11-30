@@ -102,6 +102,9 @@ pub struct SettingsStore {
     /// `None` until the first launch has saved anything.
     current: Arc<Mutex<Option<Settings>>>,
     save: Mutex<Option<Sender<()>>>,
+    /// The background writer, joined by `flush` so it never writes at the
+    /// same time as the final save.
+    writer: Mutex<Option<std::thread::JoinHandle<()>>>,
 }
 
 impl SettingsStore {
@@ -125,32 +128,36 @@ impl SettingsStore {
             });
 
         let current = Arc::new(Mutex::new(loaded));
-        let save = path.clone().map(|path| {
-            let (tx, rx) = mpsc::channel::<()>();
-            let current = Arc::clone(&current);
-            std::thread::Builder::new()
-                .name("fxsound-settings".into())
-                .spawn(move || {
-                    while rx.recv().is_ok() {
-                        // Let a burst of changes settle, then write once.
-                        loop {
-                            match rx.recv_timeout(SAVE_DELAY) {
-                                Ok(()) => continue,
-                                Err(RecvTimeoutError::Timeout) => break,
-                                Err(RecvTimeoutError::Disconnected) => break,
+        let (save, writer) = path
+            .clone()
+            .map(|path| {
+                let (tx, rx) = mpsc::channel::<()>();
+                let current = Arc::clone(&current);
+                let writer = std::thread::Builder::new()
+                    .name("fxsound-settings".into())
+                    .spawn(move || {
+                        while rx.recv().is_ok() {
+                            // Let a burst of changes settle, then write once.
+                            loop {
+                                match rx.recv_timeout(SAVE_DELAY) {
+                                    Ok(()) => continue,
+                                    Err(RecvTimeoutError::Timeout) => break,
+                                    Err(RecvTimeoutError::Disconnected) => break,
+                                }
                             }
+                            write(&path, &current);
                         }
-                        write(&path, &current);
-                    }
-                })
-                .expect("failed to spawn the settings writer");
-            tx
-        });
+                    })
+                    .expect("failed to spawn the settings writer");
+                (tx, writer)
+            })
+            .unzip();
 
         Self {
             path,
             current,
             save: Mutex::new(save),
+            writer: Mutex::new(writer),
         }
     }
 
@@ -179,7 +186,14 @@ impl SettingsStore {
 
     /// Write immediately and stop the background writer. Call on exit.
     pub fn flush(&self) {
+        // Hang up, then wait for the writer to finish: with a save pending it
+        // writes once more as it exits. Writing here at the same time used to
+        // race it on the same temp file and could leave an unreadable file,
+        // losing the settings on the next launch.
         self.save.lock().unwrap_or_else(|e| e.into_inner()).take();
+        if let Some(writer) = self.writer.lock().unwrap_or_else(|e| e.into_inner()).take() {
+            let _ = writer.join();
+        }
         if let Some(path) = &self.path {
             write(path, &self.current);
         }
@@ -236,6 +250,27 @@ mod tests {
         assert_eq!(reopened.effects.bass, 90.0);
         assert!(!reopened.powered);
         assert_eq!(reopened.output_device.as_deref(), Some("alsa_output.usb"));
+        let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    }
+
+    /// Quitting right after a change: the background writer is still waiting
+    /// out its delay when `flush` runs. The two used to write the same temp
+    /// file at once, which could leave an unreadable file and lose the
+    /// settings on the next launch.
+    #[test]
+    fn flush_right_after_a_change_always_leaves_a_readable_file() {
+        let path = temp_path("flush-race");
+        for i in 0..300 {
+            let store = SettingsStore::open(Some(path.clone()));
+            store.update(|s| s.eq[0] = (i % 24) as f32 - 12.0);
+            store.flush();
+            let reopened = SettingsStore::open(Some(path.clone())).get();
+            assert_eq!(
+                reopened.map(|s| s.eq[0]),
+                Some((i % 24) as f32 - 12.0),
+                "iteration {i}: settings lost"
+            );
+        }
         let _ = std::fs::remove_dir_all(path.parent().unwrap());
     }
 
