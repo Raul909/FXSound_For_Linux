@@ -148,7 +148,7 @@ jobs:
           RPM=$(ls src-tauri/target/release/bundle/rpm/*.rpm)
           dpkg-deb -f "$DEB" Depends | tee /dev/stderr | grep -q 'libpulse0'
           rpm -qpR "$RPM" | tee /dev/stderr | grep -q 'libpulse.so.0()(64bit)'
-          APPIMAGE=$(ls src-tauri/target/release/bundle/appimage/*.AppImage)
+          APPIMAGE=$(realpath src-tauri/target/release/bundle/appimage/*.AppImage)
           ls -la "$APPIMAGE"
           ( cd "$RUNNER_TEMP" && "$APPIMAGE" --appimage-extract >/dev/null )
           if ls "$RUNNER_TEMP"/squashfs-root/usr/lib/libwayland-* 2>/dev/null; then
