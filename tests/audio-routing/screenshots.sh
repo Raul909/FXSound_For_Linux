@@ -36,6 +36,14 @@ pkill -x Xvfb; sleep 0.3
 Xvfb :99 -screen 0 1600x1600x24 >/tmp/xvfb.log 2>&1 &
 sleep 0.5
 
+# A panel that shows tray icons, as on Ubuntu, KDE and most desktops, so the
+# Settings tab reads as it does there (needs python3-gi). Without one it
+# explains how to get the window back without a tray instead.
+python3 -c '
+from gi.repository import Gio, GLib
+Gio.bus_own_name(Gio.BusType.SESSION, "org.kde.StatusNotifierWatcher", 0, None, None, None)
+GLib.MainLoop().run()' 2>/dev/null & WATCHER=$!
+
 GDK_SCALE=2 "$APP_BIN" >/tmp/app.log 2>&1 & APP=$!
 for _ in $(seq 1 100); do grep -q "Routing system audio" /tmp/app.log && break; sleep 0.1; done
 
@@ -51,11 +59,16 @@ sleep 6
 WIN=$(xdotool search --name "FXSound for Linux" | head -1)
 import -window "$WIN" "$OUT/raw-eq.png"
 eval "$(xdotool getwindowgeometry --shell "$WIN")"
-# The Effects tab sits at 73% of the width, 45.5% of the way down.
-xdotool mousemove $((X + WIDTH * 73 / 100)) $((Y + HEIGHT * 455 / 1000)) click 1
+# The tabs sit 45.5% of the way down: Effects in the middle, Settings at 83%
+# of the width.
+xdotool mousemove $((X + WIDTH * 50 / 100)) $((Y + HEIGHT * 455 / 1000)) click 1
 sleep 3
 import -window "$WIN" "$OUT/raw-effects.png"
+xdotool mousemove $((X + WIDTH * 83 / 100)) $((Y + HEIGHT * 455 / 1000)) click 1
+sleep 3
+import -window "$WIN" "$OUT/raw-settings.png"
 
 kill "$PLAY" 2>/dev/null
 kill -TERM "$APP"; wait "$APP" 2>/dev/null
-echo "Saved $OUT/raw-eq.png and $OUT/raw-effects.png (${WIDTH}x${HEIGHT})"
+kill "$WATCHER" 2>/dev/null
+echo "Saved raw-eq.png, raw-effects.png and raw-settings.png in $OUT (${WIDTH}x${HEIGHT})"
