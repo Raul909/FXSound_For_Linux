@@ -27,6 +27,9 @@ the browser, your music player, games and calls. Free and open source.
 - A power button that bypasses everything, for quick before-and-after comparisons.
 - Follows your output: pick speakers or headphones in FXSound or in your system's sound settings, or just plug headphones in.
 - Remembers your settings between launches.
+- Runs in the background: close the window and your sound stays enhanced, with a tray icon to reopen it, bypass or quit. It can start at login, without its window.
+- Light on the battery: the visualizer pauses in silence and whenever the window is hidden or minimized (Wayland included), and can be turned off.
+- In 12 languages: English (default), Deutsch, Español, Français, Italiano, Polski, Português (Brasil), Türkçe, Русский, Українська, 日本語 and 简体中文.
 - Works with PipeWire and PulseAudio. No account, no ads, no telemetry.
 
 ## Install
@@ -63,9 +66,11 @@ apps ──▶ FXSound device ──▶ EQ ▶ effects ▶ limiter ──▶ spe
 
 Each sound reaches your speakers exactly once, and your system volume keys keep working. When FXSound quits it removes the device and puts your previous output back.
 
+The window is only a control panel. With **Settings → Keep running when closed** (on by default where your desktop shows tray icons), closing it leaves the audio processing running and ends the window's web process entirely; the tray icon or the app menu opens it again. **Settings → Quit FXSound** stops everything. `fxsound-linux --background` starts without a window, which is what **Start at login** uses.
+
 The audio engine is written in Rust ([`audio.rs`](src-tauri/src/audio.rs)): biquad filters that glide between settings so slider moves don't click, the effects chain, a sample-accurate limiter and an FFT for the spectrum. The routing ([`pulse.rs`](src-tauri/src/pulse.rs)) talks to the audio server from its own thread, so a slow or restarting server never freezes the window.
 
-Every pull request is tested end to end against real PipeWire and PulseAudio servers, on Arch and Ubuntu. The tests cover single playback with no echo, volume and mute, the bypass, device changes and unplugging, crashes, and server restarts ([`tests/audio-routing`](tests/audio-routing)). The snap is also built and launched under strict confinement.
+Every pull request is tested end to end against real PipeWire and PulseAudio servers, on Arch and Ubuntu. The tests cover single playback with no echo, volume and mute, the bypass, device changes and unplugging, crashes, server restarts, and running in the background with the web view idle ([`tests/audio-routing`](tests/audio-routing)). The snap is also built and launched under strict confinement.
 
 ## Troubleshooting
 

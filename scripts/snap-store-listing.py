@@ -7,7 +7,7 @@ as it was first set up. This replaces all of it from the repo:
 
   text    title, summary, description, licence  <- snap/snapcraft.yaml
   images  icon                                   <- snap/gui/fxsound-linux.png
-          screenshots (in this order)            <- docs/screenshots/{overview,equalizer,effects}.png
+          screenshots (in this order)            <- docs/screenshots/{overview,equalizer,effects,settings}.png
           banner (1920x640)                      <- docs/snap-store-banner.png
 
 It talks to the same dashboard endpoints as `snapcraft upload-metadata`
@@ -31,6 +31,7 @@ MEDIA = [  # (type, key, file)
     ("screenshot", "screenshot-overview", "docs/screenshots/overview.png"),
     ("screenshot", "screenshot-equalizer", "docs/screenshots/equalizer.png"),
     ("screenshot", "screenshot-effects", "docs/screenshots/effects.png"),
+    ("screenshot", "screenshot-settings", "docs/screenshots/settings.png"),
     ("banner", "banner", "docs/snap-store-banner.png"),
 ]
 MAX_BYTES = 2 * 1024 * 1024  # the store's limit per image
