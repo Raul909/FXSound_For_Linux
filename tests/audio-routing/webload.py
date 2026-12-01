@@ -26,7 +26,8 @@ def web_pids():
 
 
 def sample(pids):
-    switches = ticks = 0
+    """{(pid, tid): (context switches, CPU ticks)} for every thread."""
+    threads = {}
     for pid in pids:
         try:
             tasks = os.listdir(f"/proc/{pid}/task")
@@ -36,18 +37,23 @@ def sample(pids):
             try:
                 stat = open(f"/proc/{pid}/task/{tid}/stat").read()
                 fields = stat[stat.rfind(")") + 2:].split()
-                ticks += int(fields[11]) + int(fields[12])
+                switches = 0
                 for line in open(f"/proc/{pid}/task/{tid}/status"):
                     if "ctxt_switches" in line:
                         switches += int(line.split()[1])
+                threads[(pid, tid)] = (switches, int(fields[11]) + int(fields[12]))
             except OSError:
                 pass
-    return switches, ticks
+    return threads
 
 
 seconds = float(sys.argv[1])
 pids = web_pids()
-s0, t0 = sample(pids)
+before = sample(pids)
 time.sleep(seconds)
-s1, t1 = sample(pids)
-print(f"{max(0, s1 - s0) / seconds:.0f} {max(0, t1 - t0) * 1000 / HZ / seconds:.0f} {len(pids)}")
+after = sample(pids)
+# Per thread: a thread that exited in between must not cancel out another's
+# work, and one that started counts in full.
+switches = sum(s - before.get(k, (0, 0))[0] for k, (s, _) in after.items())
+ticks = sum(t - before.get(k, (0, 0))[1] for k, (_, t) in after.items())
+print(f"{switches / seconds:.0f} {ticks * 1000 / HZ / seconds:.0f} {len(pids)}")

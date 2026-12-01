@@ -22,6 +22,8 @@ const POLL_INTERVAL_MS = 50;
 const BACKGROUND_POLL_INTERVAL_MS = 100;
 // In silence nothing is drawn; just check this often for sound to resume.
 const IDLE_POLL_INTERVAL_MS = 250;
+// Bars that hold still this long (a steady tone) go idle as silence does.
+const SETTLED_IDLE_MS = 500;
 // Frames drawn for this long, with no paint of the window in between, mean
 // the window is not on screen (see `get_visualizer_data` in lib.rs).
 const UNSEEN_AFTER_MS = 500;
@@ -50,8 +52,8 @@ const SUPPORTS_ROUND_RECT =
  * existed: in silence, when bypassed, and minimized, where powertop showed
  * the web process at ~200 ms/s and the laptop drawing 3–4× its idle power.
  * Now it:
- *   - stops drawing once the bars have settled and the audio is silent, and
- *     only polls a few times a second for sound to start again;
+ *   - stops drawing once the bars have settled (silence, bypass, a steady
+ *     tone), and only polls a few times a second for them to change;
  *   - draws at 15 fps instead of 30 while another window has focus;
  *   - stops completely while the page is hidden (window closed or unmapped);
  *   - pauses when its frames stop reaching the screen. On Wayland a minimized
@@ -214,6 +216,7 @@ const Spectrum = React.memo(function Spectrum({ powered }) {
         let polling = false;
         let lastPoll = -Infinity;
         let lastStep = performance.now();
+        let settledSince = null;
         // Paint tracking: frames drawn, the window's paint count, and the
         // time and frame count when that count last changed.
         let draws = 0;
@@ -230,6 +233,12 @@ const Spectrum = React.memo(function Spectrum({ powered }) {
 
         const silent = () =>
             !poweredRef.current || targetData.current.every((v) => v === 0);
+        // New spectrum data that would move the bars (the snap threshold of step()).
+        const changed = () => {
+            const on = poweredRef.current;
+            const display = displayData.current;
+            return targetData.current.some((v, i) => Math.abs((on ? v : 0) - display[i]) >= 0.05);
+        };
 
         function enter(next) {
             if (cancelled) return;
@@ -238,6 +247,7 @@ const Spectrum = React.memo(function Spectrum({ powered }) {
             if (mode === "run") {
                 // Due at once: the first frame draws on the next vsync.
                 lastStep = performance.now() - FRAME_INTERVAL_MS;
+                settledSince = null;
                 raf = requestAnimationFrame(frame);
             } else if (mode === "idle") {
                 timer = setTimeout(idlePoll, IDLE_POLL_INTERVAL_MS);
@@ -320,7 +330,12 @@ const Spectrum = React.memo(function Spectrum({ powered }) {
             lastStep = now;
             const moving = step(dt);
             if ((moving || needsRepaintRef.current) && paint()) draws++;
-            if (!moving && !needsRepaintRef.current && !polling && silent()) {
+            if (moving) settledSince = null;
+            else if (settledSince === null) settledSince = now;
+            if (
+                !moving && !needsRepaintRef.current && !polling &&
+                (silent() || now - settledSince >= SETTLED_IDLE_MS)
+            ) {
                 enter("idle");
                 return;
             }
@@ -339,7 +354,7 @@ const Spectrum = React.memo(function Spectrum({ powered }) {
             if (!poweredRef.current) return;
             poll().finally(() => {
                 if (cancelled || mode !== "idle") return;
-                if (!silent()) enter("run");
+                if (changed()) enter("run");
                 else if (!timer) timer = setTimeout(idlePoll, IDLE_POLL_INTERVAL_MS);
             });
         }

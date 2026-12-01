@@ -12,6 +12,11 @@
 //! names this file in the app's `autostart:` key, and the names must match.
 
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+
+/// Serialises changes, so a quick on-off-on in Settings cannot interleave
+/// one request's write with another's removal.
+static CHANGING: Mutex<()> = Mutex::new(());
 
 /// Must match `autostart:` in `snap/snapcraft.yaml`.
 pub const FILE_NAME: &str = "fxsound-linux.desktop";
@@ -101,12 +106,62 @@ fn desktop_entry(command: &str) -> String {
     )
 }
 
+/// The `[Desktop Entry]` group's keys and values, with the whitespace around
+/// `=` that the spec allows removed.
+fn entry_keys(text: &str) -> impl Iterator<Item = (&str, &str)> {
+    let mut in_entry = false;
+    text.lines().filter_map(move |line| {
+        let line = line.trim();
+        if line.starts_with('[') {
+            in_entry = line == "[Desktop Entry]";
+            return None;
+        }
+        if !in_entry || line.starts_with('#') {
+            return None;
+        }
+        let (key, value) = line.split_once('=')?;
+        Some((key.trim(), value.trim()))
+    })
+}
+
 /// Whether an entry file asks to be started: present and not switched off.
 fn entry_enabled(text: &str) -> bool {
-    !text.lines().map(str::trim).any(|line| {
-        line.eq_ignore_ascii_case("Hidden=true")
-            || line.eq_ignore_ascii_case("X-GNOME-Autostart-enabled=false")
+    !entry_keys(text).any(|(key, value)| {
+        (key == "Hidden" && value.eq_ignore_ascii_case("true"))
+            || (key == "X-GNOME-Autostart-enabled" && value.eq_ignore_ascii_case("false"))
     })
+}
+
+/// `text` with its `[Desktop Entry]` `Exec` line set to `exec`, or `None` if
+/// it already is (or has none). Every other line, such as an `OnlyShowIn`
+/// the user added, stays as it was.
+fn with_exec(text: &str, exec: &str) -> Option<String> {
+    let mut in_entry = false;
+    let mut found = false;
+    let mut changed = false;
+    let mut out = String::with_capacity(text.len() + 64);
+    for line in text.lines() {
+        let trimmed = line.trim();
+        if trimmed.starts_with('[') {
+            in_entry = trimmed == "[Desktop Entry]";
+        } else if in_entry && !found {
+            if let Some((key, value)) = trimmed.split_once('=') {
+                if key.trim() == "Exec" {
+                    found = true;
+                    if value.trim() != exec {
+                        out.push_str("Exec=");
+                        out.push_str(exec);
+                        out.push('\n');
+                        changed = true;
+                        continue;
+                    }
+                }
+            }
+        }
+        out.push_str(line);
+        out.push('\n');
+    }
+    changed.then_some(out)
 }
 
 pub fn is_enabled() -> bool {
@@ -117,6 +172,7 @@ pub fn is_enabled() -> bool {
 
 /// Add or remove the autostart entry.
 pub fn set_enabled(enabled: bool) -> Result<(), String> {
+    let _changing = CHANGING.lock().unwrap_or_else(|e| e.into_inner());
     let path = entry_path().ok_or("No autostart folder (HOME is not set)")?;
     if enabled {
         let command = launch_command().ok_or("Could not find FXSound's own program path")?;
@@ -143,9 +199,8 @@ pub fn refresh() {
     let Some(command) = launch_command() else {
         return;
     };
-    let wanted = desktop_entry(&command);
-    if current != wanted {
-        match write_entry(&path, &wanted) {
+    if let Some(updated) = with_exec(&current, &format!("{command} {BACKGROUND_FLAG}")) {
+        match write_entry(&path, &updated) {
             Ok(()) => log::info!("Updated the autostart entry to start {command}"),
             Err(e) => log::warn!("Could not update {}: {e}", path.display()),
         }
@@ -223,9 +278,46 @@ mod tests {
     fn entries_switched_off_by_the_desktop_count_as_off() {
         let entry = desktop_entry("fxsound-linux");
         assert!(!entry_enabled(&format!("{entry}Hidden=true\n")));
+        assert!(
+            !entry_enabled(&format!("{entry}Hidden = true\n")),
+            "spaces around ="
+        );
+        assert!(
+            entry_enabled(&format!("{entry}[Desktop Action x]\nHidden=true\n")),
+            "only the [Desktop Entry] group counts"
+        );
         assert!(!entry_enabled(&entry.replace(
             "X-GNOME-Autostart-enabled=true",
             "X-GNOME-Autostart-enabled=false"
         )));
+    }
+
+    #[test]
+    fn refreshing_changes_only_the_exec_line() {
+        let entry = format!(
+            "{}OnlyShowIn=KDE;\n",
+            desktop_entry("/home/u/fxsound-linux_1.2.1_amd64.AppImage")
+        );
+        let updated = with_exec(
+            &entry,
+            "/home/u/fxsound-linux_1.3.0_amd64.AppImage --background",
+        )
+        .expect("a new path is written");
+        assert!(
+            updated.contains("\nExec=/home/u/fxsound-linux_1.3.0_amd64.AppImage --background\n")
+        );
+        assert!(
+            updated.contains("\nOnlyShowIn=KDE;\n"),
+            "the user's keys stay"
+        );
+        assert_eq!(updated.lines().count(), entry.lines().count());
+        assert_eq!(
+            with_exec(
+                &updated,
+                "/home/u/fxsound-linux_1.3.0_amd64.AppImage --background"
+            ),
+            None,
+            "nothing to do when it already matches"
+        );
     }
 }

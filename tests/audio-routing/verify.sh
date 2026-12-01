@@ -273,9 +273,10 @@ wait_for 10 sh -c '[ -n "$(xdotool search --name "FXSound for Linux" 2>/dev/null
 # Nothing is playing: once the bars have settled the visualizer must stop
 # drawing. 1.2.1 woke the web process ~240 times a second here, forever.
 sleep 4
-read -r WAKEUPS WEB_MS _ < <(python3 webload.py 4)
-echo "    web view in silence: $WAKEUPS wake-ups/s, $WEB_MS ms/s CPU"
-expect "the web view idles in silence (under 100 wake-ups/s)" [ "$WAKEUPS" -lt 100 ]
+read -r WAKEUPS WEB_MS WEB_PROCS < <(python3 webload.py 4)
+echo "    web view in silence: $WAKEUPS wake-ups/s, $WEB_MS ms/s CPU, $WEB_PROCS process(es)"
+expect "there is a web process to measure" [ "${WEB_PROCS:-0}" -gt 0 ]
+expect "the web view idles in silence (under 120 wake-ups/s; 1.2.1: ~240)" [ "${WAKEUPS:-999}" -lt 120 ]
 python3 xclose.py "$(window)"
 expect "with no tray icon, closing the window still quits" wait_for 5 sh -c "! kill -0 $APP 2>/dev/null"
 expect "and restores the system's output" default_is "$OUT"

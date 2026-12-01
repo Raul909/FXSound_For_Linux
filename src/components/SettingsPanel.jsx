@@ -41,6 +41,8 @@ export default function SettingsPanel({ visualizer, onVisualizerChange, language
     // { runInBackground, tray, autostart } from the backend; null until known.
     const [options, setOptions] = useState(null);
     const [error, setError] = useState(null);
+    // One autostart change at a time: a second click waits for the first.
+    const [autostartBusy, setAutostartBusy] = useState(false);
 
     useEffect(() => {
         let cancelled = false;
@@ -57,13 +59,15 @@ export default function SettingsPanel({ visualizer, onVisualizerChange, language
 
     const setAutostart = useCallback((enabled) => {
         setError(null);
+        setAutostartBusy(true);
         setOptions((o) => ({ ...o, autostart: enabled }));
         call("set_autostart", { enabled })
             .then((actual) => setOptions((o) => ({ ...o, autostart: actual })))
             .catch((err) => {
                 setOptions((o) => ({ ...o, autostart: !enabled }));
                 setError(t("changeFailed", { error: err }));
-            });
+            })
+            .finally(() => setAutostartBusy(false));
     }, [t]);
 
     const reopenHint = options?.tray ? t("reopenTray") : t("reopenMenu");
@@ -113,7 +117,7 @@ export default function SettingsPanel({ visualizer, onVisualizerChange, language
                 description={t("autostartDesc")}
                 checked={!!options?.autostart}
                 onChange={setAutostart}
-                disabled={!options}
+                disabled={!options || autostartBusy}
             />
             {error && <p className="settings-panel__error" role="alert">{error}</p>}
             <div className="settings-panel__footer">

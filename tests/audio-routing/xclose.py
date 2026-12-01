@@ -26,8 +26,13 @@ class XEvent(ctypes.Union):
     _fields_ = [("xclient", XClientMessageEvent), ("pad", ctypes.c_long * 24)]
 
 
+# Every function that takes the Display pointer needs its argument types
+# declared: undeclared, ctypes passes it as a 32-bit int, and the truncated
+# pointer crashes wherever libX11 maps above 4 GiB.
 x.XSendEvent.argtypes = [ctypes.c_void_p, ctypes.c_ulong, ctypes.c_int,
                          ctypes.c_long, ctypes.c_void_p]
+x.XFlush.argtypes = [ctypes.c_void_p]
+x.XCloseDisplay.argtypes = [ctypes.c_void_p]
 display = x.XOpenDisplay(None)
 if not display:
     sys.exit("cannot open the X display")
