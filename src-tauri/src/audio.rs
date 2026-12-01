@@ -747,6 +747,8 @@ impl AudioEngine {
     }
 
     /// Return the current FFT magnitude data for the visualizer (32 bins).
+    /// The app reads `fft_data` directly, without the engine lock.
+    #[cfg(test)]
     pub fn get_fft_data(&self) -> Vec<f32> {
         self.fft_data
             .lock()

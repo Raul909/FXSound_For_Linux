@@ -12,6 +12,8 @@
   "app": {
     "windows": [
       {
+        "label": "main",
+        "create": false,
         "title": "FXSound for Linux",
         "width": 520,
         "height": 690,
@@ -44,11 +46,17 @@
       "deb": {
         "depends": [
           "libpulse0"
+        ],
+        "recommends": [
+          "libayatana-appindicator3-1"
         ]
       },
       "rpm": {
         "depends": [
           "libpulse.so.0()(64bit)"
+        ],
+        "recommends": [
+          "libayatana-appindicator-gtk3"
         ]
       }
     }

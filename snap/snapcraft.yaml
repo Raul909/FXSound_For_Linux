@@ -14,6 +14,10 @@ description: |
     Night Mode, or your own settings
   * A live spectrum of what you hear, and a bypass button for comparisons
   * Follows your speakers and headphones, and remembers your settings
+  * Keeps running from the system tray with its window closed, and can
+    start at login; light on the battery
+  * In English, Deutsch, Español, Français, Italiano, Polski, Português
+    (Brasil), Türkçe, Русский, Українська, 日本語 and 简体中文
 
   It adds an output device called "FXSound", makes it the default, and plays
   the processed sound on your real speakers or headphones. Volume keys keep
@@ -46,6 +50,11 @@ apps:
     command: bin/fxsound-linux
     # Menu entry and icon come from snap/gui/.
     extensions: [gnome]
+    # "Start at login" in Settings writes this file to
+    # $SNAP_USER_DATA/.config/autostart, and snapd starts the app from it
+    # with the file's arguments (--background). Must match FILE_NAME in
+    # src-tauri/src/autostart.rs.
+    autostart: fxsound-linux.desktop
     plugs:
       - audio-playback
       # Some audio servers (newer PipeWire builds, Ubuntu's PulseAudio) only
@@ -55,6 +64,10 @@ apps:
       - pulseaudio
       - desktop
       - desktop-legacy
+      # The tray icon (a StatusNotifierItem); current snapd also allows it
+      # through `desktop`, older releases only through unity7. The
+      # gnome-42-2204 runtime provides libayatana-appindicator3.
+      - unity7
       - wayland
       - x11
       - opengl

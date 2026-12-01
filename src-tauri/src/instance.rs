@@ -3,6 +3,8 @@
 //! Two copies would both try to own the FXSound audio device, each treating
 //! the other's as a leftover to clean up. The first copy listens on a Unix
 //! socket; a second launch finds it, asks it to show its window, and exits.
+//! That is also how a window closed into the background comes back when
+//! FXSound is opened from the app menu.
 
 use std::io::{Read, Write};
 use std::os::unix::net::{UnixListener, UnixStream};
@@ -12,7 +14,8 @@ use std::time::Duration;
 pub enum Instance {
     /// This is the only copy; call [`Primary::serve`] once the UI exists.
     Primary(Primary),
-    /// Another copy is running and has been asked to show itself.
+    /// Another copy is running (and has been asked to show itself, if
+    /// `acquire` was told to).
     Secondary,
 }
 
@@ -34,7 +37,10 @@ fn socket_path() -> PathBuf {
     dir.join(format!("fxsound-linux-{uid}.sock"))
 }
 
-pub fn acquire() -> Instance {
+/// Become the running copy, or hand over to the one already running. A
+/// launch at login (`--background`) passes `show = false`: it must not pop up
+/// the window of a copy the user already has open.
+pub fn acquire(show: bool) -> Instance {
     let path = socket_path();
     for _ in 0..2 {
         match UnixListener::bind(&path) {
@@ -47,8 +53,10 @@ pub fn acquire() -> Instance {
             }
             Err(e) if e.kind() == std::io::ErrorKind::AddrInUse => {
                 if let Ok(mut stream) = UnixStream::connect(&path) {
-                    let _ = stream.set_write_timeout(Some(Duration::from_secs(1)));
-                    let _ = stream.write_all(b"show\n");
+                    if show {
+                        let _ = stream.set_write_timeout(Some(Duration::from_secs(1)));
+                        let _ = stream.write_all(b"show\n");
+                    }
                     return Instance::Secondary;
                 }
                 // Nobody is listening: a copy that crashed left its socket.

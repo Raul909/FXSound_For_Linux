@@ -5,6 +5,14 @@ import { PRESETS, PRESET_EQ, PRESET_FX, EQ_BANDS, INITIAL_PRESET, APP_VERSION } 
 import EQBand from "./components/EQBand";
 import EffectSlider from "./components/EffectSlider";
 import Visualizer from "./components/Visualizer";
+import SettingsPanel from "./components/SettingsPanel";
+import { DEFAULT_LANGUAGE, I18nContext, translator } from "./i18n";
+
+const TABS = [
+  { id: "eq", label: "tabEq" },
+  { id: "fx", label: "tabFx" },
+  { id: "settings", label: "tabSettings" },
+];
 
 // Helper wrappers to give stable references via useCallback at the child level
 // Wrapped in React.memo to prevent unnecessary re-renders when other App state changes
@@ -23,6 +31,10 @@ const EffectSliderWrapper = React.memo(function EffectSliderWrapper({ label, eff
  *
  * Manages the global state (power, preset, EQ values, effects, output device)
  * and renders the full UI: title bar, controls, visualizer, tabs, and content.
+ *
+ * The window can be closed while FXSound keeps running, and is then built
+ * again from scratch, so all of this state is read back from the backend on
+ * mount rather than kept here.
  */
 export default function App() {
   const [powered, setPowered] = useState(true);
@@ -33,6 +45,9 @@ export default function App() {
   // Devices are real sinks ({ name, description }) — never invented ones.
   const [audio, setAudio] = useState({ state: "starting", message: null, hint: null, devices: [], output: null });
   const [tab, setTab] = useState("eq");
+  const [visualizer, setVisualizer] = useState(true);
+  const [language, setLanguage] = useState(DEFAULT_LANGUAGE);
+  const t = useMemo(() => translator(language), [language]);
 
   // Restore the last session. The backend has already applied these values to
   // the engine before any audio flowed; this only brings the controls in line.
@@ -48,6 +63,8 @@ export default function App() {
           setPreset(known ? saved.preset : "Custom");
           setEq([...saved.eq]);
           setFx({ ...PRESET_FX.Flat, ...saved.effects });
+          setVisualizer(saved.visualizer !== false);
+          setLanguage(translator(saved.language).language);
         } else {
           call("apply_preset_state", {
             eqBands: PRESET_EQ[INITIAL_PRESET],
@@ -77,6 +94,9 @@ export default function App() {
       stop();
     };
   }, []);
+
+  // Power can also be switched from the tray icon's menu.
+  useEffect(() => subscribe("power-changed", (enabled) => setPowered(enabled)), []);
 
   // ---------- Preset & Power Logic ----------
 
@@ -143,6 +163,18 @@ export default function App() {
     call("set_output_device", { sink: sinkName || null }).catch(console.error);
   }, []);
 
+  /** Show or hide the spectrum (Settings tab); remembered by the backend. */
+  const changeVisualizer = useCallback((enabled) => {
+    setVisualizer(enabled);
+    call("set_visualizer", { enabled }).catch(console.error);
+  }, []);
+
+  /** Switch the interface language (Settings tab); the tray follows. */
+  const changeLanguage = useCallback((code) => {
+    setLanguage(code);
+    call("set_language", { language: code }).catch(console.error);
+  }, []);
+
   // ---------- Dropdown Data ----------
 
   // Configuration for the two dropdown selectors (preset + output device).
@@ -150,51 +182,51 @@ export default function App() {
   // name but displayed by their human-readable description.
   const dropdowns = useMemo(() => [
     {
-      label: "PRESET",
+      id: "PRESET",
+      label: t("preset"),
       value: preset,
+      // Presets are stored by their English name; only the label is translated.
       options: [
-        ...PRESETS.map((name) => ({ value: name, label: name })),
+        ...PRESETS.map((name) => ({ value: name, label: t(`preset.${name}`) })),
         // Shown only once the user has moved a slider off a named preset.
-        ...(preset === "Custom" ? [{ value: "Custom", label: "Custom" }] : []),
+        ...(preset === "Custom" ? [{ value: "Custom", label: t("preset.Custom") }] : []),
       ],
       onChange: applyPreset,
       // Like the sliders, presets only apply while processing is on.
       disabled: !powered,
     },
     {
-      label: "OUTPUT DEVICE",
+      id: "OUTPUT-DEVICE",
+      label: t("outputDevice"),
       value: audio.output ?? "",
       options: audio.devices.length
         ? audio.devices.map((d) => ({ value: d.name, label: d.description }))
-        : [{ value: "", label: audio.state === "starting" ? "Detecting…" : "No output device" }],
+        : [{ value: "", label: audio.state === "starting" ? t("detecting") : t("noOutputDevice") }],
       onChange: changeDevice,
       // Audio still flows through FXSound when bypassed, so the device can
       // always be changed.
       disabled: !audio.devices.length,
     },
-  ], [preset, powered, audio, applyPreset, changeDevice]);
+  ], [preset, powered, audio, applyPreset, changeDevice, t]);
 
-  // Effect sliders with display labels and their keys in PRESET_FX
-  const effectSliders = useMemo(() => [
-    { label: "Fidelity", key: "fidelity" },
-    { label: "Ambiance", key: "ambiance" },
-    { label: "Dynamic Boost", key: "dynamic" },
-    { label: "3D Surround", key: "surround" },
-    { label: "HyperBass", key: "bass" },
-  ], []);
+  // Effect sliders: their keys in PRESET_FX, labelled in the current language
+  const effectSliders = useMemo(
+    () => ["fidelity", "ambiance", "dynamic", "surround", "bass"].map((key) => ({ key, label: t(`fx.${key}`) })),
+    [t],
+  );
 
   // What the status bar reports: the device in use, or why there is none.
   const statusInfo = useMemo(() => {
-    if (audio.state === "error") return audio.message || "Audio unavailable";
+    if (audio.state === "error") return t.backend(audio.message) || t("audioUnavailable");
     const name = audio.devices.find((d) => d.name === audio.output)?.description;
-    if (!name) return audio.state === "starting" ? "Connecting…" : "No output device";
+    if (!name) return audio.state === "starting" ? t("connecting") : t("noOutputDevice");
     return `${name} · 48kHz`;
-  }, [audio]);
+  }, [audio, t]);
 
   const statusLabel =
-    audio.state === "error" ? "OFFLINE"
-      : audio.state === "starting" ? "STARTING"
-        : powered ? "ACTIVE" : "BYPASSED";
+    audio.state === "error" ? t("statusOffline")
+      : audio.state === "starting" ? t("statusStarting")
+        : powered ? t("statusActive") : t("statusBypassed");
   const statusMod =
     audio.state === "error" ? "error"
       : audio.state === "running" && powered ? "active" : null;
@@ -202,7 +234,8 @@ export default function App() {
   // ---------- Render ----------
 
   return (
-    <div className="app-container">
+    <I18nContext.Provider value={t}>
+    <div className="app-container" lang={t.language}>
       <div className="app-window">
 
         {/* ---- Header: Brand + Power Button + Dropdowns ---- */}
@@ -211,8 +244,8 @@ export default function App() {
             <button
               className={`power-btn ${powered ? "power-btn--on" : "power-btn--off"}`}
               onClick={togglePower}
-              aria-label="Toggle Power"
-              title={powered ? "Turn Power Off" : "Turn Power On"}
+              aria-label={t("togglePower")}
+              title={powered ? t("powerOff") : t("powerOn")}
               aria-pressed={powered}
             >
               <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill={powered ? "#fff" : "#555"}>
@@ -225,17 +258,17 @@ export default function App() {
           </div>
 
           <div className="header__dropdowns">
-            {dropdowns.map(({ label, value: val, options, onChange, disabled }) => (
-              <div key={label} className="dropdown">
-                <div id={`dropdown-label-${label.replace(/\s+/g, "-")}`} className="dropdown__label">{label}</div>
+            {dropdowns.map(({ id, label, value: val, options, onChange, disabled }) => (
+              <div key={id} className="dropdown">
+                <div id={`dropdown-label-${id}`} className="dropdown__label">{label}</div>
                 <div className="dropdown__wrapper">
                   <select
                     value={val}
                     onChange={(e) => onChange(e.target.value)}
                     disabled={disabled}
                     className="dropdown__select"
-                    title={disabled && !powered ? "Power on to adjust" : undefined}
-                    aria-labelledby={`dropdown-label-${label.replace(/\s+/g, "-")}`}
+                    title={disabled && !powered ? t("powerOnToAdjust") : undefined}
+                    aria-labelledby={`dropdown-label-${id}`}
                   >
                     {options.map(({ value: optValue, label: optLabel }) => (
                       <option key={optValue} value={optValue}>{optLabel}</option>
@@ -254,15 +287,12 @@ export default function App() {
         {/* An error the user must act on takes the visualizer's place: no
             audio flows through FXSound then, and the window keeps its size. */}
         {audio.state === "error" && audio.hint
-          ? <p className="notice" role="alert">{audio.hint}</p>
-          : <Visualizer powered={powered} />}
+          ? <p className="notice" role="alert">{t.backend(audio.hint)}</p>
+          : <Visualizer powered={powered} enabled={visualizer} />}
 
         {/* ---- Tab Buttons ---- */}
-        <div className="tabs" role="tablist" aria-label="Settings pages">
-          {[
-            { id: "eq", label: "EQUALIZER" },
-            { id: "fx", label: "EFFECTS" },
-          ].map(({ id, label }) => (
+        <div className="tabs" role="tablist" aria-label={t("tabsLabel")}>
+          {TABS.map(({ id, label }) => (
             <button
               key={id}
               id={`tab-${id}`}
@@ -273,7 +303,9 @@ export default function App() {
               onKeyDown={(e) => {
                 if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
                   e.preventDefault();
-                  const newTab = tab === "eq" ? "fx" : "eq";
+                  const step = e.key === "ArrowRight" ? 1 : -1;
+                  const index = TABS.findIndex((t) => t.id === tab);
+                  const newTab = TABS[(index + step + TABS.length) % TABS.length].id;
                   setTab(newTab);
                   document.getElementById(`tab-${newTab}`)?.focus();
                 }
@@ -281,15 +313,16 @@ export default function App() {
               className={`tabs__btn ${tab === id ? "tabs__btn--active" : ""}`}
               onClick={() => setTab(id)}
             >
-              {label}
+              {t(label)}
             </button>
           ))}
         </div>
 
         {/* ---- Tab Content ---- */}
+        {/* The sound controls do nothing while bypassed; the settings do. */}
         <div
-          className="content"
-          style={{
+          className={`content ${tab === "settings" ? "content--settings" : ""}`}
+          style={tab === "settings" ? undefined : {
             opacity: powered ? 1 : 0.4,
             pointerEvents: powered ? "auto" : "none",
           }}
@@ -311,7 +344,7 @@ export default function App() {
               </div>
               <div className="eq-footer">
                 <span className="eq-footer__label">-12 dB</span>
-                <span className="eq-footer__title">10-Band Parametric EQ</span>
+                <span className="eq-footer__title">{t("eqTitle")}</span>
                 <span className="eq-footer__label">+12 dB</span>
               </div>
             </div>
@@ -332,6 +365,16 @@ export default function App() {
               ))}
             </div>
           )}
+
+          {/* Settings Tab */}
+          {tab === "settings" && (
+            <SettingsPanel
+              visualizer={visualizer}
+              onVisualizerChange={changeVisualizer}
+              language={language}
+              onLanguageChange={changeLanguage}
+            />
+          )}
         </div>
 
         {/* ---- Status Bar ---- */}
@@ -344,12 +387,13 @@ export default function App() {
           </div>
           <span className="status-bar__info" title={statusInfo}>{statusInfo}</span>
           <span className="status-bar__preset">
-            {preset.toUpperCase()}
+            {t(`preset.${preset}`).toLocaleUpperCase(t.language)}
             <span className="status-bar__version">v{APP_VERSION}</span>
           </span>
         </div>
 
       </div>
     </div>
+    </I18nContext.Provider>
   );
 }
