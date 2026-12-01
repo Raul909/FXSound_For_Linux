@@ -4,7 +4,8 @@
 //! system's output device, whatever the user had set up before. The backend
 //! now keeps the EQ, effects, power state and chosen output device in
 //! `settings.json` under the app's config directory and applies them before
-//! any audio flows.
+//! any audio flows, along with the app's own options (visualizer, running in
+//! the background).
 
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
@@ -59,6 +60,13 @@ pub struct Settings {
     pub effects: Effects,
     /// Output device chosen by the user; `None` lets FXSound decide.
     pub output_device: Option<String>,
+    /// Draw the spectrum. Off saves the web view's drawing work (#518).
+    pub visualizer: bool,
+    /// Keep processing audio after the window is closed. `None` until the
+    /// user chooses: then it is on wherever a tray icon can be shown.
+    pub run_in_background: Option<bool>,
+    /// Interface language code (see `src/i18n.js`); English unless chosen.
+    pub language: String,
 }
 
 impl Default for Settings {
@@ -69,6 +77,9 @@ impl Default for Settings {
             eq: [0.0; 10],
             effects: Effects::default(),
             output_device: None,
+            visualizer: true,
+            run_in_background: None,
+            language: "en".into(),
         }
     }
 }
@@ -93,6 +104,9 @@ impl Settings {
             self.effects.set(name, value);
         }
         self.output_device = self.output_device.filter(|d| !d.is_empty());
+        if !crate::tray::is_language(&self.language) {
+            self.language = "en".into();
+        }
         self
     }
 }
@@ -241,6 +255,8 @@ mod tests {
             s.effects.set("bass", 90.0);
             s.powered = false;
             s.output_device = Some("alsa_output.usb".into());
+            s.visualizer = false;
+            s.run_in_background = Some(false);
         });
         store.flush();
 
@@ -250,6 +266,8 @@ mod tests {
         assert_eq!(reopened.effects.bass, 90.0);
         assert!(!reopened.powered);
         assert_eq!(reopened.output_device.as_deref(), Some("alsa_output.usb"));
+        assert!(!reopened.visualizer);
+        assert_eq!(reopened.run_in_background, Some(false));
         let _ = std::fs::remove_dir_all(path.parent().unwrap());
     }
 
@@ -289,6 +307,12 @@ mod tests {
         assert_eq!(s.effects.bass, 100.0);
         assert_eq!(s.output_device, None);
         assert!(s.powered, "missing keys take their defaults");
+        assert!(
+            s.visualizer,
+            "settings from before 1.3.0 keep the visualizer"
+        );
+        assert_eq!(s.run_in_background, None);
+        assert_eq!(s.language, "en", "English unless chosen");
         let _ = std::fs::remove_dir_all(path.parent().unwrap());
     }
 

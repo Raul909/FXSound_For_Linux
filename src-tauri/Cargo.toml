@@ -1,6 +1,6 @@
 [package]
 name = "fxsound-linux"
-version = "1.2.1"
+version = "1.3.0"
 description = "Audio enhancer for Linux with 10-band EQ and effects"
 authors = ["FXSound Linux Contributors"]
 license = "MIT"
@@ -21,9 +21,16 @@ tauri-build = { version = "2.5.4", features = [] }
 serde_json = "1.0"
 serde = { version = "1.0", features = ["derive"] }
 log = "0.4"
-tauri = { version = "2.10.0", features = [] }
+# tray-icon: the way back to a window closed into the background (#518).
+# Its library (libayatana-appindicator3) is loaded at runtime, only if present.
+tauri = { version = "2.10.0", features = ["tray-icon", "image-png"] }
 tauri-plugin-log = "2"
 libpulse-binding = "2.28"
 libc = "0.2"
 signal-hook = "0.3"
 rustfft = "6.2"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# Already part of Tauri's dependency tree: used to watch the window's paints
+# and to ask D-Bus whether a tray is shown.
+gtk = "0.18"

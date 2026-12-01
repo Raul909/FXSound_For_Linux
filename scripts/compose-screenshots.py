@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Build the README, store and social images from real app captures.
 
-  1. Capture:  tests/audio-routing/screenshots.sh   (raw-eq.png, raw-effects.png)
+  1. Capture:  tests/audio-routing/screenshots.sh   (raw-{eq,effects,settings}.png)
   2. Compose:  scripts/compose-screenshots.py <dir with the raw captures>
 
-Writes docs/screenshots/{equalizer,effects,overview}.png, docs/social-preview.png
+Writes docs/screenshots/{equalizer,effects,settings,overview}.png, docs/social-preview.png
 (GitHub, 1280x640), docs/snap-store-banner.png (1920x640) and the landing page
 screenshots. Needs ImageMagick (`magick`), rsvg-convert, oxipng (optional) and
 the Inter font.
@@ -79,6 +79,7 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         panel("eq", os.path.join(tmp, "eq.png"))
         panel("effects", os.path.join(tmp, "effects.png"))
+        panel("settings", os.path.join(tmp, "settings.png"))
         layouts = {
             "overview": overview(),
             "social": headline(1280, 640, 80, 150, 100, 322, 60, 376, 23, 36, 450, 70, 96),
@@ -91,6 +92,7 @@ def main():
         outputs = {
             "eq.png": [f"{shots}/equalizer.png", f"{ROOT}/landing/screenshot-eq.png"],
             "effects.png": [f"{shots}/effects.png", f"{ROOT}/landing/screenshot-effects.png"],
+            "settings.png": [f"{shots}/settings.png", f"{ROOT}/landing/screenshot-settings.png"],
             "overview.png": [f"{shots}/overview.png"],
             "social.png": [f"{ROOT}/docs/social-preview.png"],
             "banner.png": [f"{ROOT}/docs/snap-store-banner.png"],

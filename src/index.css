@@ -273,6 +273,32 @@ select option {
   z-index: 1;
 }
 
+/* Turned off in Settings: same size, nothing to animate. */
+.visualizer--off {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.visualizer__off-label {
+  position: relative;
+  z-index: 1;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.visualizer__off-hint {
+  position: relative;
+  z-index: 1;
+  font-size: 10px;
+  color: var(--text-dim);
+}
+
 
 /* ---- Tabs ---- */
 
@@ -553,6 +579,123 @@ select option {
 }
 
 
+/* ---- Settings Panel ---- */
+
+.settings-panel {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Settings has more rows than the sliders, in the same window height. */
+.content--settings {
+  padding-top: 8px;
+  padding-bottom: 10px;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--bg-elevated);
+}
+
+.option__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.option__label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-light);
+  margin-bottom: 2px;
+}
+
+.option__desc {
+  font-size: 10px;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.switch {
+  position: relative;
+  flex-shrink: 0;
+  width: 36px;
+  height: 20px;
+  border-radius: 10px;
+  border: 1px solid var(--border-hover);
+  background: var(--bg-deep);
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.switch__knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  transition: transform 0.2s, background 0.2s;
+}
+
+.switch--on {
+  background: var(--accent-deep);
+  border-color: var(--accent);
+}
+
+.switch--on .switch__knob {
+  transform: translateX(16px);
+  background: #fff;
+}
+
+.switch:focus-visible,
+.quit-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.switch:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.settings-panel__error {
+  margin-top: 10px;
+  font-size: 10.5px;
+  color: var(--accent-light);
+}
+
+.settings-panel__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 10px;
+}
+
+.quit-btn {
+  flex-shrink: 0;
+  padding: 7px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-hover);
+  background: var(--bg-elevated);
+  color: var(--text-light);
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s;
+}
+
+.quit-btn:hover {
+  border-color: var(--accent);
+  color: var(--text-bright);
+}
+
+
 /* ---- Status Bar ---- */
 
 /* Shown in the visualizer's slot, at the same height, so the window
@@ -656,4 +799,9 @@ select option {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+/* The Language selector inside a Settings row. */
+.option__select {
+  flex-shrink: 0;
+  width: 156px;
 }

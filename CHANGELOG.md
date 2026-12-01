@@ -6,6 +6,45 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [1.3.0] - 2026-12-02
+
+### Fixed
+- **FXSound no longer drains the battery while its window is open or minimized ([#518](https://github.com/Raul909/FXSound_For_Linux/issues/518)).** The visualizer ran an animation loop and polled the engine 20 times a second for as long as the window existed: in silence, while bypassed, and minimized. On a Ryzen laptop that kept `WebKitWebProcess` at ~205 ms/s and the machine at 18–22 W instead of 5–6 W. The visualizer now:
+  - stops drawing once the bars settle in silence or bypass, and only checks a few times a second for sound to return;
+  - stops completely while the window is hidden;
+  - pauses when the window is minimized or covered, **including on Wayland**, where an app is never told it was minimized. The compositor stops letting GTK paint a hidden window, so the backend counts the window's paints, and the visualizer pauses when its frames stop reaching the screen. It resumes as soon as the window gets focus or is painted again;
+  - draws at 15 fps instead of 30 while another window has focus;
+  - no longer asks WebKit for every display frame only to skip half of them, which made WebKit run a full rendering update 60 times a second.
+
+  Measured on release builds in our Linux test container, where 1.2.1 → 1.3.0 gives:
+  - web view with the window open in silence: 45 → 6 ms/s of CPU, and 240 → 31 wake-ups/s;
+  - window off screen on Wayland with music playing: 119 → 7.5 ms/s;
+  - window open but unfocused: 128 → 71 ms/s;
+  - window closed into the background: no web process at all, only the 27 ms/s audio engine.
+
+### Added
+- **Run in the background.** Closing the window leaves your sound enhanced. A tray icon reopens the window, switches processing on and off, or quits. The window is destroyed rather than hidden, which ends its WebKit process and all of its work and memory; opening FXSound again from the tray or the app menu builds a fresh window. This is on by default where the desktop shows tray icons (Ubuntu, KDE, Cinnamon, XFCE, MATE, Budgie…). On plain GNOME, where there is no tray, closing still quits unless you turn the option on, so FXSound never ends up running with no way back.
+- **Start at login**, in the background without the window: a standard autostart entry running `fxsound-linux --background`. In the Snap, snapd starts it from the snap's own autostart folder, since a confined app cannot write `~/.config/autostart`. An AppImage entry moves to the newest AppImage you start.
+- **A Settings tab**: language, the visualizer (it can be turned off), keep running when closed, start at login, and a Quit button.
+- **Twelve languages**: English (the default), Deutsch, Español, Français, Italiano, Polski, Português (Brasil), Türkçe, Русский, Українська, 日本語 and 简体中文, chosen in Settings and applied at once to the window and the tray menu. Corrections from native speakers are welcome in `src/i18n.js`.
+- `--background` command-line flag: start without opening the window.
+- Thanks to @Davicjc, whose [#515](https://github.com/Raul909/FXSound_For_Linux/pull/515) first proposed a tray icon, close-to-tray, autostart, a visualizer that pauses, a Settings tab and translations.
+
+### Changed
+- The tray library (libayatana-appindicator3) is loaded only if present, and is a recommended rather than required dependency of the .deb and .rpm. Tauri aborts the whole app when the library is missing, so FXSound checks for it first and simply runs without a tray icon.
+- The visualizer reads the spectrum without locking the audio engine, which the audio thread holds while it processes each block.
+- New screenshots, including the Settings tab, and a rebuilt website with install instructions per distro, a comparison with EasyEffects and a FAQ.
+
+### Tests
+- The routing suite (`tests/audio-routing/verify.sh`) checks, on PipeWire and on PulseAudio:
+  - that the web view goes idle in silence;
+  - that closing the window still quits without a tray;
+  - that with background mode on, closing keeps the sound processed, ends the web process, and that opening FXSound again brings the window back;
+  - that `--background` starts without a window.
+  It now runs 71 checks.
+- The Snap smoke test checks that the tray library loads under confinement.
+
+
 ## [1.2.1] - 2026-11-30
 
 ### Fixed

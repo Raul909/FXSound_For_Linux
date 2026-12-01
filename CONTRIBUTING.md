@@ -7,6 +7,7 @@ welcome, whatever their size.
 
 - **Report bugs**: open an [issue](https://github.com/Raul909/FXSound_For_Linux/issues) with your distro, desktop environment, and audio server (PipeWire or PulseAudio).
 - **Add or tune presets**: see `src/constants.js` (`PRESET_EQ` / `PRESET_FX`).
+- **Translations**: the window's strings are in `src/i18n.js` and the tray menu's in `src-tauri/src/tray.rs` (`labels`). Fix a clumsy phrase, or add a language: one table in each file, plus its code in `LANGUAGES`. Missing strings fall back to English.
 - **UI polish**: the frontend lives in `src/` (React 19).
 - **DSP improvements**: the audio engine is `src-tauri/src/audio.rs` (Rust).
 - **Packaging**: the AppImage, Snap, `.deb` and `.rpm` builds, or a package for a distro we don't cover yet (there is no AUR or Flathub package).
@@ -20,9 +21,11 @@ New here? Look for issues labelled **good first issue**.
 |------|-----------|
 | `src/` | React frontend (UI, EQ sliders, effect sliders, visualizer) |
 | `src/constants.js` | Presets, EQ band labels, effect definitions |
+| `src/i18n.js` | Interface languages (English is the default and fallback) |
 | `src-tauri/src/audio.rs` | Rust audio engine — EQ, effects, limiter, FFT |
 | `src-tauri/src/pulse.rs` | Audio routing: the FXSound device, capture and playback |
-| `src-tauri/src/lib.rs` | Tauri commands (the frontend ↔ backend IPC bridge) |
+| `src-tauri/src/lib.rs` | Tauri commands (the frontend ↔ backend IPC bridge), the window's lifecycle |
+| `src-tauri/src/tray.rs`, `autostart.rs` | Tray icon, running in the background, starting at login |
 | `tests/` | End-to-end tests against real audio servers, the snap and the AppImage |
 | `landing/` | Marketing site deployed to Cloudflare Pages |
 | `.github/workflows/` | Release automation (GitHub Releases, Snap, Pages) |
