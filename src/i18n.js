@@ -794,7 +794,7 @@ export function isLanguage(code) {
  * `{name}` placeholders; t.backend(text) translates a backend message.
  */
 export function translator(language) {
-    const table = STRINGS[language] || STRINGS.en;
+    const table = isLanguage(language) ? STRINGS[language] : STRINGS.en;
     const t = (key, vars) => {
         let text = table[key] ?? STRINGS.en[key] ?? key;
         if (vars) {

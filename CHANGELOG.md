@@ -41,7 +41,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - that closing the window still quits without a tray;
   - that with background mode on, closing keeps the sound processed, ends the web process, and that opening FXSound again brings the window back;
   - that `--background` starts without a window.
-  It now runs 70 checks.
+  It now runs 71 checks.
 - The Snap smoke test checks that the tray library loads under confinement.
 
 
