@@ -15,6 +15,8 @@
       <li>Ten presets, including Music, Movies, Gaming, Podcast, Bass Boost and Night Mode</li>
       <li>A live spectrum of what you hear, and a bypass button for comparisons</li>
       <li>Follows your speakers and headphones, and remembers your settings</li>
+      <li>Keeps running from the system tray with its window closed, and can start at login</li>
+      <li>In English, German, Spanish, French, Italian, Polish, Brazilian Portuguese, Turkish, Russian, Ukrainian, Japanese and Simplified Chinese</li>
     </ul>
     <p>
       FXSound adds an output device called "FXSound", makes it the default and plays the processed sound on your real speakers or headphones. It works with PipeWire and PulseAudio.
@@ -41,6 +43,13 @@
   <developer_name>FXSound Linux Contributors</developer_name>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.3.0" date="2026-12-02">
+      <description>
+        <p>Far less battery drain. The visualizer used to keep drawing whenever the window existed, even minimized, so the web view could keep a laptop several watts above idle. It now stops in silence, when bypassed, and when the window is hidden, minimized or covered, including on Wayland, and draws at half rate while another window has focus. It can also be switched off.</p>
+        <p>FXSound can now keep running in the background: closing the window leaves your sound enhanced, with a tray icon to reopen it, turn processing off or quit. It can start at login without opening its window. The window is closed for real in the background, so it costs nothing at all there.</p>
+        <p>A new Settings tab holds these options and a language choice: FXSound now speaks twelve languages, with English as the default.</p>
+      </description>
+    </release>
     <release version="1.2.1" date="2026-11-30">
       <description>
         <p>The AppImage works again on Arch, Manjaro, CachyOS and other distros with a current Mesa: it showed a blank window because the WebKit it bundles aborted at startup. The window now uses far less CPU (the pulsing glow on the power button was redrawn in software on every frame), and the app has a new icon. Quitting right after changing a setting no longer risks losing your settings.</p>
@@ -104,6 +113,10 @@
     <screenshot>
       <image>https://raw.githubusercontent.com/Raul909/FXSound_For_Linux/main/docs/screenshots/effects.png</image>
       <caption>The five effects</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/Raul909/FXSound_For_Linux/main/docs/screenshots/settings.png</image>
+      <caption>Settings: language, visualizer, running in the background and starting at login</caption>
     </screenshot>
   </screenshots>
 </component>
