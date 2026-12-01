@@ -147,6 +147,8 @@ expect "no EGL/Mesa abort" sh -c "! grep -qE 'libEGL fatal|DRI_Mesa|EGL_BAD|Abor
 expect "still running" running
 expect "FXSound device is the system default" [ "$(pactl get-default-sink)" = fxsound_sink ]
 expect "FXSound plays to the speakers" [ "$(fx_output)" = hw_speakers ]
+# The tray icon's library comes from the gnome-42-2204 runtime (#518).
+expect "the tray library loads under confinement" sh -c "! grep -qE 'no tray icon|Could not create the tray|tray icon panicked' '$LOG'"
 import -window root "$SHOTS/snap-window.png" 2>/dev/null || true
 OUT=$(cd "$HERE/audio-routing" && ./probe.sh hw_speakers --json | tail -1)
 echo "  probe: $OUT"

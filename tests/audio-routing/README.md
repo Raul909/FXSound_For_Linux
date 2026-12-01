@@ -36,6 +36,12 @@ each would play), launches FXSound under Xvfb and checks:
 8. The audio server restarting underneath FXSound is recovered from.
 9. A frozen audio server never blocks the UI, and FXSound recovers when it
    responds again.
+10. Power use and the background mode (#518): in silence the web view stops
+    drawing (`webload.py` counts its wake-ups); closing the window quits
+    when there is no tray icon, and with "Keep running when closed" on it
+    keeps processing audio with no web process at all, and comes back when
+    FXSound is opened again; `--background` starts without a window.
+    `xclose.py` sends the close request a window manager would.
 
 ## Running it
 

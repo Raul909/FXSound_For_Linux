@@ -3,25 +3,49 @@
 //! Wires the audio engine, the system audio routing (`pulse.rs`) and the saved
 //! settings to the React frontend, and makes sure the system's own audio
 //! routing comes back however the app exits.
+//!
+//! ## The window is optional (#518)
+//!
+//! Audio is processed by the backend alone; the window is only a control
+//! panel. Closing it can leave FXSound running in the background, and
+//! `--background` starts without it. The window is then destroyed, not
+//! hidden: that ends its WebKit web process, which drew the visualizer and
+//! was most of FXSound's CPU and power use. Opening FXSound again from the
+//! tray or the app menu builds a fresh window, which reads its state back
+//! from the backend.
 
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 use std::time::Duration;
-use tauri::{Emitter, Manager, RunEvent, State};
+use tauri::{AppHandle, Emitter, Manager, RunEvent, State, WebviewWindowBuilder};
 
 mod audio;
+mod autostart;
 mod instance;
 mod pulse;
 mod settings;
+mod tray;
 
 use audio::{AudioEngine, EFFECT_NAMES};
 use pulse::{AudioService, RoutingStatus};
 use settings::{Settings, SettingsStore};
 
+/// The window's label in `tauri.conf.json`.
+const MAIN_WINDOW: &str = "main";
+
 /// Shared application state behind the Tauri commands.
 struct AppState {
     engine: Arc<Mutex<AudioEngine>>,
+    /// The engine's spectrum, read without locking the engine: the audio
+    /// thread holds that lock while it processes every block.
+    spectrum: Arc<Mutex<Vec<f32>>>,
     audio: AudioService,
     settings: Arc<SettingsStore>,
+    tray: OnceLock<tray::Tray>,
+    /// How many times GTK has painted the window, and whether that count
+    /// works here. See [`get_visualizer_data`].
+    paints: Arc<AtomicU64>,
+    paints_counted: Arc<AtomicBool>,
 }
 
 impl AppState {
@@ -140,10 +164,20 @@ fn apply_preset_state(
 
 /// Toggle processing. Off is a bypass: audio still plays, unprocessed.
 #[tauri::command]
-fn set_power(state: State<AppState>, enabled: bool) -> Result<(), String> {
+fn set_power(app: AppHandle, enabled: bool) -> Result<(), String> {
+    apply_power(&app, enabled);
+    Ok(())
+}
+
+/// Set the power state from the window or the tray, and keep both showing it.
+fn apply_power(app: &AppHandle, enabled: bool) {
+    let state = app.state::<AppState>();
     state.engine().set_power(enabled);
     state.settings.update(|s| s.powered = enabled);
-    Ok(())
+    if let Some(tray) = state.tray.get() {
+        tray.set_power(enabled);
+    }
+    let _ = app.emit("power-changed", enabled);
 }
 
 /// The saved settings, or `None` on first launch.
@@ -168,10 +202,173 @@ fn set_output_device(state: State<AppState>, sink: Option<String>) -> Result<(),
     Ok(())
 }
 
-/// Return the current FFT magnitude data for the visualizer (32 bins).
+#[derive(serde::Serialize)]
+struct Spectrum {
+    /// FFT magnitudes for the 32 visualizer bars.
+    bars: Vec<f32>,
+    /// How many times GTK has painted the window, or `None` where that is
+    /// not counted.
+    ///
+    /// On Wayland an app is never told that its window was minimized, so the
+    /// web page stays "visible" and kept drawing the visualizer at full rate
+    /// (#518). The compositor does stop sending a hidden window frame
+    /// callbacks, though, so GTK stops painting it. The visualizer compares
+    /// this count with its own drawing and pauses when its frames are no
+    /// longer reaching the screen.
+    paints: Option<u64>,
+}
+
+/// The current spectrum for the visualizer.
 #[tauri::command]
-fn get_visualizer_data(state: State<AppState>) -> Result<Vec<f32>, String> {
-    Ok(state.engine().get_fft_data())
+fn get_visualizer_data(state: State<AppState>) -> Spectrum {
+    Spectrum {
+        bars: state
+            .spectrum
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone(),
+        paints: state
+            .paints_counted
+            .load(Ordering::Relaxed)
+            .then(|| state.paints.load(Ordering::Relaxed)),
+    }
+}
+
+/// Options shown in the window's Settings tab.
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct AppOptions {
+    visualizer: bool,
+    /// Whether closing the window leaves FXSound running.
+    run_in_background: bool,
+    /// Whether a tray icon is shown, i.e. a way back to a closed window
+    /// other than opening FXSound from the app menu.
+    tray: bool,
+    autostart: bool,
+}
+
+/// Async so that the D-Bus and file checks stay off the GTK main thread.
+#[tauri::command]
+async fn get_app_options(app: AppHandle) -> AppOptions {
+    let state = app.state::<AppState>();
+    let settings = state.settings.get().unwrap_or_default();
+    let tray = tray_shown(&state);
+    AppOptions {
+        visualizer: settings.visualizer,
+        run_in_background: settings.run_in_background.unwrap_or(tray),
+        tray,
+        autostart: autostart::is_enabled(),
+    }
+}
+
+#[tauri::command]
+fn set_visualizer(state: State<AppState>, enabled: bool) {
+    state.settings.update(|s| s.visualizer = enabled);
+}
+
+#[tauri::command]
+fn set_run_in_background(state: State<AppState>, enabled: bool) {
+    state
+        .settings
+        .update(|s| s.run_in_background = Some(enabled));
+}
+
+/// Switch the interface language; the tray menu follows at once.
+#[tauri::command]
+fn set_language(state: State<AppState>, language: String) -> Result<(), String> {
+    if !tray::is_language(&language) {
+        return Err("Unknown language".into());
+    }
+    state.settings.update(|s| s.language = language.clone());
+    if let Some(tray) = state.tray.get() {
+        tray.set_language(&language);
+    }
+    Ok(())
+}
+
+/// Turn starting at login on or off; returns the resulting state.
+#[tauri::command]
+async fn set_autostart(enabled: bool) -> Result<bool, String> {
+    autostart::set_enabled(enabled)?;
+    Ok(autostart::is_enabled())
+}
+
+/// Stop processing, restore the system's output and exit.
+#[tauri::command]
+fn quit(app: AppHandle) {
+    app.exit(0);
+}
+
+// ── Window & background ──
+
+/// A tray icon exists and a panel is there to show it.
+fn tray_shown(state: &AppState) -> bool {
+    state.tray.get().is_some() && tray::host_running()
+}
+
+/// Whether closing the window should leave FXSound running. Until the user
+/// chooses, that is the case wherever the tray icon can bring it back.
+fn keeps_running_when_closed(state: &AppState) -> bool {
+    state
+        .settings
+        .get()
+        .and_then(|s| s.run_in_background)
+        .unwrap_or_else(|| tray_shown(state))
+}
+
+/// Bring the window forward, building it again if it was closed. Must run on
+/// the main thread.
+fn show_window(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window(MAIN_WINDOW) {
+        let _ = window.unminimize();
+        let _ = window.show();
+        let _ = window.set_focus();
+        return;
+    }
+    let Some(config) = app
+        .config()
+        .app
+        .windows
+        .iter()
+        .find(|w| w.label == MAIN_WINDOW)
+    else {
+        log::error!("No window named {MAIN_WINDOW} in tauri.conf.json");
+        return;
+    };
+    match WebviewWindowBuilder::from_config(app, config).and_then(|b| b.build()) {
+        Ok(window) => {
+            #[cfg(target_os = "linux")]
+            count_paints(app, &window);
+            let _ = window.set_focus();
+        }
+        Err(e) => log::error!("Could not open the window: {e}"),
+    }
+}
+
+/// Count GTK's paints of the window, for [`get_visualizer_data`].
+#[cfg(target_os = "linux")]
+fn count_paints(app: &AppHandle, window: &tauri::WebviewWindow) {
+    use gtk::prelude::*;
+    let state = app.state::<AppState>();
+    match window.gtk_window() {
+        Ok(gtk_window) => {
+            let paints = Arc::clone(&state.paints);
+            gtk_window.connect_draw(move |_, _| {
+                paints.fetch_add(1, Ordering::Relaxed);
+                gtk::glib::Propagation::Proceed
+            });
+            state.paints_counted.store(true, Ordering::Relaxed);
+        }
+        Err(e) => log::warn!("Cannot count the window's paints: {e}"),
+    }
+}
+
+fn on_tray_action(app: &AppHandle, action: tray::Action) {
+    match action {
+        tray::Action::ShowWindow => show_window(app),
+        tray::Action::SetPower(enabled) => apply_power(app, enabled),
+        tray::Action::Quit => app.exit(0),
+    }
 }
 
 // ── App Initialization ──
@@ -250,10 +447,17 @@ pub fn run() {
         }
     }
 
-    let instance = match instance::acquire() {
+    // Started at login: process audio, but open no window.
+    let background = std::env::args()
+        .skip(1)
+        .any(|arg| arg == autostart::BACKGROUND_FLAG);
+
+    let instance = match instance::acquire(!background) {
         instance::Instance::Primary(primary) => Arc::new(Mutex::new(Some(primary))),
         instance::Instance::Secondary => {
-            println!("FXSound is already running; bringing its window to the front.");
+            if !background {
+                println!("FXSound is already running; bringing its window to the front.");
+            }
             return;
         }
     };
@@ -300,7 +504,7 @@ pub fn run() {
             let store = Arc::clone(&settings);
             let audio = AudioService::start(
                 Arc::clone(&engine),
-                saved.and_then(|s| s.output_device),
+                saved.as_ref().and_then(|s| s.output_device.clone()),
                 move |status| {
                     // A device picked in the system sound settings is followed
                     // and remembered just like one picked in FXSound.
@@ -311,14 +515,29 @@ pub fn run() {
                 },
             );
 
+            let spectrum = Arc::clone(&engine.lock().unwrap_or_else(|e| e.into_inner()).fft_data);
+            let powered = saved.as_ref().is_none_or(|s| s.powered);
+            let language = saved
+                .as_ref()
+                .map_or_else(|| "en".to_string(), |s| s.language.clone());
             app.manage(AppState {
                 engine,
+                spectrum,
                 audio,
                 settings,
+                tray: OnceLock::new(),
+                paints: Arc::new(AtomicU64::new(0)),
+                paints_counted: Arc::new(AtomicBool::new(false)),
             });
 
-            // A second launch brings this window forward instead of starting
-            // a competing copy.
+            if let Some(tray) = tray::Tray::create(app.handle(), powered, &language, on_tray_action)
+            {
+                let _ = app.state::<AppState>().tray.set(tray);
+            }
+            autostart::refresh();
+
+            // A second launch brings the window forward (or back, if it was
+            // closed) instead of starting a competing copy.
             let handle = app.handle().clone();
             if let Some(primary) = instance_for_setup
                 .lock()
@@ -326,12 +545,15 @@ pub fn run() {
                 .as_mut()
             {
                 primary.serve(move || {
-                    if let Some(window) = handle.get_webview_window("main") {
-                        let _ = window.unminimize();
-                        let _ = window.show();
-                        let _ = window.set_focus();
-                    }
+                    let app = handle.clone();
+                    let _ = handle.run_on_main_thread(move || show_window(&app));
                 });
+            }
+
+            if background {
+                log::info!("Started in the background; open FXSound again to show the window");
+            } else {
+                show_window(app.handle());
             }
 
             exit_on_signals(app.handle().clone());
@@ -346,17 +568,37 @@ pub fn run() {
             get_audio_status,
             set_output_device,
             get_visualizer_data,
+            get_app_options,
+            set_visualizer,
+            set_run_in_background,
+            set_language,
+            set_autostart,
+            quit,
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application");
 
-    app.run(move |handle, event| {
-        if let RunEvent::Exit = event {
+    app.run(move |handle, event| match event {
+        // The window was closed (`code` is `None`; quitting from the tray, the
+        // Settings tab or a signal passes an exit code).
+        RunEvent::ExitRequested {
+            code: None, api, ..
+        } => {
+            if handle
+                .try_state::<AppState>()
+                .is_some_and(|state| keeps_running_when_closed(&state))
+            {
+                api.prevent_exit();
+                log::info!("Window closed; FXSound keeps processing audio in the background");
+            }
+        }
+        RunEvent::Exit => {
             if let Some(state) = handle.try_state::<AppState>() {
                 state.audio.shutdown(Duration::from_secs(3));
                 state.settings.flush();
             }
             instance.lock().unwrap_or_else(|e| e.into_inner()).take();
         }
+        _ => {}
     });
 }

@@ -2,7 +2,7 @@
 # End-to-end checks of FXSound's audio routing against a real audio server:
 # no doubling, no feedback, volume and mute, the power button, device changes,
 # unplugging, a second launch, clean exit, music already playing, crash
-# recovery, server restarts and a frozen server.
+# recovery, server restarts, a frozen server, and running in the background.
 #
 # Usage: verify.sh pw|pa     (APP_BIN overrides the binary under test)
 # See README.md; run it in a container or CI, never on your desktop session.
@@ -255,6 +255,71 @@ expect "a timeout is reported instead of hanging" grep -q "timed out waiting for
 kill -CONT $SERVER
 expect "recovers once the server responds (within 25 s)" wait_for 25 sh -c "[ \$(grep -c 'Routing system audio through FXSound' /tmp/app.log) -gt $BEFORE ]"
 kill -TERM "$APP"; wait_for 5 sh -c "! kill -0 $APP 2>/dev/null"
+expect "clean exit leaves no FXSound device" no_sink fxsound_sink
+
+echo; echo "=== 10. Power use and running in the background (#518)"
+window() { xdotool search --name "FXSound for Linux" 2>/dev/null | head -1; }
+no_window() { [ -z "$(window)" ]; }
+no_web_process() { ! pgrep -x WebKitWebProces >/dev/null; }
+routed_again() { wait_for 20 sh -c "[ \$(grep -c 'Routing system audio through FXSound' /tmp/app.log) -gt $1 ]"; }
+# FXSound plays to the device chosen earlier in this suite; it is
+# remembered, so every check below follows it.
+BEFORE=$(routing_count)
+start_app
+expect "FXSound routes system audio" routed_again "$BEFORE"
+OUT=$(fx_output)
+echo "    playing to: $OUT"
+wait_for 10 sh -c '[ -n "$(xdotool search --name "FXSound for Linux" 2>/dev/null)" ]'
+# Nothing is playing: once the bars have settled the visualizer must stop
+# drawing. 1.2.1 woke the web process ~240 times a second here, forever.
+sleep 4
+read -r WAKEUPS WEB_MS _ < <(python3 webload.py 4)
+echo "    web view in silence: $WAKEUPS wake-ups/s, $WEB_MS ms/s CPU"
+expect "the web view idles in silence (under 100 wake-ups/s)" [ "$WAKEUPS" -lt 100 ]
+python3 xclose.py "$(window)"
+expect "with no tray icon, closing the window still quits" wait_for 5 sh -c "! kill -0 $APP 2>/dev/null"
+expect "and restores the system's output" default_is "$OUT"
+
+# "Keep running when closed" switched on in the Settings tab.
+python3 - "$SETTINGS" <<'EOF'
+import json, sys
+s = json.load(open(sys.argv[1]))
+s["run_in_background"] = True
+json.dump(s, open(sys.argv[1], "w"))
+EOF
+BEFORE=$(routing_count)
+start_app
+expect "FXSound routes system audio" routed_again "$BEFORE"
+wait_for 10 sh -c '[ -n "$(xdotool search --name "FXSound for Linux" 2>/dev/null)" ]'
+sleep 1
+python3 xclose.py "$(window)"
+expect "the window closes" wait_for 5 no_window
+expect "its web process exits, taking the drawing work with it" wait_for 5 no_web_process
+expect "FXSound keeps running" kill -0 "$APP"
+expect "FXSound is still the default output" default_is fxsound_sink
+probe_report "$OUT"
+expect "sound is still processed: exactly one copy" [ "$N" -eq 1 ]
+"$APP_BIN" >/tmp/app2.log 2>&1
+expect "opening FXSound again brings the window back" wait_for 10 sh -c '[ -n "$(xdotool search --name "FXSound for Linux" 2>/dev/null)" ]'
+expect "in the same, single copy" [ "$(sink_count fxsound_sink)" -eq 1 ]
+kill -TERM "$APP"
+expect "quits on SIGTERM" wait_for 5 sh -c "! kill -0 $APP 2>/dev/null"
+expect "and restores the system's output" default_is "$OUT"
+
+# Started at login: the autostart entry runs `fxsound-linux --background`.
+BEFORE=$(routing_count)
+"$APP_BIN" --background >>/tmp/app.log 2>&1 & APP=$!
+expect "--background routes system audio" routed_again "$BEFORE"
+sleep 2
+expect "--background opens no window" no_window
+expect "--background starts no web process" no_web_process
+probe_report "$OUT"
+expect "and processes the sound: exactly one copy" [ "$N" -eq 1 ]
+"$APP_BIN" --background >/tmp/app2.log 2>&1
+sleep 1
+expect "a second --background launch leaves the window closed" no_window
+kill -TERM "$APP"
+expect "quits on SIGTERM" wait_for 5 sh -c "! kill -0 $APP 2>/dev/null"
 expect "clean exit leaves no FXSound device" no_sink fxsound_sink
 
 echo; echo "=== app log (warnings and routing events)"
