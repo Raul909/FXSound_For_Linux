@@ -95,6 +95,23 @@ export default function App() {
     };
   }, []);
 
+  // Tell the backend the window is drawing, a few seconds in. Until then a
+  // window started on the GPU counts as failed if FXSound dies, and the next
+  // launch goes back to software (graphics.rs). Two animation frames make
+  // sure frames are really reaching the screen, not only that the page ran.
+  useEffect(() => {
+    let raf = 0;
+    const timer = setTimeout(() => {
+      raf = requestAnimationFrame(() => {
+        raf = requestAnimationFrame(() => call("ui_ready").catch(() => {}));
+      });
+    }, 3000);
+    return () => {
+      clearTimeout(timer);
+      cancelAnimationFrame(raf);
+    };
+  }, []);
+
   // Power can also be switched from the tray icon's menu.
   useEffect(() => subscribe("power-changed", (enabled) => setPowered(enabled)), []);
 

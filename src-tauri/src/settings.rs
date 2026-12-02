@@ -67,6 +67,9 @@ pub struct Settings {
     pub run_in_background: Option<bool>,
     /// Interface language code (see `src/i18n.js`); English unless chosen.
     pub language: String,
+    /// Draw the window on the GPU instead of in software. Read before Tauri
+    /// starts, by `graphics.rs`; takes effect on the next launch.
+    pub gpu_rendering: bool,
 }
 
 impl Default for Settings {
@@ -80,6 +83,7 @@ impl Default for Settings {
             visualizer: true,
             run_in_background: None,
             language: "en".into(),
+            gpu_rendering: false,
         }
     }
 }
@@ -313,6 +317,7 @@ mod tests {
         );
         assert_eq!(s.run_in_background, None);
         assert_eq!(s.language, "en", "English unless chosen");
+        assert!(!s.gpu_rendering, "software unless chosen");
         let _ = std::fs::remove_dir_all(path.parent().unwrap());
     }
 

@@ -218,6 +218,20 @@ Older AppImages aborted on Arch-based distros with a current Mesa, with
 latest release. If the window is still blank, run the AppImage from a terminal
 and open an issue with the output.
 
+### The window freezes or stays blank after turning on GPU rendering
+
+**Settings → GPU rendering** draws the window on the graphics card. If the
+window then fails to start, FXSound notices on the next launch and goes back
+to software rendering by itself. If the window opens but freezes, quit
+FXSound from the tray (or `pkill fxsound-linux`) and start it once with
+software rendering forced, then turn the option off:
+
+```bash
+LIBGL_ALWAYS_SOFTWARE=1 fxsound-linux
+```
+
+While `LIBGL_ALWAYS_SOFTWARE` is set, it decides and the option is greyed out.
+
 ### AppImage won't launch
 
 ```bash
