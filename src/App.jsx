@@ -49,6 +49,20 @@ export default function App() {
   const [language, setLanguage] = useState(DEFAULT_LANGUAGE);
   const t = useMemo(() => translator(language), [language]);
 
+  /**
+   * Bring the controls in line with settings the backend has already applied
+   * to the engine: the saved session at launch, or an imported file.
+   */
+  const showSettings = useCallback((saved) => {
+    const known = saved.preset === "Custom" || PRESET_EQ[saved.preset];
+    setPowered(saved.powered);
+    setPreset(known ? saved.preset : "Custom");
+    setEq([...saved.eq]);
+    setFx({ ...PRESET_FX.Flat, ...saved.effects });
+    setVisualizer(saved.visualizer !== false);
+    setLanguage(translator(saved.language).language);
+  }, []);
+
   // Restore the last session. The backend has already applied these values to
   // the engine before any audio flowed; this only brings the controls in line.
   // On first launch there is nothing saved, so apply the default preset.
@@ -58,13 +72,7 @@ export default function App() {
       .then((saved) => {
         if (cancelled) return;
         if (saved) {
-          const known = saved.preset === "Custom" || PRESET_EQ[saved.preset];
-          setPowered(saved.powered);
-          setPreset(known ? saved.preset : "Custom");
-          setEq([...saved.eq]);
-          setFx({ ...PRESET_FX.Flat, ...saved.effects });
-          setVisualizer(saved.visualizer !== false);
-          setLanguage(translator(saved.language).language);
+          showSettings(saved);
         } else {
           call("apply_preset_state", {
             eqBands: PRESET_EQ[INITIAL_PRESET],
@@ -77,7 +85,7 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [showSettings]);
 
   // Follow the audio routing: output devices appear and disappear as they are
   // plugged in, and the backend reports problems instead of hanging.
@@ -373,6 +381,7 @@ export default function App() {
               onVisualizerChange={changeVisualizer}
               language={language}
               onLanguageChange={changeLanguage}
+              onImported={showSettings}
             />
           )}
         </div>

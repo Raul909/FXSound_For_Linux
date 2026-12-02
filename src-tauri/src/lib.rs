@@ -18,6 +18,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager, RunEvent, State, WebviewWindowBuilder};
+use tauri_plugin_dialog::DialogExt as _;
 
 mod audio;
 mod autostart;
@@ -146,10 +147,7 @@ fn apply_preset_state(
         }
     }
 
-    // A preset name is display text only; keep it short and printable.
-    let preset = preset
-        .filter(|p| !p.is_empty() && p.len() <= 64 && !p.chars().any(char::is_control))
-        .unwrap_or_else(|| "Custom".into());
+    let preset = settings::clean_preset(preset);
     state.settings.update(|s| {
         s.eq = eq;
         for (name, value) in effects {
@@ -291,6 +289,91 @@ fn set_language(state: State<AppState>, language: String) -> Result<(), String> 
 async fn set_autostart(enabled: bool) -> Result<bool, String> {
     autostart::set_enabled(enabled)?;
     Ok(autostart::is_enabled())
+}
+
+// ── Configuration files ──
+
+/// Text the window passes for a file dialog (title, file type name), in the
+/// interface language. Only shown to the user; kept short and printable.
+fn dialog_text(text: String, fallback: &str) -> String {
+    if text.is_empty() || text.chars().count() > 100 || text.chars().any(char::is_control) {
+        fallback.into()
+    } else {
+        text
+    }
+}
+
+/// Ask where to save, then write the configuration there. `Ok(false)` means
+/// the dialog was cancelled. The path is picked here, never sent by the page.
+#[tauri::command]
+async fn export_settings(app: AppHandle, title: String, filter: String) -> Result<bool, String> {
+    let Some(path) = app
+        .dialog()
+        .file()
+        .set_title(dialog_text(title, "Export configuration"))
+        .add_filter(dialog_text(filter, "FXSound configuration"), &["json"])
+        .set_file_name("fxsound-config.json")
+        .blocking_save_file()
+    else {
+        return Ok(false);
+    };
+    let mut path = path.into_path().map_err(|e| e.to_string())?;
+    if path.extension().is_none() {
+        path.set_extension("json");
+    }
+    let state = app.state::<AppState>();
+    let text = settings::export_json(&state.settings.get().unwrap_or_default());
+    settings::write_export(&path, &text).map_err(|e| e.to_string())?;
+    log::info!("Exported the configuration to {}", path.display());
+    Ok(true)
+}
+
+/// Ask for a configuration file and make it the current one. Returns the new
+/// settings, or `None` if the dialog was cancelled. The output device in use
+/// is kept: it belongs to this machine, not to the file.
+#[tauri::command]
+async fn import_settings(
+    app: AppHandle,
+    title: String,
+    filter: String,
+) -> Result<Option<Settings>, String> {
+    let Some(path) = app
+        .dialog()
+        .file()
+        .set_title(dialog_text(title, "Import configuration"))
+        .add_filter(dialog_text(filter, "FXSound configuration"), &["json"])
+        .blocking_pick_file()
+    else {
+        return Ok(None);
+    };
+    let path = path.into_path().map_err(|e| e.to_string())?;
+    let size = std::fs::metadata(&path).map_err(|e| e.to_string())?.len();
+    if size > settings::MAX_IMPORT_BYTES {
+        return Err(settings::ERR_NOT_CONFIG.into());
+    }
+    let text = std::fs::read_to_string(&path).map_err(|_| settings::ERR_NOT_CONFIG.to_string())?;
+    let mut imported = settings::import_json(&text)?;
+
+    let state = app.state::<AppState>();
+    imported.output_device = state.settings.get().and_then(|s| s.output_device);
+    {
+        let mut engine = state.engine();
+        for (band, &gain) in imported.eq.iter().enumerate() {
+            engine.set_eq_band(band, gain);
+        }
+        for (name, value) in imported.effects.iter() {
+            engine.set_effect(name, value);
+        }
+    }
+    let stored = imported.clone();
+    state.settings.update(move |s| *s = stored);
+    // Power and language also show in the tray menu.
+    apply_power(&app, imported.powered);
+    if let Some(tray) = state.tray.get() {
+        tray.set_language(&imported.language);
+    }
+    log::info!("Imported the configuration from {}", path.display());
+    Ok(Some(imported))
 }
 
 /// Stop processing, restore the system's output and exit.
@@ -477,6 +560,9 @@ pub fn run() {
                 .rotation_strategy(tauri_plugin_log::RotationStrategy::KeepOne)
                 .build(),
         )
+        // Native file dialogs for exporting and importing the configuration,
+        // used from Rust only (the page never sees or chooses a path).
+        .plugin(tauri_plugin_dialog::init())
         .setup(move |app| {
             let config_file = app
                 .path()
@@ -573,6 +659,8 @@ pub fn run() {
             set_run_in_background,
             set_language,
             set_autostart,
+            export_settings,
+            import_settings,
             quit,
         ])
         .build(tauri::generate_context!())
