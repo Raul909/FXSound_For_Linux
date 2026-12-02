@@ -28,15 +28,17 @@ function Option({ id, label, description, checked, onChange, disabled }) {
 
 /**
  * App options: the interface language, the visualizer, running in the
- * background (#518), starting at login, and quitting, which closing the
- * window may no longer do.
+ * background (#518), starting at login, saving the configuration to a file
+ * and loading it back, and quitting, which closing the window may no longer
+ * do.
  *
  * Props:
  *   visualizer, onVisualizerChange(enabled) — whether the spectrum is drawn
  *   language, onLanguageChange(code)       — the interface language
- * (both live in App, which renders them).
+ * (both live in App, which renders them), and
+ *   onImported(settings)                   — a configuration file was loaded
  */
-export default function SettingsPanel({ visualizer, onVisualizerChange, language, onLanguageChange }) {
+export default function SettingsPanel({ visualizer, onVisualizerChange, language, onLanguageChange, onImported }) {
     const t = useT();
     // { runInBackground, tray, autostart } from the backend; null until known.
     const [options, setOptions] = useState(null);
@@ -69,6 +71,44 @@ export default function SettingsPanel({ visualizer, onVisualizerChange, language
             })
             .finally(() => setAutostartBusy(false));
     }, [t]);
+
+    // Export and import open a native dialog; one at a time.
+    const [fileBusy, setFileBusy] = useState(false);
+    // { kind: "ok" | "error", text } after an export or import.
+    const [fileNotice, setFileNotice] = useState(null);
+
+    // Errors the backend names by key are translated; others are shown as is.
+    const fileError = useCallback(
+        (err) => (String(err).startsWith("error.") ? t(String(err)) : t("changeFailed", { error: err })),
+        [t],
+    );
+    const dialogText = useCallback(
+        (title) => ({ title: t(title), filter: t("configFilter") }),
+        [t],
+    );
+
+    const exportConfig = useCallback(() => {
+        setFileBusy(true);
+        setFileNotice(null);
+        call("export_settings", dialogText("exportTitle"))
+            .then((saved) => { if (saved) setFileNotice({ kind: "ok", text: t("configExported") }); })
+            .catch((err) => setFileNotice({ kind: "error", text: fileError(err) }))
+            .finally(() => setFileBusy(false));
+    }, [t, dialogText, fileError]);
+
+    const importConfig = useCallback(() => {
+        setFileBusy(true);
+        setFileNotice(null);
+        call("import_settings", dialogText("importTitle"))
+            .then((settings) => {
+                if (!settings) return;
+                onImported(settings);
+                // Shown in the imported language, which onImported switches to.
+                setFileNotice({ kind: "ok", key: "configImported" });
+            })
+            .catch((err) => setFileNotice({ kind: "error", text: fileError(err) }))
+            .finally(() => setFileBusy(false));
+    }, [onImported, dialogText, fileError]);
 
     const reopenHint = options?.tray ? t("reopenTray") : t("reopenMenu");
 
@@ -119,6 +159,31 @@ export default function SettingsPanel({ visualizer, onVisualizerChange, language
                 onChange={setAutostart}
                 disabled={!options || autostartBusy}
             />
+            <div className="option">
+                <div className="option__text">
+                    <div className="option__label">{t("configFile")}</div>
+                    {/* The result of an export or import takes the description's
+                        place, so the tab keeps its height. */}
+                    {fileNotice ? (
+                        <div
+                            className={`option__desc ${fileNotice.kind === "error" ? "option__desc--error" : "option__desc--ok"}`}
+                            role={fileNotice.kind === "error" ? "alert" : "status"}
+                        >
+                            {fileNotice.key ? t(fileNotice.key) : fileNotice.text}
+                        </div>
+                    ) : (
+                        <div className="option__desc">{t("configFileDesc")}</div>
+                    )}
+                </div>
+                <div className="option__buttons">
+                    <button type="button" className="settings-btn" onClick={exportConfig} disabled={fileBusy}>
+                        {t("exportConfig")}
+                    </button>
+                    <button type="button" className="settings-btn" onClick={importConfig} disabled={fileBusy}>
+                        {t("importConfig")}
+                    </button>
+                </div>
+            </div>
             {error && <p className="settings-panel__error" role="alert">{error}</p>}
             <div className="settings-panel__footer">
                 <span className="option__desc">{t("quitDesc")}</span>

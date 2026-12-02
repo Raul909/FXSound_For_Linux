@@ -26,7 +26,7 @@ the browser, your music player, games and calls. Free and open source.
 - A live spectrum of what you're hearing, after the EQ and effects.
 - A power button that bypasses everything, for quick before-and-after comparisons.
 - Follows your output: pick speakers or headphones in FXSound or in your system's sound settings, or just plug headphones in.
-- Remembers your settings between launches.
+- Remembers your settings between launches, and can save them to a file to back them up, move them to another computer or share them.
 - Runs in the background: close the window and your sound stays enhanced, with a tray icon to reopen it, bypass or quit. It can start at login, without its window.
 - Light on the battery: the visualizer pauses in silence and whenever the window is hidden or minimized (Wayland included), and can be turned off.
 - In 12 languages: English (default), Deutsch, Español, Français, Italiano, Polski, Português (Brasil), Türkçe, Русский, Українська, 日本語 and 简体中文.
