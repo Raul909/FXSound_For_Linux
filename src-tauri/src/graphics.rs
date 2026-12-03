@@ -75,11 +75,10 @@ fn decide(env_override: Option<bool>, wanted: bool, failed: bool) -> Choice {
 /// Tauri starts.
 pub fn apply(config_dir: Option<&Path>) -> Choice {
     let env_override = std::env::var_os("LIBGL_ALWAYS_SOFTWARE").map(|v| v != "0" && !v.is_empty());
-    let pending = config_dir.map(|d| d.join(PENDING));
-    let failed = pending.as_deref().is_some_and(Path::exists);
-    if let Some(pending) = &pending {
-        let _ = std::fs::remove_file(pending);
-    }
+    // Only read here: a second launch also gets this far before it finds the
+    // running instance and exits, and must leave that instance's marker alone.
+    // The primary instance removes it with `disarm` once it holds the lock.
+    let failed = config_dir.is_some_and(|d| d.join(PENDING).exists());
     let choice = decide(env_override, config_dir.is_some_and(gpu_wanted), failed);
 
     if !choice.gpu {
@@ -126,7 +125,9 @@ pub fn arm(choice: Choice, config_dir: Option<&Path>) {
     }
 }
 
-/// The window is drawing: the GPU works here.
+/// The window is drawing, or FXSound is quitting normally: either way the
+/// GPU did not take it down. Also run once the primary instance holds the
+/// lock, so an old marker is read by one launch only.
 pub fn disarm(config_dir: Option<&Path>) {
     if let Some(dir) = config_dir {
         let _ = std::fs::remove_file(dir.join(PENDING));
@@ -179,6 +180,17 @@ mod tests {
         arm(decide(None, false, false), Some(&dir));
         arm(decide(Some(false), false, false), Some(&dir));
         assert!(!dir.join(PENDING).exists());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn deciding_leaves_the_marker_for_the_primary_instance() {
+        let dir = std::env::temp_dir().join(format!("fxsound-gpu-read-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join(PENDING), b"").unwrap();
+        apply(Some(&dir));
+        assert!(dir.join(PENDING).exists());
         let _ = std::fs::remove_dir_all(&dir);
     }
 

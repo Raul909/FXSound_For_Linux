@@ -133,9 +133,9 @@ export default function SettingsPanel({ visualizer, onVisualizerChange, language
                 id="opt-gpu"
                 label={t("gpu")}
                 description={gpuNote ? `${t("gpuDesc")} ${gpuNote}` : t("gpuDesc")}
-                checked={options?.gpuEnv ? !!options.gpuInUse : !!options?.gpu}
+                checked={!!options?.gpu}
                 onChange={setGpu}
-                disabled={!options || options.gpuEnv}
+                disabled={!options}
             />
             {error && <p className="settings-panel__error" role="alert">{error}</p>}
             <div className="settings-panel__footer">

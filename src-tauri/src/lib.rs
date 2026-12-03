@@ -454,7 +454,12 @@ pub fn run() {
         .any(|arg| arg == autostart::BACKGROUND_FLAG);
 
     let instance = match instance::acquire(!background) {
-        instance::Instance::Primary(primary) => Arc::new(Mutex::new(Some(primary))),
+        instance::Instance::Primary(primary) => {
+            // This launch has read the marker (if any); clear it now that it
+            // is the one instance. `show_window` writes a new one.
+            graphics::disarm(config_dir.as_deref());
+            Arc::new(Mutex::new(Some(primary)))
+        }
         instance::Instance::Secondary => {
             if !background {
                 println!("FXSound is already running; bringing its window to the front.");
@@ -621,6 +626,9 @@ pub fn run() {
             if let Some(state) = handle.try_state::<AppState>() {
                 state.audio.shutdown(Duration::from_secs(3));
                 state.settings.flush();
+                // A normal quit, even in the first seconds, is not a GPU
+                // failure. A crash never gets here and keeps the marker.
+                graphics::disarm(state.config_dir.as_deref());
             }
             instance.lock().unwrap_or_else(|e| e.into_inner()).take();
         }

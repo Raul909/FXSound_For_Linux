@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- **GPU rendering, as an option** (Settings → GPU rendering, off by default). The window is drawn on the graphics card instead of by Mesa's software rasteriser. Because the GPU path has aborted WebKitGTK at startup on some systems (1.1.x, [#516](https://github.com/Raul909/FXSound_For_Linux/issues/516)), every window built on the GPU is guarded: a marker file is written before the window starts and removed once the page has drawn a few seconds in. If FXSound dies before that, the next launch finds the marker, goes back to software and turns the option off, with a note in Settings. It applies from the next launch. A `LIBGL_ALWAYS_SOFTWARE` set by the user still wins, as before.
+- **GPU rendering, as an option** (Settings → GPU rendering, off by default). The window is drawn on the graphics card instead of by Mesa's software rasteriser. Because the GPU path has aborted WebKitGTK at startup on some systems (1.1.x, [#516](https://github.com/Raul909/FXSound_For_Linux/issues/516)), every window built on the GPU is guarded: a marker file is written before the window starts and removed once the page has drawn a few seconds in. If FXSound dies before that, the next launch finds the marker, goes back to software and turns the option off, with a note in Settings. It applies from the next launch. A quit before that point is not counted as a failure. A `LIBGL_ALWAYS_SOFTWARE` set by the user still wins for that launch, as before; the switch still changes the saved choice.
 
 ### Changed
 - The Settings tab scrolls inside itself when its rows don't fit under the visualizer, so the status bar stays in view at the default window size.

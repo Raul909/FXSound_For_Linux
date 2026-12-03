@@ -224,13 +224,15 @@ and open an issue with the output.
 window then fails to start, FXSound notices on the next launch and goes back
 to software rendering by itself. If the window opens but freezes, quit
 FXSound from the tray (or `pkill fxsound-linux`) and start it once with
-software rendering forced, then turn the option off:
+software rendering forced, then turn the option off. It stays off for the
+next launches:
 
 ```bash
 LIBGL_ALWAYS_SOFTWARE=1 fxsound-linux
 ```
 
-While `LIBGL_ALWAYS_SOFTWARE` is set, it decides and the option is greyed out.
+Or, with FXSound stopped, set `"gpu_rendering": false` in
+`~/.config/com.fxsound.linux/settings.json`.
 
 ### AppImage won't launch
 
