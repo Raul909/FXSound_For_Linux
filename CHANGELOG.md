@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [Unreleased]
+
+### Added
+- **Export and import the configuration** (Settings → Configuration file): the EQ, effects, preset and the app's options in a JSON file, to back them up, move them to another computer or share them. The file is picked in a native dialog opened by the backend, so the window never handles a path. The output device is left out, since device names belong to one machine, and on import the device in use is kept. Files that are not FXSound configurations, or come from a newer version, are refused, and values are clamped like a hand-edited `settings.json`.
+
+### Changed
+- The Settings tab scrolls inside itself when its rows don't fit under the visualizer, so the status bar stays in view at the default window size.
+
 ## [1.3.0] - 2026-12-02
 
 ### Fixed

@@ -8,7 +8,7 @@
 //! the background).
 
 use serde::{Deserialize, Serialize};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -87,7 +87,7 @@ impl Default for Settings {
 impl Settings {
     /// Clamp values that may have been edited by hand to what the engine
     /// accepts, and drop anything that is not a number.
-    fn sanitized(mut self) -> Self {
+    pub(crate) fn sanitized(mut self) -> Self {
         for gain in self.eq.iter_mut() {
             *gain = if gain.is_finite() {
                 gain.clamp(-12.0, 12.0)
@@ -103,12 +103,99 @@ impl Settings {
             };
             self.effects.set(name, value);
         }
+        self.preset = clean_preset(Some(self.preset));
         self.output_device = self.output_device.filter(|d| !d.is_empty());
         if !crate::tray::is_language(&self.language) {
             self.language = "en".into();
         }
         self
     }
+}
+
+/// A preset name is display text only: keep it short and printable, or fall
+/// back to "Custom".
+pub fn clean_preset(preset: Option<String>) -> String {
+    preset
+        .filter(|p| !p.is_empty() && p.len() <= 64 && !p.chars().any(char::is_control))
+        .unwrap_or_else(|| "Custom".into())
+}
+
+// ── Export / import ──
+//
+// A configuration file is the settings wrapped with a format name and a
+// version, so that an unrelated JSON file is refused instead of being read as
+// all defaults, and an older FXSound can tell a file it does not understand.
+
+const EXPORT_FORMAT: &str = "fxsound-linux-config";
+const EXPORT_VERSION: u32 = 1;
+
+/// Errors the window translates (keys in `src/i18n.js`).
+pub const ERR_NOT_CONFIG: &str = "error.notConfig";
+pub const ERR_NEWER: &str = "error.newerConfig";
+
+/// A configuration file is well under 2 KB; anything much bigger is not one.
+pub const MAX_IMPORT_BYTES: u64 = 64 * 1024;
+
+#[derive(Serialize, Deserialize)]
+struct ExportFile {
+    format: String,
+    version: u32,
+    settings: Settings,
+}
+
+/// The settings as a file to keep or share. The output device is left out:
+/// device names belong to one machine and mean nothing on another.
+pub fn export_json(settings: &Settings) -> String {
+    let file = ExportFile {
+        format: EXPORT_FORMAT.into(),
+        version: EXPORT_VERSION,
+        settings: Settings {
+            output_device: None,
+            ..settings.clone()
+        },
+    };
+    serde_json::to_string_pretty(&file).expect("settings always serialize")
+}
+
+/// Read a file written by [`export_json`]. Values are clamped like a
+/// hand-edited settings file, and the output device is never taken from it.
+pub fn import_json(text: &str) -> Result<Settings, String> {
+    let file: ExportFile = serde_json::from_str(text).map_err(|_| ERR_NOT_CONFIG.to_string())?;
+    if file.format != EXPORT_FORMAT {
+        return Err(ERR_NOT_CONFIG.into());
+    }
+    if file.version > EXPORT_VERSION {
+        return Err(ERR_NEWER.into());
+    }
+    Ok(Settings {
+        output_device: None,
+        ..file.settings.sanitized()
+    })
+}
+
+/// Write an exported file without ever leaving a half-written one: the text
+/// goes to a new file next to it first, and replaces the target only once it
+/// is completely on disk.
+pub fn write_export(path: &Path, text: &str) -> std::io::Result<()> {
+    use std::io::Write;
+    let name = path
+        .file_name()
+        .ok_or_else(|| std::io::Error::other("no file name"))?
+        .to_string_lossy();
+    let tmp = path.with_file_name(format!(".{name}.{}.tmp", std::process::id()));
+    let result = (|| {
+        let mut file = std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&tmp)?;
+        file.write_all(text.as_bytes())?;
+        file.sync_all()?;
+        std::fs::rename(&tmp, path)
+    })();
+    if result.is_err() {
+        let _ = std::fs::remove_file(&tmp);
+    }
+    result
 }
 
 pub struct SettingsStore {
@@ -314,6 +401,94 @@ mod tests {
         assert_eq!(s.run_in_background, None);
         assert_eq!(s.language, "en", "English unless chosen");
         let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    }
+
+    fn sample() -> Settings {
+        let mut s = Settings {
+            preset: "Bass Boost".into(),
+            output_device: Some("alsa_output.usb-headset".into()),
+            visualizer: false,
+            run_in_background: Some(true),
+            language: "pt-BR".into(),
+            ..Settings::default()
+        };
+        s.eq[0] = 6.5;
+        s.effects.bass = 80.0;
+        s
+    }
+
+    #[test]
+    fn export_then_import_keeps_everything_but_the_device() {
+        let back = import_json(&export_json(&sample())).unwrap();
+        assert_eq!(
+            back,
+            Settings {
+                output_device: None,
+                ..sample()
+            }
+        );
+    }
+
+    #[test]
+    fn import_refuses_files_that_are_not_ours() {
+        assert_eq!(import_json("not json").unwrap_err(), ERR_NOT_CONFIG);
+        // A settings.json, or any JSON object, is not an exported file.
+        assert_eq!(
+            import_json(r#"{"eq":[1,2,3,4,5,6,7,8,9,10]}"#).unwrap_err(),
+            ERR_NOT_CONFIG
+        );
+        let foreign = export_json(&sample()).replace(EXPORT_FORMAT, "something-else");
+        assert_eq!(import_json(&foreign).unwrap_err(), ERR_NOT_CONFIG);
+    }
+
+    #[test]
+    fn import_refuses_a_newer_format() {
+        let newer = export_json(&sample()).replace("\"version\": 1", "\"version\": 2");
+        assert_eq!(import_json(&newer).unwrap_err(), ERR_NEWER);
+    }
+
+    #[test]
+    fn import_clamps_like_a_hand_edited_file() {
+        let wild = export_json(&sample())
+            .replace("6.5", "400.0")
+            .replace("\"pt-BR\"", "\"xx\"");
+        let s = import_json(&wild).unwrap();
+        assert_eq!(s.eq[0], 12.0);
+        assert_eq!(s.language, "en");
+    }
+
+    #[test]
+    fn import_cleans_the_preset_name() {
+        let long = "x".repeat(200);
+        let file = export_json(&sample()).replace("Bass Boost", &long);
+        assert_eq!(import_json(&file).unwrap().preset, "Custom");
+        let file = export_json(&sample()).replace("Bass Boost", "bad\\u0007name");
+        assert_eq!(import_json(&file).unwrap().preset, "Custom");
+    }
+
+    #[test]
+    fn import_ignores_a_device_in_the_file() {
+        let file = export_json(&sample()).replace(
+            "\"output_device\": null",
+            "\"output_device\": \"alsa_output.someone-else\"",
+        );
+        assert_eq!(import_json(&file).unwrap().output_device, None);
+    }
+
+    #[test]
+    fn export_replaces_the_file_only_once_complete() {
+        let path = temp_path("export");
+        let dir = path.parent().unwrap();
+        std::fs::create_dir_all(dir).unwrap();
+        std::fs::write(&path, "old").unwrap();
+        write_export(&path, "new").unwrap();
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "new");
+        assert_eq!(
+            std::fs::read_dir(dir).unwrap().count(),
+            1,
+            "the temporary file is renamed away"
+        );
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
