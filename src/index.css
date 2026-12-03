@@ -586,10 +586,18 @@ select option {
   flex-direction: column;
 }
 
-/* Settings has more rows than the sliders, in the same window height. */
+/* Settings has more rows than the sliders, in the same window height. When
+   they no longer fit under the visualizer, they scroll inside the tab, so the
+   status bar stays in view. 386px is everything above and below this box;
+   the floor only matters on screens too short for the header anyway. */
 .content--settings {
   padding-top: 8px;
   padding-bottom: 10px;
+  min-height: 0;
+  max-height: max(120px, calc(100vh - 386px));
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-hover) transparent;
 }
 
 .option {

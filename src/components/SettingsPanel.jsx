@@ -28,8 +28,8 @@ function Option({ id, label, description, checked, onChange, disabled }) {
 
 /**
  * App options: the interface language, the visualizer, running in the
- * background (#518), starting at login, and quitting, which closing the
- * window may no longer do.
+ * background (#518), starting at login, drawing on the GPU, and quitting,
+ * which closing the window may no longer do.
  *
  * Props:
  *   visualizer, onVisualizerChange(enabled) — whether the spectrum is drawn
@@ -70,7 +70,17 @@ export default function SettingsPanel({ visualizer, onVisualizerChange, language
             .finally(() => setAutostartBusy(false));
     }, [t]);
 
+    const setGpu = useCallback((enabled) => {
+        setOptions((o) => ({ ...o, gpu: enabled, gpuFailed: false }));
+        call("set_gpu_rendering", { enabled }).catch(console.error);
+    }, []);
+
     const reopenHint = options?.tray ? t("reopenTray") : t("reopenMenu");
+    // Why the GPU option is in the state it is, after its description.
+    const gpuNote = !options ? ""
+        : options.gpuEnv ? t("gpuEnv")
+            : options.gpuFailed ? t("gpuFailed")
+                : options.gpu !== options.gpuInUse ? t("gpuRestart") : "";
 
     return (
         <div id="panel-settings" role="tabpanel" aria-labelledby="tab-settings" className="settings-panel">
@@ -118,6 +128,14 @@ export default function SettingsPanel({ visualizer, onVisualizerChange, language
                 checked={!!options?.autostart}
                 onChange={setAutostart}
                 disabled={!options || autostartBusy}
+            />
+            <Option
+                id="opt-gpu"
+                label={t("gpu")}
+                description={gpuNote ? `${t("gpuDesc")} ${gpuNote}` : t("gpuDesc")}
+                checked={!!options?.gpu}
+                onChange={setGpu}
+                disabled={!options}
             />
             {error && <p className="settings-panel__error" role="alert">{error}</p>}
             <div className="settings-panel__footer">

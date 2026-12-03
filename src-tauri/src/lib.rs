@@ -21,6 +21,7 @@ use tauri::{AppHandle, Emitter, Manager, RunEvent, State, WebviewWindowBuilder};
 
 mod audio;
 mod autostart;
+mod graphics;
 mod instance;
 mod pulse;
 mod settings;
@@ -46,6 +47,9 @@ struct AppState {
     /// works here. See [`get_visualizer_data`].
     paints: Arc<AtomicU64>,
     paints_counted: Arc<AtomicBool>,
+    /// How this launch draws the window (`graphics.rs`).
+    graphics: graphics::Choice,
+    config_dir: Option<std::path::PathBuf>,
 }
 
 impl AppState {
@@ -245,6 +249,14 @@ struct AppOptions {
     /// other than opening FXSound from the app menu.
     tray: bool,
     autostart: bool,
+    /// The GPU rendering option as saved; it applies from the next launch.
+    gpu: bool,
+    /// Whether this launch draws on the GPU.
+    gpu_in_use: bool,
+    /// The option was turned off because the last GPU window never drew.
+    gpu_failed: bool,
+    /// LIBGL_ALWAYS_SOFTWARE is set, so the option has no effect.
+    gpu_env: bool,
 }
 
 /// Async so that the D-Bus and file checks stay off the GTK main thread.
@@ -258,7 +270,23 @@ async fn get_app_options(app: AppHandle) -> AppOptions {
         run_in_background: settings.run_in_background.unwrap_or(tray),
         tray,
         autostart: autostart::is_enabled(),
+        gpu: settings.gpu_rendering,
+        gpu_in_use: state.graphics.gpu,
+        gpu_failed: state.graphics.previous_launch_failed && !settings.gpu_rendering,
+        gpu_env: state.graphics.env_override,
     }
+}
+
+/// Turn GPU rendering on or off for the next launch.
+#[tauri::command]
+fn set_gpu_rendering(state: State<AppState>, enabled: bool) {
+    state.settings.update(|s| s.gpu_rendering = enabled);
+}
+
+/// The page is up and drawing: a window on the GPU works here.
+#[tauri::command]
+fn ui_ready(state: State<AppState>) {
+    graphics::disarm(state.config_dir.as_deref());
 }
 
 #[tauri::command]
@@ -335,6 +363,10 @@ fn show_window(app: &AppHandle) {
         log::error!("No window named {MAIN_WINDOW} in tauri.conf.json");
         return;
     };
+    // If the GPU cannot draw this window, FXSound may not survive to say so:
+    // leave a note for the next launch (cleared by `ui_ready`).
+    let state = app.state::<AppState>();
+    graphics::arm(state.graphics, state.config_dir.as_deref());
     match WebviewWindowBuilder::from_config(app, config).and_then(|b| b.build()) {
         Ok(window) => {
             #[cfg(target_os = "linux")]
@@ -408,44 +440,13 @@ fn exit_on_signals(handle: tauri::AppHandle) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    // Work around WebKitGTK failing to bring up its GPU rendering path on some
-    // Linux systems (newer Mesa/Wayland — e.g. Fedora + GNOME — as well as
-    // NVIDIA drivers and VMs like VirtualBox/VMware). Symptoms: the webview
-    // aborts at startup with
-    // "Could not create default EGL display: EGL_BAD_PARAMETER. Aborting..."
-    // (a blank AppImage window), or — when the system WebKitGTK renders but its
-    // accelerated compositor wedges on the Wayland surface — the window paints
-    // once and then goes "Not Responding" (seen on the deb/rpm builds).
-    //
-    // The 1.1.1/1.1.2 fixes (disable the DMABUF renderer, then disable
-    // accelerated compositing) were both incomplete: WebKitGTK still brings up a
-    // *shared* EGL display at process startup regardless of compositing mode, so
-    // when the GPU stack can't hand one back the hard abort survived. The
-    // definitive fix is to point Mesa at its software rasteriser (llvmpipe) via
-    // LIBGL_ALWAYS_SOFTWARE — that EGL display then always succeeds. This is the
-    // very path that makes the system-installed .deb work on the same VM where
-    // the bundled AppImage aborts, so we apply it for every package type.
-    //
-    // This UI is a lightweight EQ panel, so software rendering costs nothing
-    // perceptible. We respect explicit user overrides so anyone who wants the
-    // GPU path back can opt in (e.g. LIBGL_ALWAYS_SOFTWARE=0).
-    #[cfg(target_os = "linux")]
-    {
-        // Primary fix (1.1.3): force Mesa software rendering so WebKitGTK's
-        // startup EGL display can always be created, even with no working GPU.
-        if std::env::var_os("LIBGL_ALWAYS_SOFTWARE").is_none() {
-            std::env::set_var("LIBGL_ALWAYS_SOFTWARE", "1");
-        }
-        // Disable accelerated compositing so web content never needs the GPU
-        // path (from 1.1.2).
-        if std::env::var_os("WEBKIT_DISABLE_COMPOSITING_MODE").is_none() {
-            std::env::set_var("WEBKIT_DISABLE_COMPOSITING_MODE", "1");
-        }
-        // Keep the DMABUF renderer disabled as a second layer (from 1.1.1).
-        if std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() {
-            std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
-        }
-    }
+    // Software rendering unless GPU rendering is turned on in Settings, and
+    // back to software if a GPU window ever failed to start (see graphics.rs).
+    // WebKitGTK's GPU path aborts at startup on some systems (newer
+    // Mesa/Wayland, NVIDIA drivers, VMs) with "Could not create default EGL
+    // display: EGL_BAD_PARAMETER", or wedges after the first paint.
+    let config_dir = graphics::config_dir();
+    let graphics = graphics::apply(config_dir.as_deref());
 
     // Started at login: process audio, but open no window.
     let background = std::env::args()
@@ -453,7 +454,12 @@ pub fn run() {
         .any(|arg| arg == autostart::BACKGROUND_FLAG);
 
     let instance = match instance::acquire(!background) {
-        instance::Instance::Primary(primary) => Arc::new(Mutex::new(Some(primary))),
+        instance::Instance::Primary(primary) => {
+            // This launch has read the marker (if any); clear it now that it
+            // is the one instance. `show_window` writes a new one.
+            graphics::disarm(config_dir.as_deref());
+            Arc::new(Mutex::new(Some(primary)))
+        }
         instance::Instance::Secondary => {
             if !background {
                 println!("FXSound is already running; bringing its window to the front.");
@@ -478,12 +484,32 @@ pub fn run() {
                 .build(),
         )
         .setup(move |app| {
-            let config_file = app
-                .path()
-                .app_config_dir()
-                .ok()
-                .map(|dir| dir.join("settings.json"));
+            let app_config_dir = app.path().app_config_dir().ok();
+            if app_config_dir != config_dir {
+                log::warn!(
+                    "Config directory mismatch: {app_config_dir:?} (Tauri) vs {config_dir:?}; \
+                     the GPU option and its guard may not apply"
+                );
+            }
+            let config_file = app_config_dir.map(|dir| dir.join("settings.json"));
             let settings = Arc::new(SettingsStore::open(config_file));
+            if graphics.previous_launch_failed {
+                log::warn!("The last window drawn on the GPU never started; back to software");
+                settings.update(|s| s.gpu_rendering = false);
+            }
+            log::info!(
+                "Drawing the window {}{}",
+                if graphics.gpu {
+                    "on the GPU"
+                } else {
+                    "in software"
+                },
+                if graphics.env_override {
+                    " (LIBGL_ALWAYS_SOFTWARE)"
+                } else {
+                    ""
+                }
+            );
 
             // Apply the saved state before any audio flows, so there is no
             // moment of wrong processing at launch.
@@ -528,6 +554,8 @@ pub fn run() {
                 tray: OnceLock::new(),
                 paints: Arc::new(AtomicU64::new(0)),
                 paints_counted: Arc::new(AtomicBool::new(false)),
+                graphics,
+                config_dir: config_dir.clone(),
             });
 
             if let Some(tray) = tray::Tray::create(app.handle(), powered, &language, on_tray_action)
@@ -573,6 +601,8 @@ pub fn run() {
             set_run_in_background,
             set_language,
             set_autostart,
+            set_gpu_rendering,
+            ui_ready,
             quit,
         ])
         .build(tauri::generate_context!())
@@ -596,6 +626,9 @@ pub fn run() {
             if let Some(state) = handle.try_state::<AppState>() {
                 state.audio.shutdown(Duration::from_secs(3));
                 state.settings.flush();
+                // A normal quit, even in the first seconds, is not a GPU
+                // failure. A crash never gets here and keeps the marker.
+                graphics::disarm(state.config_dir.as_deref());
             }
             instance.lock().unwrap_or_else(|e| e.into_inner()).take();
         }
