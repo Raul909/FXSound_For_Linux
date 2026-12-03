@@ -103,6 +103,8 @@ export default function SettingsPanel({ visualizer, onVisualizerChange, language
             .then((settings) => {
                 if (!settings) return;
                 onImported(settings);
+                // The file can change "Keep running when closed" too.
+                call("get_app_options").then(setOptions).catch(() => {});
                 // Shown in the imported language, which onImported switches to.
                 setFileNotice({ kind: "ok", key: "configImported" });
             })
