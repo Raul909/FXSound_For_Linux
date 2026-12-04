@@ -1066,12 +1066,14 @@ impl Session {
         match server.default_sink.as_deref() {
             Some(VIRTUAL_SINK) => {}
             Some(other) if sinks.iter().any(|s| s.name == other) => {
-                // Someone chose a real device as the default — most likely the
-                // user in the system sound settings, or a headset that just
-                // connected. Follow them: play to that device, and put FXSound
-                // back in front of it so it stays enhanced.
-                log::info!("System default changed to {other}; following it");
-                self.preferred = Some(other.to_string());
+                if is_output_candidate(other) {
+                    // Someone chose a real device as the default — most likely the
+                    // user in the system sound settings, or a headset that just
+                    // connected. Follow them: play to that device, and put FXSound
+                    // back in front of it so it stays enhanced.
+                    log::info!("System default changed to {other}; following it");
+                    self.preferred = Some(other.to_string());
+                }
                 self.reassert_default();
             }
             _ => self.reassert_default(),
