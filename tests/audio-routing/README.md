@@ -49,10 +49,20 @@ each would play), launches FXSound under Xvfb and checks:
     on, the FXSound Microphone must appear once and become the default; the
     sound you hear must still be processed; recording the FXSound Microphone
     must show the pauses at least 15 dB quieter in Standard and 35 dB in
-    Voice isolation with the voice within 4 dB of its level and under 120 ms
+    Voice isolation with the voice within 4 dB of its level and under 100 ms
     late; FXSound must follow a microphone picked in the system settings, and
-    give the system its microphone back on quit and after a crash. Switched
-    off, it must not touch the microphone at all.
+    give the system its microphone back on quit and after a crash: the default
+    from before FXSound, never one picked only in FXSound. With every
+    microphone unplugged it must say so, keep the (silent) FXSound Microphone
+    and wait without busy-polling the server, then process one plugged back
+    in at once. Switched off, it must not touch the microphone at all, except
+    to remove a crash's leftover FXSound Microphone, and run no microphone
+    thread. CPU: the microphone must cost under 5% of a core while processing
+    a voice, and add under 5% to FXSound with music playing (a release build
+    measures 0.65%; see `cost_of_processing` in voice.rs), and the music must
+    keep playing through FXSound while it runs.
+12. No errors: outside sections 8 and 9, which break the server on purpose,
+    the app must log no errors, and it must never panic.
 
 ## Running it
 

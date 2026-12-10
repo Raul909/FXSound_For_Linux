@@ -281,7 +281,7 @@ Choose ⋯ beside Preset. **Export preset…** writes a small `.fxsound-preset.j
 ```
 
 **How does the microphone processing work?**
-Microphone tab → **Process my microphone**. FXSound records your real microphone, removes the noise, and plays the result into an internal sink whose monitor becomes the **FXSound Microphone**, which it makes the default input. Discord, Zoom and browsers then use it automatically; in apps that let you pick, choose "FXSound Microphone" or "Default", and turn off the app's own noise suppression so your voice isn't processed twice. Switching it off, or quitting, gives the system its microphone back. In the Snap, recording may need `sudo snap connect fxsound-linux:audio-record` once.
+Microphone tab → **Process my microphone**. FXSound records your real microphone, removes the noise, and plays the result into an internal sink whose monitor becomes the **FXSound Microphone**, which it makes the default input. Discord, Zoom and browsers then use it automatically; in apps that let you pick, choose "FXSound Microphone" or "Default", and turn off the app's own noise suppression so your voice isn't processed twice. Switching it off, or quitting, gives the system its microphone back: the default from before FXSound, or the one you picked in the system settings since. If you unplug every microphone, the tab says so and the FXSound Microphone stays, silent, until one is plugged in again. Importing a configuration file never switches the microphone on or off. In the Snap, recording may need `sudo snap connect fxsound-linux:audio-record` once.
 
 **Can I change the language?**
 **Settings → Language.** English is the default. Translations live in `src/i18n.js` (window) and `src-tauri/src/tray.rs` (tray menu); corrections are welcome.
