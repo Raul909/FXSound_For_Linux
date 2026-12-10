@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>FXSound vs EasyEffects: which Linux equalizer should you use?</title>
-  <meta name="description" content="An honest comparison of FXSound for Linux and EasyEffects, the two popular system-wide equalizers for Linux, plus JamesDSP: approach, audio servers, microphone effects, packages and license.">
+  <title>Linux equalizers compared: FXSound, EasyEffects, JamesDSP and more</title>
+  <meta name="description" content="How the system-wide equalizers for Linux compare: FXSound for Linux, EasyEffects, JamesDSP, PipeWire&#x27;s filter-chain and the equalizers built into music players. What each does well, and its drawbacks.">
   <link rel="canonical" href="https://fxsound-linux.pages.dev/compare/">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -14,8 +14,8 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="FXSound for Linux">
   <meta property="og:url" content="https://fxsound-linux.pages.dev/compare/">
-  <meta property="og:title" content="FXSound vs EasyEffects: which Linux equalizer should you use?">
-  <meta property="og:description" content="An honest comparison of FXSound for Linux and EasyEffects, the two popular system-wide equalizers for Linux, plus JamesDSP: approach, audio servers, microphone effects, packages and license.">
+  <meta property="og:title" content="Linux equalizers compared: FXSound, EasyEffects, JamesDSP and more">
+  <meta property="og:description" content="How the system-wide equalizers for Linux compare: FXSound for Linux, EasyEffects, JamesDSP, PipeWire&#x27;s filter-chain and the equalizers built into music players. What each does well, and its drawbacks.">
   <meta property="og:image" content="https://fxsound-linux.pages.dev/og-image.png">
   <meta name="twitter:card" content="summary_large_image">
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-MYEP23FWJC"></script>
@@ -48,6 +48,7 @@
       <a class="brand" href="/"><img src="/favicon.svg" alt="" width="28" height="28">FXSound <span>for Linux</span></a>
       <nav class="nav" aria-label="Main">
         <a href="/features/">Features</a>
+        <a href="/eq/">EQ Lab</a>
         <a href="/download/">Download</a>
         <a href="/compare/" aria-current="page">Compare</a>
         <a href="/help/">Help</a>
@@ -59,6 +60,7 @@
         <summary>Menu</summary>
         <nav aria-label="Main">
           <a href="/features/">Features</a>
+          <a href="/eq/">EQ Lab</a>
           <a href="/download/">Download</a>
           <a href="/compare/" aria-current="page">Compare</a>
           <a href="/help/">Help</a>
@@ -73,33 +75,31 @@
     <section class="page-head">
       <div class="wrap">
         <p class="crumbs"><a href="/">Home</a> / Compare</p>
-        <h1 class="page-title">FXSound vs EasyEffects</h1>
-        <p class="lead">Both are free, open source and process everything your desktop plays. They are built for different people. Here is how they differ, so you can pick the right one.</p>
+        <h1 class="page-title">Linux equalizers compared</h1>
+        <p class="lead">There are several ways to equalize sound on Linux, and each suits someone. Here is what each does well and where it falls short, FXSound included, so you can choose with your eyes open.</p>
       </div>
     </section>
 
     <section class="section">
       <div class="wrap">
         <div class="grid section__head">
-          <p class="label"><span class="idx">01</span> Side by side</p>
+          <p class="label"><span class="idx">01</span> At a glance</p>
           <div>
-            <h2>At a glance</h2>
+            <h2>Side by side</h2>
           </div>
         </div>
         <div class="grid">
           <div class="body-col">
             <div class="table-wrap"><table>
-              <thead><tr><th scope="col"></th><th scope="col" class="us">FXSound for Linux</th><th scope="col">EasyEffects</th></tr></thead>
+              <thead><tr><th scope="col"></th><th scope="col" class="us">FXSound</th><th scope="col">EasyEffects</th><th scope="col">JamesDSP</th><th scope="col">PipeWire filter-chain</th><th scope="col">Player EQs</th></tr></thead>
               <tbody>
-                <tr><th scope="row">Made for</th><td>Better sound in one click: pick a preset and go</td><td>Building and tuning your own chain of effects</td></tr>
-                <tr><th scope="row">Controls</th><td>A 10-band EQ and five sliders on one screen</td><td>A configurable chain with detailed settings for every plugin</td></tr>
-                <tr><th scope="row">Effects</th><td>EQ, Fidelity, Ambiance, Dynamic Boost, 3D Surround, HyperBass, limiter</td><td>About 30, including multiband compression, convolution, crossfeed and noise reduction</td></tr>
-                <tr><th scope="row">Presets</th><td>Ten built in, for music, films, games, podcasts and more</td><td>Your own, or community preset packs</td></tr>
-                <tr><th scope="row">Microphone</th><td>Output only</td><td>Input effects for your microphone too</td></tr>
-                <tr><th scope="row">Audio server</th><td>PipeWire or PulseAudio</td><td>PipeWire (older PulseEffects releases covered PulseAudio)</td></tr>
-                <tr><th scope="row">Packages</th><td>Snap, .deb, .rpm, AppImage</td><td>Flatpak (Flathub), distro repositories</td></tr>
-                <tr><th scope="row">Background</th><td>Tray icon, start at login</td><td>Background service, start at login</td></tr>
-                <tr><th scope="row">License</th><td>MIT</td><td>GPL-3.0</td></tr>
+                <tr><th scope="row">Whole system</th><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td><td>One app</td></tr>
+                <tr><th scope="row">Audio server</th><td>PipeWire, PulseAudio</td><td>PipeWire</td><td>PipeWire or PulseAudio (separate builds)</td><td>PipeWire</td><td>Any</td></tr>
+                <tr><th scope="row">Set-up</th><td>Install, pick a preset</td><td>Build an effect chain</td><td>Tune DSP pages</td><td>Edit a config file</td><td>None</td></tr>
+                <tr><th scope="row">Presets</th><td>10 built in, your own, shareable</td><td>Your own, community packs</td><td>Your own</td><td>None</td><td>Built in, per player</td></tr>
+                <tr><th scope="row">Microphone</th><td>No</td><td>Yes</td><td>No</td><td>Yes</td><td>No</td></tr>
+                <tr><th scope="row">Packages</th><td>Snap, .deb, .rpm, AppImage</td><td>Flatpak, distro</td><td>Flatpak, distro</td><td>Part of PipeWire</td><td>With the player</td></tr>
+                <tr><th scope="row">License</th><td>MIT</td><td>GPL-3.0</td><td>GPL-3.0</td><td>MIT</td><td>Varies</td></tr>
               </tbody>
             </table></div>
           </div>
@@ -110,30 +110,48 @@
     <section class="section">
       <div class="wrap">
         <div class="grid section__head">
-          <p class="label"><span class="idx">02</span> Which one</p>
+          <p class="label"><span class="idx">02</span> In detail</p>
           <div>
-            <h2>Pick FXSound if…</h2>
+            <h2>What each one does well, and its drawbacks</h2>
           </div>
         </div>
         <div class="grid">
           <div class="body-col">
-            <div class="split">
-              <div class="prose">
-                <ul>
-                  <li>you want your music, films and games to sound better without learning audio engineering;</li>
-                  <li>you are still on PulseAudio, for example on Ubuntu 22.04 or Linux Mint 21;</li>
-                  <li>you prefer a Snap, .deb, .rpm or AppImage to Flatpak;</li>
-                  <li>you liked FXSound on Windows and want the same idea on Linux.</li>
-                </ul>
+            <div class="rows">
+              <div class="row">
+                <div><p class="label" style="color:var(--accent-ink)">This project</p><h3>FXSound for Linux</h3></div>
+                <div class="split" style="gap:28px">
+                  <div class="prose"><p class="label" style="margin-bottom:8px">Good at</p><ul><li>One screen: a 10-band EQ, five effects and ten presets that work out of the box.</li><li>PipeWire and PulseAudio with the same packages (.deb, .rpm, AppImage), and a Snap for PipeWire.</li><li>Your own presets, shareable as a file or a link, and the EQ Lab to try them in a browser.</li><li>Runs from the tray, starts at login, and stays light on the battery.</li></ul></div>
+                  <div class="prose"><p class="label" style="margin-bottom:8px">Drawbacks</p><ul><li>Output only: no effects for your microphone.</li><li>A fixed set of effects, not a chain of plugins you assemble.</li><li>64-bit x86 only for now, and the Snap needs PipeWire.</li><li>No automatic preset per device or per app yet.</li></ul></div>
+                </div>
               </div>
-              <div class="prose">
-                <h3 style="margin-bottom:12px">Pick EasyEffects if…</h3>
-                <ul>
-                  <li>you want to shape every stage of the signal yourself;</li>
-                  <li>you need effects on your microphone, such as noise reduction for calls;</li>
-                  <li>you want convolution, for example headphone correction from an impulse response.</li>
-                </ul>
-                <p><a href="https://github.com/wwmm/easyeffects">EasyEffects on GitHub</a></p>
+              <div class="row">
+                <div><h3>EasyEffects</h3></div>
+                <div class="split" style="gap:28px">
+                  <div class="prose"><p class="label" style="margin-bottom:8px">Good at</p><ul><li>Dozens of effects (multiband compressors, convolution, crossfeed, noise reduction) in a chain you build.</li><li>Effects for the microphone as well as the output.</li><li>Presets can load automatically per output device.</li></ul></div>
+                  <div class="prose"><p class="label" style="margin-bottom:8px">Drawbacks</p><ul><li>Current versions need PipeWire; PulseEffects, its PulseAudio predecessor, is no longer developed.</li><li>Built for shaping a signal chain, so there is a lot to learn before it sounds right.</li><li>From distro repositories, some effects depend on plugin packages (LSP, Calf, ZAM) that you may have to install separately.</li></ul></div>
+                </div>
+              </div>
+              <div class="row">
+                <div><h3>JamesDSP for Linux</h3></div>
+                <div class="split" style="gap:28px">
+                  <div class="prose"><p class="label" style="margin-bottom:8px">Good at</p><ul><li>A port of the Android audio engine: bass boost, convolver, crossfeed, a graphic EQ, reverb and more.</li><li>Liveprog, a scripting language for writing your own DSP.</li></ul></div>
+                  <div class="prose"><p class="label" style="margin-bottom:8px">Drawbacks</p><ul><li>Separate builds for PipeWire and PulseAudio: you have to pick the right one.</li><li>Many pages of DSP settings; aimed at people who enjoy tweaking.</li></ul></div>
+                </div>
+              </div>
+              <div class="row">
+                <div><h3>PipeWire filter-chain</h3></div>
+                <div class="split" style="gap:28px">
+                  <div class="prose"><p class="label" style="margin-bottom:8px">Good at</p><ul><li>Built into PipeWire, so there is nothing extra to install.</li><li>Can run any set of filters, including an EQ, with very little overhead.</li></ul></div>
+                  <div class="prose"><p class="label" style="margin-bottom:8px">Drawbacks</p><ul><li>No interface at all: you write the filters into a configuration file by hand.</li><li>Changes mean editing that file and restarting PipeWire, and there are no presets to switch between.</li><li>PipeWire only.</li></ul></div>
+                </div>
+              </div>
+              <div class="row">
+                <div><h3>Equalizers inside players</h3></div>
+                <div class="split" style="gap:28px">
+                  <div class="prose"><p class="label" style="margin-bottom:8px">Good at</p><ul><li>VLC, Audacious and Strawberry, among others, have an equalizer built in.</li><li>Nothing to install, and settings are kept per player.</li></ul></div>
+                  <div class="prose"><p class="label" style="margin-bottom:8px">Drawbacks</p><ul><li>They only change that one app: the browser, games and calls aren't affected.</li><li>Every player has its own controls and presets, none of them shared.</li></ul></div>
+                </div>
               </div>
             </div>
           </div>
@@ -144,36 +162,20 @@
     <section class="section">
       <div class="wrap">
         <div class="grid section__head">
-          <p class="label"><span class="idx">03</span> Others</p>
+          <p class="label"><span class="idx">03</span> Choosing</p>
           <div>
-            <h2>What about JamesDSP?</h2>
+            <h2>Which one should you use?</h2>
           </div>
         </div>
         <div class="grid">
           <div class="body-col">
-            <div class="prose">
-              <p><a href="https://github.com/Audio4Linux/JDSP4Linux">JamesDSP for Linux</a> brings the Android audio engine of the same name to the desktop. It works with PipeWire and PulseAudio and offers bass boost, a convolver, crossfeed, a graphic EQ and Liveprog, its own scripting language for DSP. Like EasyEffects it suits people who enjoy tweaking; FXSound is the quicker path to a good default.</p>
+            <div class="rows">
+              <div class="row"><h3>You want better sound now</h3><p>FXSound: install it, pick a preset, close the window. Also the simplest choice on PulseAudio systems such as Ubuntu 22.04 and Linux Mint 21.</p></div>
+              <div class="row"><h3>You want to engineer the signal</h3><p>EasyEffects or JamesDSP, if you enjoy building and tuning chains, need convolution, or want effects on your microphone.</p></div>
+              <div class="row"><h3>You want nothing running</h3><p>PipeWire’s filter-chain, if you are comfortable writing a configuration file.</p></div>
+              <div class="row"><h3>Coming from Windows</h3><p>FXSound for Windows, Equalizer APO and Peace don’t run on Linux. FXSound for Linux brings the same one-screen idea, with its own audio engine.</p></div>
             </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="section">
-      <div class="wrap">
-        <div class="grid section__head">
-          <p class="label"><span class="idx">04</span> Switching</p>
-          <div>
-            <h2>Moving from EasyEffects</h2>
-          </div>
-        </div>
-        <div class="grid">
-          <div class="body-col">
-            <ol class="steps">
-              <li><div><h3>Stop EasyEffects</h3><p>Turn off its start-at-login option and quit it, including its background service. Two equalizers at once process your audio twice.</p></div></li>
-              <li><div><h3>Install FXSound</h3><p><a class="link" href="/download/">Pick your package</a>; on most distros that is one command.</p></div></li>
-              <li><div><h3>Choose a preset</h3><p>Start with Music or Flat and adjust the ten bands to match the EQ you used before.</p></div></li>
-            </ol>
+            <div class="callout" style="margin-top:36px"><p><strong>Use one at a time.</strong> Running two system-wide equalizers processes your audio twice. Quit the other one, and turn off its start-at-login option, before using FXSound.</p></div>
           </div>
         </div>
       </div>
@@ -183,12 +185,13 @@
     <div class="wrap">
       <div class="grid foot__cols">
         <div class="foot__about">
-          <p class="label">FXSound for Linux 1.3.1</p>
+          <p class="label">FXSound for Linux 1.4.0</p>
           <p style="margin-top:10px">A free, open-source equalizer and sound enhancer for the Linux desktop. An independent project inspired by FXSound for Windows, not affiliated with FXSound Ltd.</p>
         </div>
         <div class="foot__col">
           <p class="label">Product</p>
           <a href="/features/">Features</a>
+          <a href="/eq/">EQ Lab</a>
           <a href="/download/">Download</a>
           <a href="/compare/">Compare</a>
           <a href="/changelog/">Changelog</a>

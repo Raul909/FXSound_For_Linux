@@ -87,6 +87,28 @@
     return db;
   }
 
+  // Shared with the EQ Lab (assets/lab.js).
+  var PRESET_FX = {
+    "Flat": [0, 0, 0, 0, 0], "Music": [65, 40, 50, 30, 45], "Movies": [70, 75, 60, 80, 55],
+    "Gaming": [60, 50, 70, 90, 60], "Podcast": [80, 20, 55, 10, 20], "Bass Boost": [50, 30, 65, 20, 90],
+    "Vocal Boost": [85, 35, 50, 25, 15], "Deep Bass": [45, 25, 70, 15, 95], "Treble Boost": [75, 45, 45, 35, 10],
+    "Night Mode": [55, 60, 35, 40, 30]
+  };
+  window.FXSound = {
+    BANDS: BANDS, BAND_LABELS: BAND_LABELS, PRESETS: PRESETS, PRESET_FX: PRESET_FX,
+    response: response, SHELF_HZ: SHELF_HZ, SHELF_MAX_DB: SHELF_MAX_DB, Q: Q,
+    track: function (name, params) { if (typeof window.gtag === "function") window.gtag("event", name, params || {}); }
+  };
+
+  // Count installs and downloads started from any page (Google Analytics).
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("a[href]");
+    if (!a) return;
+    var href = a.getAttribute("href");
+    if (/snapcraft\.io\/fxsound-linux/.test(href)) window.FXSound.track("install_click", { method: "snap" });
+    else if (/releases\/latest\/download\//.test(href)) window.FXSound.track("install_click", { method: href.split(".").pop().toLowerCase() });
+  });
+
   document.querySelectorAll("[data-eq]").forEach(function (root) {
     var svg = root.querySelector("svg");
     var nameEl = root.querySelector(".eq__name");

@@ -28,7 +28,7 @@
     "applicationCategory": "MultimediaApplication",
     "applicationSubCategory": "Audio equalizer",
     "operatingSystem": "Linux",
-    "softwareVersion": "1.3.1",
+    "softwareVersion": "1.4.0",
     "license": "https://opensource.org/licenses/MIT",
     "url": "https://fxsound-linux.pages.dev/",
     "downloadUrl": "https://fxsound-linux.pages.dev/download/",
@@ -47,6 +47,7 @@
       <a class="brand" href="/"><img src="/favicon.svg" alt="" width="28" height="28">FXSound <span>for Linux</span></a>
       <nav class="nav" aria-label="Main">
         <a href="/features/">Features</a>
+        <a href="/eq/">EQ Lab</a>
         <a href="/download/">Download</a>
         <a href="/compare/">Compare</a>
         <a href="/help/">Help</a>
@@ -58,6 +59,7 @@
         <summary>Menu</summary>
         <nav aria-label="Main">
           <a href="/features/">Features</a>
+          <a href="/eq/">EQ Lab</a>
           <a href="/download/">Download</a>
           <a href="/compare/">Compare</a>
           <a href="/help/">Help</a>
@@ -72,7 +74,7 @@
     <section class="hero">
       <div class="wrap grid hero__grid">
         <div class="hero__title">
-          <p class="label"><a href="/changelog/">Version 1.3.1</a> · Free and open source · MIT</p>
+          <p class="label"><a href="/changelog/">Version 1.4.0</a> · Free and open source · MIT</p>
           <h1>Better sound for everything you play on Linux.</h1>
         </div>
         <div class="hero__text">
@@ -89,7 +91,7 @@
         </div>
         <figure class="hero__shot">
           <img class="shot" src="/screenshot-eq.png" width="958" height="1228" alt="FXSound for Linux: the equalizer on the Music preset, under a live spectrum of the audio playing">
-          <figcaption class="label">FXSound 1.3.1, Music preset, audio playing</figcaption>
+          <figcaption class="label">FXSound 1.4.0, Music preset, audio playing</figcaption>
         </figure>
       </div>
     </section>
@@ -156,6 +158,12 @@
           <button class="preset" type="button" data-preset="Night Mode" aria-pressed="false">Night Mode</button>
           <button class="preset" type="button" data-preset="Flat" aria-pressed="false">Flat</button>
         </div>
+        <div class="callout" style="margin-top:40px">
+          <p class="label"><b>New in 1.4</b> · EQ Lab</p>
+          <h3>Make your own, hear it, share it.</h3>
+          <p>Drag the curve in your browser and listen on a demo loop or your own music. Then share it as a link, or download it for FXSound, where it joins your presets.</p>
+          <p class="more" style="margin-top:6px"><a href="/eq/" data-lab-link>Open the EQ Lab →</a></p>
+        </div>
       </div>
     </section>
 
@@ -165,7 +173,7 @@
           <p class="label"><span class="idx">03</span> The app</p>
           <div>
             <h2>One small window. Close it and the sound stays.</h2>
-            <p class="lead" style="color:inherit">Real captures of FXSound 1.3.1 on PipeWire, with audio playing. Nothing is mocked up.</p>
+            <p class="lead" style="color:inherit">Real captures of FXSound 1.4.0 on PipeWire, with audio playing. Nothing is mocked up.</p>
           </div>
         </div>
         <div class="shots">
@@ -212,25 +220,24 @@
         <div class="grid section__head">
           <p class="label"><span class="idx">05</span> Compare</p>
           <div>
-            <h2>Coming from EasyEffects?</h2>
-            <p class="lead">EasyEffects is an excellent tool for building your own chain of effects. FXSound takes the other road: a few well-tuned controls and presets, on PipeWire and PulseAudio alike.</p>
+            <h2>How it compares</h2>
+            <p class="lead">Linux has several ways to equalize sound. Most are built for people who want to engineer a signal chain or edit config files. FXSound is built for everyone else.</p>
           </div>
         </div>
         <div class="grid">
           <div class="body-col">
             <div class="table-wrap">
               <table>
-                <thead><tr><th scope="col"></th><th scope="col" class="us">FXSound for Linux</th><th scope="col">EasyEffects</th></tr></thead>
+                <thead><tr><th scope="col"></th><th scope="col" class="us">FXSound</th><th scope="col">Effect-chain apps<br><span style="font-weight:400">EasyEffects, JamesDSP</span></th><th scope="col">PipeWire filter-chain</th><th scope="col">Player EQs</th></tr></thead>
                 <tbody>
-                  <tr><th scope="row">Approach</th><td>Presets and a few sliders</td><td>Build your own effect chain</td></tr>
-                  <tr><th scope="row">Audio server</th><td>PipeWire or PulseAudio</td><td>PipeWire</td></tr>
-                  <tr><th scope="row">Microphone effects</th><td>No, output only</td><td>Yes</td></tr>
-                  <tr><th scope="row">Packages</th><td>Snap, .deb, .rpm, AppImage</td><td>Flatpak, distro packages</td></tr>
-                  <tr><th scope="row">License</th><td>MIT</td><td>GPL-3.0</td></tr>
+                  <tr><th scope="row">Set-up</th><td>Pick a preset</td><td>Build and tune a chain</td><td>Edit a config file</td><td>None</td></tr>
+                  <tr><th scope="row">Whole system</th><td>Yes</td><td>Yes</td><td>Yes</td><td>One app only</td></tr>
+                  <tr><th scope="row">PulseAudio</th><td>Yes</td><td>EasyEffects: no; JamesDSP: separate build</td><td>No</td><td>Yes</td></tr>
+                  <tr><th scope="row">Share a preset</th><td>File or link, try it in a browser</td><td>Preset files</td><td>Config snippets</td><td>No</td></tr>
                 </tbody>
               </table>
             </div>
-            <p class="more"><a href="/compare/">The full comparison, including JamesDSP →</a></p>
+            <p class="more"><a href="/compare/">Strengths and drawbacks of each, FXSound included →</a></p>
           </div>
         </div>
       </div>
@@ -241,15 +248,15 @@
         <div class="grid section__head">
           <p class="label"><span class="idx">06</span> Download</p>
           <div>
-            <h2>Install FXSound 1.3.1</h2>
+            <h2>Install FXSound 1.4.0</h2>
             <p class="lead">For 64-bit (x86_64) Linux with PipeWire or PulseAudio.</p>
           </div>
         </div>
         <div class="dls">
           <a class="dl dl--rec" href="https://snapcraft.io/fxsound-linux"><span class="tag">Recommended · updates itself</span><strong>Snap</strong><span>Ubuntu, Fedora, Mint 22 and any distro with PipeWire</span><span class="label">sudo snap install fxsound-linux</span></a>
-          <a class="dl" href="https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux_1.3.1_amd64.deb"><span class="tag">Debian family</span><strong>.deb</strong><span>Ubuntu, Debian, Linux Mint, Pop!_OS</span><span class="label">fxsound-linux_1.3.1_amd64.deb</span></a>
-          <a class="dl" href="https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux-1.3.1-1.x86_64.rpm"><span class="tag">Fedora family</span><strong>.rpm</strong><span>Fedora, RHEL, openSUSE</span><span class="label">fxsound-linux-1.3.1-1.x86_64.rpm</span></a>
-          <a class="dl" href="https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux_1.3.1_amd64.AppImage"><span class="tag">Any distro</span><strong>AppImage</strong><span>Arch, Manjaro, CachyOS and the rest</span><span class="label">fxsound-linux_1.3.1_amd64.AppImage</span></a>
+          <a class="dl" href="https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux_1.4.0_amd64.deb"><span class="tag">Debian family</span><strong>.deb</strong><span>Ubuntu, Debian, Linux Mint, Pop!_OS</span><span class="label">fxsound-linux_1.4.0_amd64.deb</span></a>
+          <a class="dl" href="https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux-1.4.0-1.x86_64.rpm"><span class="tag">Fedora family</span><strong>.rpm</strong><span>Fedora, RHEL, openSUSE</span><span class="label">fxsound-linux-1.4.0-1.x86_64.rpm</span></a>
+          <a class="dl" href="https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux_1.4.0_amd64.AppImage"><span class="tag">Any distro</span><strong>AppImage</strong><span>Arch, Manjaro, CachyOS and the rest</span><span class="label">fxsound-linux_1.4.0_amd64.AppImage</span></a>
         </div>
         <p class="more"><a href="/download/">Step-by-step instructions for your distro →</a></p>
       </div>
@@ -299,12 +306,13 @@
     <div class="wrap">
       <div class="grid foot__cols">
         <div class="foot__about">
-          <p class="label">FXSound for Linux 1.3.1</p>
+          <p class="label">FXSound for Linux 1.4.0</p>
           <p style="margin-top:10px">A free, open-source equalizer and sound enhancer for the Linux desktop. An independent project inspired by FXSound for Windows, not affiliated with FXSound Ltd.</p>
         </div>
         <div class="foot__col">
           <p class="label">Product</p>
           <a href="/features/">Features</a>
+          <a href="/eq/">EQ Lab</a>
           <a href="/download/">Download</a>
           <a href="/compare/">Compare</a>
           <a href="/changelog/">Changelog</a>
