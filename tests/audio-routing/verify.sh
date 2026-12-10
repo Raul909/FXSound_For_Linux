@@ -451,15 +451,18 @@ expect "Standard: noise in the pauses at least 15 dB quieter" at_least "$(field 
 expect "Standard: the voice keeps its level (within 4 dB)" within "$(field voice_change_db "$M")" 4
 expect "FXSound adds under 100 ms of delay" between "$(field delay_ms "$M")" 0 100
 
-# What the microphone costs. Released builds measure 0.65% of a core for the
-# processing itself (voice.rs cost_of_processing); the debug build tested
-# here about 1%, with the audio server's I/O on top.
+# What the microphone costs. The noise removal itself is under 1% of a core
+# (voice.rs cost_of_processing); the rest is waking up every 10 ms to keep
+# the voice's delay low, about 3.5% of a core in all in a release build.
+# Debug builds (the routing CI jobs) run FXSound's own code unoptimized, so
+# they get more room; either limit still catches a busy loop.
+case "$APP_BIN" in */debug/*) CPU_LIMIT=150 ;; *) CPU_LIMIT=60 ;; esac
 paplay --device="$(mic_records)_feed" /tmp/mic_in.wav & SPEAK=$!
 sleep 1
 MIC_CPU=$(thread_cpu "$APP" fxsound-mic 4)
 kill "$SPEAK" 2>/dev/null; wait "$SPEAK" 2>/dev/null
 echo "    microphone thread while processing a voice: $MIC_CPU ms of CPU per second"
-expect "the microphone costs under 5% of a core" below "$MIC_CPU" 50
+expect "the microphone costs under $((CPU_LIMIT / 10))% of a core" below "$MIC_CPU" "$CPU_LIMIT"
 paplay /tmp/music.wav & MUSIC=$!
 paplay --device="$(mic_records)_feed" /tmp/mic_in.wav & SPEAK=$!
 sleep 1
@@ -574,7 +577,7 @@ kill "$MUSIC" 2>/dev/null; wait "$MUSIC" 2>/dev/null
 echo "    FXSound with music playing, microphone off: $MUSIC_CPU ms of CPU per second"
 ADDED=$(python3 -c "import sys; print(round(float(sys.argv[1]) - float(sys.argv[2]), 1))" "${BOTH_CPU:-999}" "${MUSIC_CPU:-0}")
 echo "    so the microphone adds $ADDED ms of CPU per second"
-expect "the microphone adds under 5% of a core to FXSound" below "$ADDED" 50
+expect "the microphone adds under $((CPU_LIMIT / 10))% of a core to FXSound" below "$ADDED" "$CPU_LIMIT"
 kill -TERM "$APP"; wait_for 5 sh -c "! kill -0 $APP 2>/dev/null"
 
 echo; echo "=== 12. No errors"

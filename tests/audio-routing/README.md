@@ -57,10 +57,11 @@ each would play), launches FXSound under Xvfb and checks:
     and wait without busy-polling the server, then process one plugged back
     in at once. Switched off, it must not touch the microphone at all, except
     to remove a crash's leftover FXSound Microphone, and run no microphone
-    thread. CPU: the microphone must cost under 5% of a core while processing
-    a voice, and add under 5% to FXSound with music playing (a release build
-    measures 0.65%; see `cost_of_processing` in voice.rs), and the music must
-    keep playing through FXSound while it runs.
+    thread. CPU: while processing a voice, the microphone must cost, and add to
+    FXSound with music playing, under 6% of a core in a release build (about
+    3.5% measured: under 1% for the noise removal, see `cost_of_processing`
+    in voice.rs, the rest waking every 10 ms for a low delay) and under 15%
+    in a debug build; the music must keep playing through FXSound meanwhile.
 12. No errors: outside sections 8 and 9, which break the server on purpose,
     the app must log no errors, and it must never panic.
 
