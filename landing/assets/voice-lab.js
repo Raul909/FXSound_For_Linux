@@ -47,7 +47,7 @@
   // Each start gets a number; stop() moves it on, so a start that finishes
   // late (permission, download) knows it was cancelled and lets go of what
   // it holds. Only a start that completes takes over ctx/node/stream.
-  var run = 0, starting = false, CANCELLED = {};
+  var run = 0, starting = false, pending = null, CANCELLED = {};
 
   function release(own) {
     if (own.stream) own.stream.getTracks().forEach(function (t) { t.stop(); });
@@ -58,6 +58,9 @@
   function stop() {
     run++;
     starting = false;
+    // A start still waiting (download, worklet) lets go of its microphone now.
+    if (pending) { release(pending); pending = null; }
+    if (node) node.port.onmessage = null;
     release({ stream: stream, ctx: ctx });
     ctx = node = stream = sourceNode = null;
     startBtn.textContent = "Start my microphone";
@@ -72,6 +75,7 @@
       return;
     }
     var me = ++run, own = { stream: null, ctx: null };
+    pending = own;
     var current = function () { return me === run; };
     starting = true;
     startBtn.textContent = "Cancel";
@@ -109,6 +113,7 @@
             meter(inFill, m.input); meter(outFill, m.output);
             voiceDot.classList.toggle("voice__voice--on", m.voice > 0.5);
           } else if (m.type === "error") {
+            if (!current()) return; // from a run already stopped
             stop();
             say("The demo couldn’t start in this browser.", "error");
           }
@@ -118,6 +123,7 @@
         n.connect(own.ctx.destination);
         if (own.ctx.state === "suspended") own.ctx.resume();
         stream = own.stream; ctx = own.ctx; node = n; sourceNode = src;
+        pending = null;
         starting = false;
         startBtn.textContent = "Stop";
         say("Listening. Talk, then switch modes.", "ok");
