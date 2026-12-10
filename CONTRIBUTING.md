@@ -26,7 +26,7 @@ People submit presets from the [EQ Lab](https://fxsound-linux.pages.dev/eq/) wit
   "issue": 123 }
 ```
 
-Merging to `main` redeploys the website (`.github/workflows/site.yml`), and the preset appears in the EQ Lab's Community section. Names must not clash with built-in presets.
+Merging to `main` redeploys the website (`.github/workflows/site.yml`), and the preset appears in the EQ Lab's Community section. The site deploys from `main` only while its version is the latest release; between a version bump and its release, the preset goes live with that release instead. Names must not clash with built-in presets.
 
 ## Project layout
 

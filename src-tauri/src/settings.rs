@@ -168,7 +168,9 @@ impl Settings {
 /// back to "Custom".
 pub fn clean_preset(preset: Option<String>) -> String {
     preset
-        .filter(|p| !p.is_empty() && p.len() <= 64 && !p.chars().any(char::is_control))
+        // Characters, not bytes, as preset_name_ok counts them: a 64-character
+        // Japanese or emoji name must survive a restart.
+        .filter(|p| !p.is_empty() && p.chars().count() <= 64 && !p.chars().any(char::is_control))
         .unwrap_or_else(|| "Custom".into())
 }
 
@@ -790,6 +792,22 @@ mod tests {
         let names: Vec<&str> = s.custom_presets.iter().map(|p| p.name.as_str()).collect();
         assert_eq!(names, ["Ok", "Two"]);
         assert_eq!(s.custom_presets[0].eq[0], 0.0);
+    }
+
+    #[test]
+    fn long_multibyte_names_survive_a_restart() {
+        let name = "夜".repeat(64);
+        let mut list = Vec::new();
+        upsert_preset(&mut list, preset(&name)).unwrap();
+        let s = Settings {
+            preset: name.clone(),
+            custom_presets: list,
+            ..Settings::default()
+        }
+        .sanitized();
+        assert_eq!(s.preset, name);
+        assert_eq!(s.custom_presets.len(), 1);
+        assert_eq!(clean_preset(Some("夜".repeat(65))), "Custom");
     }
 
     #[test]

@@ -13,9 +13,13 @@
   var REPO = "https://github.com/Raul909/FXSound_For_Linux";
   var BUILT_IN = Object.keys(FX.PRESETS).concat(["Custom"]);
   var $ = function (sel) { return root.querySelector(sel); };
-  var clampEq = function (v) { v = Math.round(Number(v)); return isFinite(v) ? Math.max(-12, Math.min(12, v)) : 0; };
-  var clampFx = function (v) { v = Math.round(Number(v)); return isFinite(v) ? Math.max(0, Math.min(100, v)) : 0; };
-  var cleanName = function (s) { return String(s || "").replace(/[\u0000-\u001f\u007f]/g, "").slice(0, 64); };
+  // Values keep a tenth of a dB, as the app's share links do; dragging and
+  // the arrow keys still move in whole dB.
+  var tenth = function (v) { return Math.round(v * 10) / 10; };
+  var clampEq = function (v) { v = tenth(Number(v)); return isFinite(v) ? Math.max(-12, Math.min(12, v)) : 0; };
+  var clampFx = function (v) { v = tenth(Number(v)); return isFinite(v) ? Math.max(0, Math.min(100, v)) : 0; };
+  // 64 characters, counted as the app counts them, never splitting one.
+  var cleanName = function (s) { return Array.from(String(s || "").replace(/[\u0000-\u001f\u007f]/g, "")).slice(0, 64).join(""); };
   var fmt = function (g) { return (g > 0 ? "+" : "") + g; };
 
   var state = { name: "", eq: FX.PRESETS.Music.eq.slice(), fx: fxFromArray(FX.PRESET_FX.Music), basedOn: "Music" };
@@ -91,32 +95,42 @@
     });
     cap.addEventListener("keydown", function (e) {
       var step = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 3, PageDown: -3 }[e.key];
-      if (e.key === "Home") step = 12 - state.eq[i];
-      if (e.key === "End") step = -12 - state.eq[i];
+      // As the app's faders and the ARIA slider pattern: Home is the minimum.
+      if (e.key === "Home") step = -12 - state.eq[i];
+      if (e.key === "End") step = 12 - state.eq[i];
       if (e.key === "0") step = -state.eq[i];
       if (step === undefined) return;
       e.preventDefault();
-      setBand(i, state.eq[i] + step);
+      setBand(i, Math.round(state.eq[i]) + step);
     });
     return cap;
   });
 
-  var dragging = -1;
+  // One drag at a time, owned by the pointer that started it: a second
+  // finger on another band neither takes it over nor ends it.
+  var dragging = -1, dragPointer = null;
   function startDrag(e, i) {
+    if (dragPointer !== null) return;
     dragging = i;
-    e.target.setPointerCapture && e.target.setPointerCapture(e.pointerId);
+    dragPointer = e.pointerId;
+    svg.setPointerCapture && svg.setPointerCapture(e.pointerId);
     handles[i].focus({ preventScroll: true });
     moveDrag(e);
   }
+  function endDrag(e) {
+    if (e.pointerId !== dragPointer) return;
+    dragging = -1;
+    dragPointer = null;
+  }
   function moveDrag(e) {
-    if (dragging < 0) return;
+    if (dragging < 0 || e.pointerId !== dragPointer) return;
     var pt = svg.createSVGPoint();
     pt.x = e.clientX; pt.y = e.clientY;
     var p = pt.matrixTransform(svg.getScreenCTM().inverse());
-    setBand(dragging, dbAt(p.y));
+    setBand(dragging, Math.round(dbAt(p.y)));
   }
   svg.addEventListener("pointermove", moveDrag);
-  ["pointerup", "pointercancel"].forEach(function (t) { svg.addEventListener(t, function () { dragging = -1; }); });
+  ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (t) { svg.addEventListener(t, endDrag); });
 
   var bandsRow = $(".eq__bands");
   function draw() {
