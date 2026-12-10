@@ -15,5 +15,6 @@ export function shareLink(name, eq, fx) {
         eq: eq.map(num).join(","),
         fx: FX_KEYS.map((k) => num(fx[k])).join(","),
     });
-    return `${EQ_LAB}#${params.toString()}`;
+    // Commas read better than %2C and parse the same.
+    return `${EQ_LAB}#${params.toString().replace(/%2C/g, ",")}`;
 }
