@@ -16,6 +16,8 @@ concurrency:
 
 jobs:
   deploy:
+    # Production is main only, also when run by hand from another branch.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
