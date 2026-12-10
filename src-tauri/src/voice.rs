@@ -22,8 +22,10 @@
 //! modes only moves a crossfade, and never jumps or clicks. Latency is 20 ms:
 //! one frame of buffering plus RNNoise's own frame.
 //!
-//! Nothing here allocates once running, and nothing talks to the audio
-//! server, so all of it is unit-tested directly.
+//! Nothing here allocates once running, as long as each call's input is no
+//! longer than the largest one before it (the buffers keep what they grew
+//! to; mic.rs reads 10 ms at a time). Nothing talks to the audio server, so
+//! all of it is unit-tested directly.
 
 use nnnoiseless::{DenoiseState, FRAME_SIZE};
 use serde::{Deserialize, Serialize};
@@ -344,11 +346,8 @@ impl VoiceProcessor {
             } else {
                 1.0
             };
-            self.limiter = if needed < self.limiter {
-                needed
-            } else {
-                self.limiter + (1.0 - self.limiter) * self.limiter_release
-            };
+            // Recover towards 1, but never past what this sample allows.
+            self.limiter = (self.limiter + (1.0 - self.limiter) * self.limiter_release).min(needed);
             y *= self.limiter;
             frame_peak = frame_peak.max(y.abs());
             self.ready.push_back(y);
@@ -472,9 +471,10 @@ mod tests {
         assert!(isolation > standard && standard > light);
     }
 
-    /// What the processing costs, as a share of one CPU core while a voice
-    /// is processed live. A measurement, not a check (it depends on the
-    /// machine): `cargo test --release --lib cost_of_processing -- --ignored --nocapture`.
+    /// What the processing costs: the time it takes, as a share of the audio's
+    /// own length (wall-clock, so another busy process inflates it). A
+    /// measurement, not a check: `cargo test --release --lib
+    /// cost_of_processing -- --ignored --nocapture`.
     #[test]
     #[ignore]
     fn cost_of_processing() {
@@ -491,7 +491,7 @@ mod tests {
                 audio_secs += input.len() as f64 / f64::from(VOICE_RATE);
             }
             let share = started.elapsed().as_secs_f64() / audio_secs * 100.0;
-            println!("{mode:?}: {share:.2}% of one core");
+            println!("{mode:?}: {share:.2}% of real time");
         }
     }
 
@@ -675,6 +675,20 @@ mod tests {
             .collect();
         let out = run(&mut p, &loud);
         assert!(out.iter().all(|x| x.abs() <= LIMIT + 1e-6 && x.is_finite()));
+    }
+
+    #[test]
+    fn limiter_holds_the_ceiling_on_a_held_peak() {
+        // Near the crest of a low hum, consecutive samples barely change:
+        // recovering between them once let the next one through about
+        // 0.00005 above the ceiling.
+        let mut p = VoiceProcessor::new(NoiseMode::Off, false);
+        let held: Vec<f32> = (0..SR)
+            .map(|i| 3.0 * (2.0 * std::f32::consts::PI * 50.0 * i as f32 / SR as f32).sin())
+            .collect();
+        let out = run(&mut p, &held);
+        let worst = out.iter().fold(0.0f32, |m, x| m.max(x.abs()));
+        assert!(worst <= LIMIT * (1.0 + 1e-6), "peak {worst} above {LIMIT}");
     }
 
     #[test]
