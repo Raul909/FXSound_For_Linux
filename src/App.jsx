@@ -275,7 +275,7 @@ export default function App() {
                     ))}
                   </select>
                   <svg aria-hidden="true" className="dropdown__arrow" width="10" height="6" viewBox="0 0 10 6">
-                    <path d="M0 0l5 6 5-6z" fill={disabled ? "#555" : "#e63462"} />
+                    <path d="M0 0l5 6 5-6z" fill={disabled ? "#444" : "#8a8a96"} />
                   </svg>
                 </div>
               </div>
@@ -387,7 +387,7 @@ export default function App() {
           </div>
           <span className="status-bar__info" title={statusInfo}>{statusInfo}</span>
           <span className="status-bar__preset">
-            {t(`preset.${preset}`).toLocaleUpperCase(t.language)}
+            {t(`preset.${preset}`)}
             <span className="status-bar__version">v{APP_VERSION}</span>
           </span>
         </div>

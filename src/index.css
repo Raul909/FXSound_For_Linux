@@ -1,8 +1,8 @@
 /* ============================================================
    FXSound for Linux — Global Styles
    ============================================================
-   Authentic FXSound dark theme with red accent.
-   Uses CSS custom properties for easy theming.
+   Dark theme with one accent colour. Flat surfaces, no glows: the only
+   colour on screen marks what is on (power, fills, the spectrum).
    ============================================================ */
 
 /* Fonts are resolved locally — no webfont is fetched.
@@ -36,9 +36,6 @@
 
   --accent:       #e63462;
   --accent-light: #f7546f;
-  --accent-dark:  #b8243e;
-  --accent-deep:  #8b1a2f;
-  --accent-glow:  rgba(230, 52, 98, 0.35);
 
   --green:        #28ca42;
 
@@ -99,10 +96,7 @@ select option {
   background: var(--bg-dark);
   border-radius: var(--radius-lg);
   border: 1px solid var(--border);
-  box-shadow:
-    0 24px 80px rgba(0, 0, 0, 0.8),
-    0 0 1px rgba(230, 52, 98, 0.1),
-    inset 0 1px 0 rgba(255, 255, 255, 0.02);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.8);
   overflow: hidden;
 }
 
@@ -110,7 +104,7 @@ select option {
 /* ---- Header (Brand + Power + Dropdowns) ---- */
 
 .header {
-  background: linear-gradient(180deg, var(--bg-medium) 0%, var(--bg-dark) 100%);
+  background: var(--bg-medium);
   padding: 18px 20px 16px;
   border-bottom: 1px solid var(--border);
   display: flex;
@@ -130,7 +124,7 @@ select option {
   font-size: 10px;
   font-weight: 700;
   color: var(--text-light);
-  letter-spacing: 2.5px;
+  letter-spacing: 2px;
   opacity: 0.8;
 }
 
@@ -148,31 +142,29 @@ select option {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: background-color 0.2s, border-color 0.2s;
 }
 
+/* Flat, no shadow. A blurred glow here once pulsed forever, and WebKitGTK
+   repaints in software (compositing is off, see lib.rs): re-blurring it every
+   frame cost a quarter of a CPU core whenever the window was open. */
 .power-btn--on {
-  background: radial-gradient(circle at 35% 30%, var(--accent-light), #c4122e);
-  border: 2px solid rgba(230, 52, 98, 0.7);
-  /* A steady glow. It used to pulse forever, and WebKitGTK repaints in
-     software here (compositing is off, see lib.rs): re-blurring the shadow
-     every frame cost a quarter of a CPU core whenever the window was open. */
-  box-shadow: 0 0 22px rgba(230, 52, 98, 0.6), 0 4px 16px rgba(213, 21, 53, 0.4);
+  background: var(--accent);
+  border: 2px solid var(--accent);
 }
 
 .power-btn--on:hover {
-  transform: scale(1.08);
+  background: var(--accent-light);
+  border-color: var(--accent-light);
 }
 
 .power-btn--off {
   background: var(--bg-elevated);
-  border: 2px solid var(--border);
-  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.3);
+  border: 2px solid var(--border-hover);
 }
 
 .power-btn--off:hover {
-  border-color: var(--border-hover);
-  transform: scale(1.05);
+  border-color: #3a3a4c;
 }
 
 .power-btn:focus-visible {
@@ -191,12 +183,11 @@ select option {
 /* ---- Dropdown ---- */
 
 .dropdown__label {
-  font-size: 9px;
-  color: var(--text-dim);
-  letter-spacing: 1.5px;
+  font-size: 10px;
+  line-height: 11px;
+  color: var(--text-muted);
   margin-bottom: 3px;
-  font-weight: 600;
-  text-transform: uppercase;
+  font-weight: 500;
 }
 
 .dropdown__wrapper {
@@ -215,7 +206,7 @@ select option {
   font-family: var(--font-ui);
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: border-color 0.2s ease;
 }
 
 .dropdown__select:hover:not(:disabled) {
@@ -223,8 +214,7 @@ select option {
 }
 
 .dropdown__select:focus-visible {
-  border-color: rgba(230, 52, 98, 0.4);
-  box-shadow: 0 0 0 2px rgba(230, 52, 98, 0.1);
+  border-color: var(--accent);
 }
 
 .dropdown__select:disabled {
@@ -254,20 +244,6 @@ select option {
   position: relative;
 }
 
-.visualizer::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 100%;
-  background: radial-gradient(ellipse at 50% 120%, rgba(230, 52, 98, 0.08) 0%, transparent 65%);
-  pointer-events: none;
-  z-index: 0;
-}
-
-/* Keep the canvas above the glow. As a positioned element the ::before layer
-   otherwise painted over the bars instead of behind them. */
 .visualizer canvas {
   position: relative;
   z-index: 1;
@@ -285,10 +261,8 @@ select option {
 .visualizer__off-label {
   position: relative;
   z-index: 1;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
-  letter-spacing: 1.5px;
-  text-transform: uppercase;
   color: var(--text-muted);
 }
 
@@ -314,18 +288,18 @@ select option {
   background: transparent;
   border: none;
   border-bottom: 2px solid transparent;
-  color: var(--text-dim);
-  font-size: 11px;
-  letter-spacing: 1.8px;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 13px;
   font-family: var(--font-ui);
   cursor: pointer;
-  font-weight: 600;
-  transition: all 0.25s ease;
+  font-weight: 500;
+  transition: color 0.2s ease;
   position: relative;
 }
 
 .tabs__btn:hover {
-  color: var(--text-muted);
+  color: var(--text-light);
 }
 
 .tabs__btn:focus-visible {
@@ -335,7 +309,8 @@ select option {
 }
 
 .tabs__btn--active {
-  color: var(--accent);
+  color: var(--text-bright);
+  font-weight: 600;
   border-bottom-color: transparent;
 }
 
@@ -343,12 +318,10 @@ select option {
   content: '';
   position: absolute;
   bottom: -1px;
-  left: 15%;
-  right: 15%;
+  left: 0;
+  right: 0;
   height: 2px;
   background: var(--accent);
-  box-shadow: 0 0 12px rgba(230, 52, 98, 0.6);
-  border-radius: 2px;
 }
 
 
@@ -387,9 +360,8 @@ select option {
 
 .eq-footer__title {
   font-size: 9px;
-  color: var(--text-dim);
-  font-weight: 600;
-  letter-spacing: 0.5px;
+  color: var(--text-muted);
+  font-weight: 500;
 }
 
 
@@ -408,6 +380,7 @@ select option {
   font-size: 10px;
   color: var(--text-light);
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
   min-height: 14px;
   transition: color 0.2s;
 }
@@ -429,65 +402,51 @@ select option {
 .eq-band__track:focus-visible {
   outline: none;
   border-color: var(--accent);
-  box-shadow: 0 0 0 2px var(--accent-glow);
 }
 
+/* 0 dB. */
 .eq-band__center-line {
   position: absolute;
   top: 50%;
-  left: 4px;
-  right: 4px;
-  height: 1px;
-  background: var(--border);
-}
-
-.eq-band__fill {
-  position: absolute;
   left: 3px;
   right: 3px;
-  background: linear-gradient(to top, var(--accent-dark), var(--accent));
-  border-radius: 4px;
-  opacity: 0.3;
-  transition: opacity 0.2s;
+  height: 1px;
+  background: var(--border-glow);
+}
+
+/* Boost or cut: a narrow bar from 0 dB to the fader. */
+.eq-band__fill {
+  position: absolute;
+  left: 50%;
+  width: 4px;
+  margin-left: -2px;
+  background: var(--accent);
+  border-radius: 2px;
   z-index: 1;
 }
 
-.eq-band__track:hover .eq-band__fill {
-  opacity: 0.45;
-}
-
-.eq-band__guide {
-  position: absolute;
-  left: 50%;
-  top: 0;
-  height: 100%;
-  transform: translateX(-50%);
-}
-
+/* A fader cap rather than a knob. */
 .eq-band__thumb {
   position: absolute;
   left: 50%;
   transform: translate(-50%, -50%);
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, var(--accent-light), var(--accent));
-  border: 2px solid var(--bg-dark);
-  box-shadow: 0 2px 8px rgba(230, 52, 98, 0.45), 0 0 0 0 rgba(230, 52, 98, 0.2);
+  width: 18px;
+  height: 8px;
+  border-radius: 2px;
+  background: #d8d8e0;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
   z-index: 3;
-  transition: box-shadow 0.2s, transform 0.15s;
+  transition: background-color 0.15s;
 }
 
 .eq-band__track:hover .eq-band__thumb {
-  box-shadow: 0 2px 12px rgba(230, 52, 98, 0.7), 0 0 0 3px rgba(230, 52, 98, 0.1);
-  transform: translate(-50%, -50%) scale(1.15);
+  background: #fff;
 }
 
 .eq-band__freq {
   font-size: 8px;
-  color: var(--text-dim);
+  color: var(--text-muted);
   font-weight: 500;
-  letter-spacing: 0.3px;
 }
 
 
@@ -534,12 +493,11 @@ select option {
 .effect-slider__track:focus-visible {
   outline: none;
   border-color: var(--accent);
-  box-shadow: 0 0 0 2px var(--accent-glow);
 }
 
 .effect-slider__fill {
   height: 100%;
-  background: linear-gradient(to right, var(--accent-dark), var(--accent), var(--accent-light));
+  background: var(--accent);
   border-radius: 3px;
   transition: opacity 0.2s;
 }
@@ -548,26 +506,25 @@ select option {
   position: absolute;
   top: 50%;
   transform: translate(-50%, -50%);
-  width: 14px;
-  height: 14px;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, var(--accent-light), var(--accent));
-  border: 2px solid var(--bg-dark);
-  box-shadow: 0 2px 8px rgba(230, 52, 98, 0.4);
-  transition: box-shadow 0.2s, transform 0.15s;
+  background: #d8d8e0;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+  transition: background-color 0.15s;
 }
 
 .effect-slider:hover .effect-slider__thumb {
-  box-shadow: 0 2px 14px rgba(230, 52, 98, 0.7), 0 0 0 3px rgba(230, 52, 98, 0.1);
-  transform: translate(-50%, -50%) scale(1.15);
+  background: #fff;
 }
 
 .effect-slider__value {
   width: 32px;
   font-size: 11px;
-  color: var(--accent);
+  color: var(--text-light);
   flex-shrink: 0;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
   text-align: center;
 }
 
@@ -642,7 +599,7 @@ select option {
 }
 
 .switch--on {
-  background: var(--accent-deep);
+  background: var(--accent);
   border-color: var(--accent);
 }
 
@@ -715,7 +672,7 @@ select option {
 }
 
 .status-bar {
-  background: linear-gradient(180deg, var(--bg-deep) 0%, var(--bg-deepest) 100%);
+  background: var(--bg-deep);
   border-top: 1px solid var(--border);
   padding: 10px 20px;
   display: flex;
@@ -734,18 +691,16 @@ select option {
   height: 7px;
   border-radius: 50%;
   background: var(--text-dim);
-  transition: all 0.3s;
+  transition: background-color 0.3s;
 }
 
 .status-bar__dot--active {
   background: var(--green);
-  box-shadow: 0 0 8px rgba(40, 202, 66, 0.65);
 }
 
 .status-bar__text {
   font-size: 10px;
-  color: var(--text-dim);
-  letter-spacing: 1px;
+  color: var(--text-muted);
   font-weight: 600;
 }
 
@@ -764,7 +719,7 @@ select option {
 
 .status-bar__info {
   font-size: 10px;
-  color: var(--text-dim);
+  color: var(--text-muted);
   font-weight: 500;
   max-width: 220px;
   overflow: hidden;
@@ -774,9 +729,8 @@ select option {
 
 .status-bar__preset {
   font-size: 10px;
-  color: var(--text-muted);
+  color: var(--text-light);
   font-weight: 600;
-  letter-spacing: 0.5px;
 }
 
 .status-bar__version {
@@ -788,8 +742,8 @@ select option {
 
 /* ---- Reduced Motion ---- */
 
-/* The power button and status dot pulse continuously. Honour the desktop's
-   "reduce animation" setting, which GTK/WebKitGTK maps to this query. */
+/* Honour the desktop's "reduce animation" setting, which GTK/WebKitGTK maps
+   to this query. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
