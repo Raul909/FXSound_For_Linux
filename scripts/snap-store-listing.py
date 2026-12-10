@@ -6,6 +6,8 @@ from its dashboard, not from each upload, so releases alone leave the listing
 as it was first set up. This replaces all of it from the repo:
 
   text    title, summary, description, licence  <- snap/snapcraft.yaml
+  links   website, source, issues, contact      <- snap/snapcraft.yaml
+  categories                                     <- CATEGORIES below
   images  icon                                   <- snap/gui/fxsound-linux.png
           screenshots (in this order)            <- docs/screenshots/{overview,equalizer,effects,settings}.png
           banner (1920x640)                      <- docs/snap-store-banner.png
@@ -35,11 +37,13 @@ MEDIA = [  # (type, key, file)
     ("banner", "banner", "docs/snap-store-banner.png"),
 ]
 MAX_BYTES = 2 * 1024 * 1024  # the store's limit per image
+# Primary first. Slugs as snapcraft.io lists them.
+CATEGORIES = ["music-and-audio", "utilities"]
 
 
 def public_info():
     req = urllib.request.Request(
-        f"https://api.snapcraft.io/v2/snaps/info/{SNAP}?fields=title,summary,media,license",
+        f"https://api.snapcraft.io/v2/snaps/info/{SNAP}?fields=title,summary,media,license,links,categories",
         headers={"Snap-Device-Series": "16"},
     )
     with urllib.request.urlopen(req, timeout=30) as resp:
@@ -51,6 +55,9 @@ def describe(info):
     print(f"  title:   {snap.get('title')}")
     print(f"  summary: {snap.get('summary')}")
     print(f"  licence: {snap.get('license')}")
+    for kind, urls in (snap.get("links") or {}).items():
+        print(f"  {kind + ':':<9}{' '.join(urls)}")
+    print(f"  categories: {', '.join(c['name'] for c in snap.get('categories') or [])}")
     for m in snap.get("media", []):
         print(f"  {m['type']:<10} {m['width']}x{m['height']}  {m['url'].rsplit('/', 1)[-1]}")
 
@@ -61,6 +68,17 @@ def main():
     dry_run = "--dry-run" in sys.argv
     meta = yaml.safe_load((ROOT / "snap/snapcraft.yaml").read_text())
     text = {k: meta[k] for k in ("title", "summary", "description", "license") if k in meta}
+    # The same shape snapcraft.io's own listing form sends.
+    extras = {
+        "links": {
+            "website": [meta["website"]],
+            "source": [meta["source-code"]],
+            "issues": [meta["issues"]],
+            "contact": [meta["contact"]],
+            "donations": [],
+        },
+        "categories": CATEGORIES,
+    }
 
     info, files = [], {}
     for kind, key, rel in MEDIA:
@@ -78,6 +96,10 @@ def main():
     print("Will set:")
     for k, v in text.items():
         print(f"  {k}: {v if k != 'description' else v.splitlines()[0] + ' ...'}")
+    for kind, urls in extras["links"].items():
+        if urls:
+            print(f"  {kind}: {' '.join(urls)}")
+    print(f"  categories: {', '.join(CATEGORIES)}")
     for item in info:
         print(f"  {item['type']:<10} {item['filename']}")
     if dry_run:
@@ -99,6 +121,14 @@ def main():
     client.request("PUT", f"{DASHBOARD}/dev/api/snaps/{snap_id}/metadata", json=text,
                    headers={"Content-Type": "application/json", "Accept": "application/json"})
     print("Text updated.")
+    # Links and categories go separately, so that a store-side change to
+    # these fields can only cost us them, never the text and images.
+    try:
+        client.request("PUT", f"{DASHBOARD}/dev/api/snaps/{snap_id}/metadata", json=extras,
+                       headers={"Content-Type": "application/json", "Accept": "application/json"})
+        print("Links and categories updated.")
+    except Exception as err:  # noqa: BLE001 — report and carry on with the images
+        print(f"::warning::Links and categories not updated: {err}")
     client.request("PUT", f"{DASHBOARD}/dev/api/snaps/{snap_id}/binary-metadata",
                    data={"info": json.dumps(info)}, files=files,
                    headers={"Accept": "application/json"})

@@ -1,35 +1,42 @@
 name: fxsound-linux
 base: core22
-version: '1.3.0'
+version: '1.3.1'
 title: FXSound for Linux
-summary: System-wide equalizer, bass boost and audio effects
+summary: System-wide equalizer, bass boost and sound enhancer for Linux
 description: |
-  FXSound for Linux is an equalizer and effects processor for everything your
-  desktop plays: the browser, your music player, games and calls.
+  FXSound is a free, open-source equalizer and sound enhancer for the whole
+  Linux desktop. Pick a preset and everything you play sounds fuller and
+  clearer: the browser, Spotify, games and video calls.
 
   * 10-band equalizer, 32 Hz to 16 kHz, ±12 dB per band
-  * Five effects: Fidelity, Ambiance (reverb), Dynamic Boost (compressor),
-    3D Surround (stereo widening) and HyperBass
-  * Ten presets, including Music, Movies, Gaming, Podcast, Bass Boost and
-    Night Mode, or your own settings
-  * A live spectrum of what you hear, and a bypass button for comparisons
-  * Follows your speakers and headphones, and remembers your settings
-  * Keeps running from the system tray with its window closed, and can
-    start at login; light on the battery
-  * In English, Deutsch, Español, Français, Italiano, Polski, Português
+  * Bass boost (HyperBass), 3D surround (stereo widening), Fidelity (treble
+    clarity), Ambiance (reverb) and Dynamic Boost (compressor), followed by a
+    limiter so nothing clips
+  * Ten presets: Music, Movies, Gaming, Podcast, Bass Boost, Vocal Boost,
+    Deep Bass, Treble Boost, Night Mode and Flat
+  * A live spectrum, and a bypass button for before-and-after comparisons
+  * Follows your speakers and headphones; volume keys keep working
+  * Runs from the system tray with its window closed, and can start at login
+  * English, Deutsch, Español, Français, Italiano, Polski, Português
     (Brasil), Türkçe, Русский, Українська, 日本語 and 简体中文
+  * No account, no ads, no telemetry
 
-  It adds an output device called "FXSound", makes it the default, and plays
-  the processed sound on your real speakers or headphones. Volume keys keep
-  working, and quitting puts your previous output back.
+  How it works: FXSound adds an output device called "FXSound" and makes it
+  the default. Apps play into it, and FXSound processes the sound once and
+  plays it on your real speakers or headphones. Quitting puts your previous
+  output back.
 
-  The snap needs PipeWire, the default on Ubuntu 22.10 and newer, Fedora and
-  most current distros. Ubuntu's PulseAudio (Ubuntu 22.04, Linux Mint 21) does
-  not let snaps add an audio device; use the AppImage or .deb from
-  https://fxsound-linux.pages.dev there. On some systems recording must be
-  allowed once:
+  This snap needs PipeWire, the default on Ubuntu 22.10 and newer, Fedora,
+  Linux Mint 22 and most current distros. Ubuntu 22.04 and Linux Mint 21 run
+  PulseAudio, which does not let snaps add an audio device; use the .deb or
+  AppImage from https://fxsound-linux.pages.dev/download/ there. On some
+  systems recording must be allowed once:
 
       sudo snap connect fxsound-linux:audio-record
+
+  Features: https://fxsound-linux.pages.dev/features/
+  Help: https://fxsound-linux.pages.dev/help/
+  FXSound vs EasyEffects: https://fxsound-linux.pages.dev/compare/
 
   Free and open source (MIT). An independent project inspired by FXSound for
   Windows, not affiliated with FXSound Ltd.
