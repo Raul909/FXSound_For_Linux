@@ -423,6 +423,36 @@ pub fn import_json(text: &str) -> Result<Settings, String> {
     Ok(settings)
 }
 
+/// Whether an exported file has microphone settings (1.5.0 and newer).
+pub fn has_mic_settings(text: &str) -> bool {
+    #[derive(Deserialize)]
+    struct File {
+        settings: Part,
+    }
+    #[derive(Deserialize)]
+    struct Part {
+        mic: Option<serde::de::IgnoredAny>,
+    }
+    serde_json::from_str::<File>(text).is_ok_and(|f| f.settings.mic.is_some())
+}
+
+/// This computer's settings after importing `imported` (from [`import_json`]).
+/// A file never changes what belongs to this computer (the devices in use),
+/// and never switches the microphone on or off: that records the user, so
+/// only they do it, in the Microphone tab. A file without microphone settings
+/// (`has_mic` false: from before 1.5.0) leaves them as they are.
+pub fn apply_import(local: &Settings, imported: Settings, has_mic: bool) -> Settings {
+    let mut next = imported;
+    next.output_device = local.output_device.clone();
+    if has_mic {
+        next.mic.enabled = local.mic.enabled;
+        next.mic.input = local.mic.input.clone();
+    } else {
+        next.mic = local.mic.clone();
+    }
+    next
+}
+
 /// Write an exported file without ever leaving a half-written one: the text
 /// goes to a new file next to it first, and replaces the target only once it
 /// is completely on disk.
@@ -714,6 +744,50 @@ mod tests {
         assert_eq!(import_json(&file).unwrap().preset, "Custom");
         let file = export_json(&sample()).replace("Bass Boost", "bad\\u0007name");
         assert_eq!(import_json(&file).unwrap().preset, "Custom");
+    }
+
+    #[test]
+    fn import_never_switches_the_microphone() {
+        let mut file = sample();
+        file.mic.enabled = true;
+        file.mic.mode = crate::voice::NoiseMode::Isolation;
+        file.mic.auto_gain = false;
+        let text = export_json(&file);
+        assert!(has_mic_settings(&text));
+
+        let mut local = sample();
+        local.output_device = Some("alsa_output.here".into());
+        local.mic.input = Some("alsa_input.here".into());
+        let next = apply_import(&local, import_json(&text).unwrap(), true);
+        assert!(
+            !next.mic.enabled,
+            "a file must not switch the microphone on"
+        );
+        assert_eq!(next.mic.mode, crate::voice::NoiseMode::Isolation);
+        assert!(!next.mic.auto_gain);
+        assert_eq!(next.mic.input.as_deref(), Some("alsa_input.here"));
+        assert_eq!(next.output_device.as_deref(), Some("alsa_output.here"));
+
+        // Nor off.
+        local.mic.enabled = true;
+        file.mic.enabled = false;
+        let next = apply_import(&local, import_json(&export_json(&file)).unwrap(), true);
+        assert!(next.mic.enabled);
+    }
+
+    #[test]
+    fn import_from_before_the_microphone_keeps_it_as_it_is() {
+        let mut value: serde_json::Value = serde_json::from_str(&export_json(&sample())).unwrap();
+        value["settings"].as_object_mut().unwrap().remove("mic");
+        let text = value.to_string();
+        assert!(!has_mic_settings(&text));
+
+        let mut local = sample();
+        local.mic.enabled = true;
+        local.mic.mode = crate::voice::NoiseMode::Light;
+        local.mic.input = Some("alsa_input.here".into());
+        let next = apply_import(&local, import_json(&text).unwrap(), false);
+        assert_eq!(next.mic, local.mic);
     }
 
     #[test]

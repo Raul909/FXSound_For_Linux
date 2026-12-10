@@ -87,6 +87,9 @@ export default function MicrophonePanel() {
                 onChange={setEnabled}
                 disabled={busy}
             />
+            {mic.problem && (
+                <p className="mic-panel__error" role="alert">{t.backend(mic.problem)}</p>
+            )}
             {mic.enabled && status?.state === "error" && (
                 <p className="mic-panel__error" role="alert">
                     {t.backend(status.message)}

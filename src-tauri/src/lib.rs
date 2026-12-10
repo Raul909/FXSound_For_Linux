@@ -52,6 +52,9 @@ struct AppState {
     paints_counted: Arc<AtomicBool>,
     /// The microphone service, while the microphone is switched on.
     mic: Mutex<Option<mic::MicService>>,
+    /// One still switching off, or removing a crash's leftovers; a new one
+    /// starts only after it is done (`sync_mic`).
+    mic_stopping: Mutex<Option<mic::MicService>>,
     /// Its meters, read by the window without touching the audio thread.
     voice_levels: Arc<voice::VoiceLevels>,
     /// "Hear yourself": deliberately not saved, so it never starts by itself.
@@ -256,9 +259,16 @@ struct AppOptions {
 
 // ── Microphone ──
 //
-// The service starts and stops with the "Process my microphone" switch.
-// Starting never blocks; stopping waits for the audio server to give the
-// system its microphone back, so that command is async (off the GTK thread).
+// The service starts and stops with the "Process my microphone" switch,
+// which only `set_mic_enabled` changes. Starting never blocks; stopping waits
+// for the audio server to give the system its microphone back, so that
+// command is async (off the GTK thread).
+
+/// Shown when switching the microphone on or off didn't fully work. The
+/// window translates them (`msg.micRestore`, `msg.micStopping` in i18n.js).
+const MIC_RESTORE_FAILED: &str =
+    "Couldn't give the system its microphone back. Choose one in your sound settings.";
+const MIC_STILL_STOPPING: &str = "The microphone is still switching off. Try again in a moment.";
 
 /// What the Microphone tab shows.
 #[derive(serde::Serialize)]
@@ -268,6 +278,8 @@ struct MicView {
     auto_gain: bool,
     monitor: bool,
     status: Option<mic::MicStatus>,
+    /// Why the last switch on or off didn't fully work.
+    problem: Option<&'static str>,
 }
 
 fn mic_view(state: &AppState) -> MicView {
@@ -284,6 +296,7 @@ fn mic_view(state: &AppState) -> MicView {
         auto_gain: settings.mic.auto_gain,
         monitor: state.mic_monitor.load(Ordering::Relaxed),
         status,
+        problem: None,
     }
 }
 
@@ -297,13 +310,28 @@ fn voice_config(state: &AppState) -> mic::VoiceConfig {
 }
 
 /// Start or stop the microphone service to match the settings, and pass
-/// the voice settings on to a running one.
-fn sync_mic(app: &AppHandle) {
+/// the voice settings on to a running one. Waits at most `wait` for one that
+/// is still stopping. Returns what went wrong, for the window.
+fn sync_mic(app: &AppHandle, wait: Duration) -> Option<&'static str> {
     let state = app.state::<AppState>();
-    let settings = state.settings.get().unwrap_or_default();
+    // Waited for before taking the slot, so the window is never held up.
+    finish_stopping(&state, wait);
     let mut slot = state.mic.lock().unwrap_or_else(|e| e.into_inner());
+    // Read under the lock: a call that waited for it must act on the switch
+    // as it is now, or it could restart a microphone just switched off.
+    let settings = state.settings.get().unwrap_or_default();
     match (settings.mic.enabled, slot.is_some()) {
         (true, false) => {
+            // Two services would fight over the same devices.
+            if state
+                .mic_stopping
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .is_some()
+            {
+                log::warn!("The microphone is still switching off; not starting it yet");
+                return Some(MIC_STILL_STOPPING);
+            }
             let handle = app.clone();
             let store = Arc::clone(&state.settings);
             *slot = Some(mic::MicService::start(
@@ -322,10 +350,18 @@ fn sync_mic(app: &AppHandle) {
         }
         (false, true) => {
             state.mic_monitor.store(false, Ordering::Relaxed);
-            if let Some(service) = slot.take() {
-                drop(slot);
-                service.shutdown(Duration::from_secs(3));
-                state.voice_levels.reset();
+            let service = slot.take()?;
+            drop(slot);
+            let stop = service.shutdown(Duration::from_secs(3));
+            state.voice_levels.reset();
+            match stop {
+                mic::Stop::Done => {}
+                mic::Stop::Incomplete => return Some(MIC_RESTORE_FAILED),
+                // Kept until it is done, so nothing new starts meanwhile and
+                // quitting still waits for it.
+                mic::Stop::Pending => {
+                    *state.mic_stopping.lock().unwrap_or_else(|e| e.into_inner()) = Some(service);
+                }
             }
         }
         (true, true) => {
@@ -334,6 +370,18 @@ fn sync_mic(app: &AppHandle) {
             }
         }
         (false, false) => {}
+    }
+    None
+}
+
+/// Wait up to `wait` for a microphone service that is still stopping.
+fn finish_stopping(state: &AppState, wait: Duration) {
+    let mut stopping = state.mic_stopping.lock().unwrap_or_else(|e| e.into_inner());
+    if stopping
+        .as_ref()
+        .is_some_and(|service| service.shutdown(wait) != mic::Stop::Pending)
+    {
+        *stopping = None;
     }
 }
 
@@ -346,15 +394,22 @@ fn get_mic(state: State<AppState>) -> MicView {
 async fn set_mic_enabled(app: AppHandle, enabled: bool) -> MicView {
     let state = app.state::<AppState>();
     state.settings.update(|s| s.mic.enabled = enabled);
-    sync_mic(&app);
-    mic_view(&state)
+    let problem = sync_mic(&app, Duration::from_secs(3));
+    if enabled && problem.is_some() {
+        // It didn't start: show the switch off again, with the reason.
+        state.settings.update(|s| s.mic.enabled = false);
+    }
+    MicView {
+        problem,
+        ..mic_view(&state)
+    }
 }
 
 #[tauri::command]
 fn set_mic_mode(app: AppHandle, mode: voice::NoiseMode) -> MicView {
     let state = app.state::<AppState>();
     state.settings.update(|s| s.mic.mode = mode);
-    sync_mic(&app);
+    sync_mic(&app, Duration::ZERO);
     mic_view(&state)
 }
 
@@ -362,7 +417,7 @@ fn set_mic_mode(app: AppHandle, mode: voice::NoiseMode) -> MicView {
 fn set_mic_auto_gain(app: AppHandle, enabled: bool) -> MicView {
     let state = app.state::<AppState>();
     state.settings.update(|s| s.mic.auto_gain = enabled);
-    sync_mic(&app);
+    sync_mic(&app, Duration::ZERO);
     mic_view(&state)
 }
 
@@ -370,7 +425,7 @@ fn set_mic_auto_gain(app: AppHandle, enabled: bool) -> MicView {
 fn set_mic_monitor(app: AppHandle, enabled: bool) -> MicView {
     let state = app.state::<AppState>();
     state.mic_monitor.store(enabled, Ordering::Relaxed);
-    sync_mic(&app);
+    sync_mic(&app, Duration::ZERO);
     mic_view(&state)
 }
 
@@ -643,6 +698,7 @@ async fn import_settings(
     }
     let text = std::fs::read_to_string(&path).map_err(|_| settings::ERR_NOT_CONFIG.to_string())?;
     let imported = settings::import_json(&text)?;
+    let has_mic = settings::has_mic_settings(&text);
 
     let state = app.state::<AppState>();
     {
@@ -654,18 +710,14 @@ async fn import_settings(
             engine.set_effect(name, value);
         }
     }
-    // The device in use is read and kept inside the same update, so a device
+    // Applied over the current settings inside one update, so a device
     // change reported meanwhile can't be overwritten by an older one.
     let mut imported = imported;
     state.settings.update(|s| {
-        let device = s.output_device.take();
-        let mic_input = s.mic.input.take();
-        *s = imported.clone();
-        s.output_device = device;
-        s.mic.input = mic_input;
+        *s = settings::apply_import(s, imported.clone(), has_mic);
         imported = s.clone();
     });
-    sync_mic(&app);
+    sync_mic(&app, Duration::ZERO);
     // Power and language also show in the tray menu.
     apply_power(&app, imported.powered);
     if let Some(tray) = state.tray.get() {
@@ -914,11 +966,20 @@ pub fn run() {
                 paints: Arc::new(AtomicU64::new(0)),
                 paints_counted: Arc::new(AtomicBool::new(false)),
                 mic: Mutex::new(None),
+                mic_stopping: Mutex::new(None),
                 voice_levels: Arc::new(voice::VoiceLevels::default()),
                 mic_monitor: AtomicBool::new(false),
             });
-            // The microphone comes back on if it was on last time.
-            sync_mic(app.handle());
+            // The microphone comes back on if it was on last time (and then
+            // removes a crash's leftovers itself); if it is off, a crash's
+            // leftover FXSound Microphone is removed on its own.
+            if !saved.as_ref().is_some_and(|s| s.mic.enabled) {
+                *app.state::<AppState>()
+                    .mic_stopping
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner()) = Some(mic::MicService::remove_leftovers());
+            }
+            sync_mic(app.handle(), Duration::ZERO);
 
             if let Some(tray) = tray::Tray::create(app.handle(), powered, &language, on_tray_action)
             {
@@ -1001,6 +1062,14 @@ pub fn run() {
                 let mic = state.mic.lock().unwrap_or_else(|e| e.into_inner()).take();
                 if let Some(mic) = mic {
                     mic.shutdown(Duration::from_secs(3));
+                }
+                let stopping = state
+                    .mic_stopping
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .take();
+                if let Some(stopping) = stopping {
+                    stopping.shutdown(Duration::from_secs(3));
                 }
                 state.audio.shutdown(Duration::from_secs(3));
                 state.settings.flush();
