@@ -205,10 +205,51 @@
       </div>
     </section>
 
+    <section class="section" id="microphone">
+      <div class="wrap">
+        <div class="grid section__head">
+          <p class="label"><span class="idx">05</span> Microphone</p>
+          <div>
+            <h2>Your voice, without the noise.</h2>
+            <p class="lead">Switch on the microphone in FXSound and it adds an “FXSound Microphone”: your real microphone with the background noise taken out, for calls, streams and recordings. Available from FXSound 1.5.</p>
+          </div>
+        </div>
+        <div class="grid">
+          <div class="body-col">
+            <figure class="hero__shot" style="max-width:360px;margin:0 0 40px;justify-self:start"><img class="shot" src="/screenshot-mic.png" width="958" height="1228" loading="lazy" alt="The Microphone tab: Process my microphone on, Voice isolation selected, and live input and output meters with a voice detected"></figure>
+            <div class="rows">
+              <div class="row"><div><h3>Off</h3><span class="label">Rumble filter only</span></div><p>Your voice as the microphone records it, minus low rumble from desks and traffic.</p></div>
+              <div class="row"><div><h3>Light</h3><span class="label">About 14 dB less noise</span></div><p>Softens steady noise like fans and hum while the room still sounds natural.</p></div>
+              <div class="row"><div><h3>Standard</h3><span class="label">RNNoise</span></div><p>Removes the background noise around your voice with RNNoise, the neural network from Xiph trained to tell speech from noise.</p></div>
+              <div class="row"><div><h3>Voice isolation</h3><span class="label">Standard plus a voice gate</span></div><p>Only your voice: silence between words, so keyboard clicks, a dog or the TV next door don’t come through.</p></div>
+            </div>
+            <div class="table-wrap" style="margin-top:48px"><table>
+              <caption class="label" style="text-align:left;caption-side:top;padding-bottom:12px">Measured on a person reading aloud over fan noise, against Off</caption>
+              <thead><tr><th scope="col">Mode</th><th scope="col" class="num">Noise in the pauses</th><th scope="col" class="num">Voice level</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Light</th><td class="num">13.5 dB quieter</td><td class="num">−0.1 dB</td></tr>
+                <tr><th scope="row">Standard</th><td class="num">34 dB quieter</td><td class="num">−0.1 dB</td></tr>
+                <tr><th scope="row">Voice isolation</th><td class="num">67 dB quieter</td><td class="num">−0.2 dB</td></tr>
+              </tbody>
+            </table></div>
+            <p class="note">From FXSound’s own tests, which run on every change. The voice is a public-domain LibriVox recording.</p>
+            <div class="rows" style="margin-top:48px">
+              <div class="row"><h3>Works in every app</h3><p>FXSound adds an “FXSound Microphone” and makes it the default, so Discord, Zoom, Google Meet, OBS and your browser use it with no setup. Switch it off and your own microphone is the default again.</p></div>
+              <div class="row"><h3>Auto volume</h3><p>Keeps your voice at an even level, whether you lean in or sit back. It only adjusts while you speak, so it never turns up the room.</p></div>
+              <div class="row"><h3>Hear yourself</h3><p>Plays your processed voice back so you can compare the modes on your own microphone. Use headphones.</p></div>
+              <div class="row"><h3>Fast and private</h3><p>About 20 ms of processing, well under what anyone notices on a call. It all runs on your computer; nothing is sent anywhere.</p></div>
+              <div class="row"><h3>Follows your microphone</h3><p>Plug in a headset, or pick another microphone in the system settings, and FXSound processes that one instead. A crash is cleaned up on the next launch.</p></div>
+            </div>
+            <p class="more"><a href="/voice/">Hear it on your own voice, in your browser →</a></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section class="section">
       <div class="wrap">
         <div class="grid section__head">
-          <p class="label"><span class="idx">05</span> In the background</p>
+          <p class="label"><span class="idx">06</span> In the background</p>
           <div>
             <h2>Close the window. The sound stays.</h2>
           </div>
@@ -229,7 +270,7 @@
     <section class="section">
       <div class="wrap">
         <div class="grid section__head">
-          <p class="label"><span class="idx">06</span> Devices and safety</p>
+          <p class="label"><span class="idx">07</span> Devices and safety</p>
           <div>
             <h2>It follows your devices and cleans up after itself.</h2>
           </div>
@@ -250,7 +291,7 @@
     <section class="section">
       <div class="wrap">
         <div class="grid section__head">
-          <p class="label"><span class="idx">07</span> Languages</p>
+          <p class="label"><span class="idx">08</span> Languages</p>
           <div>
             <h2>Twelve languages.</h2>
           </div>
@@ -269,7 +310,7 @@
     <section class="section">
       <div class="wrap">
         <div class="grid section__head">
-          <p class="label"><span class="idx">08</span> Under the hood</p>
+          <p class="label"><span class="idx">09</span> Under the hood</p>
           <div>
             <h2>Built to be trusted with your audio.</h2>
           </div>
@@ -291,7 +332,7 @@
     <div class="wrap">
       <div class="grid foot__cols">
         <div class="foot__about">
-          <p class="label">FXSound for Linux 1.4.0</p>
+          <p class="label">FXSound for Linux 1.5.0</p>
           <p style="margin-top:10px">A free, open-source equalizer and sound enhancer for the Linux desktop. An independent project inspired by FXSound for Windows, not affiliated with FXSound Ltd.</p>
         </div>
         <div class="foot__col">

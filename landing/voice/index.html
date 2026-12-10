@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Try microphone noise suppression in your browser | FXSound for Linux</title>
+  <meta name="description" content="Hear FXSound&#x27;s microphone noise suppression on your own voice, in your browser: Off, Light, Standard (RNNoise) and Voice isolation, live. Nothing is uploaded.">
+  <link rel="canonical" href="https://fxsound-linux.pages.dev/voice/">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="preload" href="/assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/site.css">
+  <meta name="theme-color" content="#f3f1ec">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="FXSound for Linux">
+  <meta property="og:url" content="https://fxsound-linux.pages.dev/voice/">
+  <meta property="og:title" content="Try microphone noise suppression in your browser | FXSound for Linux">
+  <meta property="og:description" content="Hear FXSound&#x27;s microphone noise suppression on your own voice, in your browser: Off, Light, Standard (RNNoise) and Voice isolation, live. Nothing is uploaded.">
+  <meta property="og:image" content="https://fxsound-linux.pages.dev/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-MYEP23FWJC"></script>
+  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-MYEP23FWJC');</script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://fxsound-linux.pages.dev/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Microphone demo",
+      "item": "https://fxsound-linux.pages.dev/voice/"
+    }
+  ]
+}
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <div class="wrap top__in">
+      <a class="brand" href="/"><img src="/favicon.svg" alt="" width="28" height="28">FXSound <span>for Linux</span></a>
+      <nav class="nav" aria-label="Main">
+        <a href="/features/">Features</a>
+        <a href="/eq/">EQ Lab</a>
+        <a href="/download/">Download</a>
+        <a href="/compare/">Compare</a>
+        <a href="/help/">Help</a>
+        <a href="/changelog/">Changelog</a>
+        <a class="nav__gh" href="https://github.com/Raul909/FXSound_For_Linux">GitHub <span data-stars></span></a>
+      </nav>
+      <a class="btn" href="/download/">Download</a>
+      <details class="menu">
+        <summary>Menu</summary>
+        <nav aria-label="Main">
+          <a href="/features/">Features</a>
+          <a href="/eq/">EQ Lab</a>
+          <a href="/download/">Download</a>
+          <a href="/compare/">Compare</a>
+          <a href="/help/">Help</a>
+          <a href="/changelog/">Changelog</a>
+          <a href="https://github.com/Raul909/FXSound_For_Linux">GitHub</a>
+        </nav>
+      </details>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="page-head" style="padding-bottom:clamp(24px,3vw,40px)">
+      <div class="wrap">
+        <p class="crumbs"><a href="/">Home</a> / Microphone demo</p>
+        <h1 class="page-title">Hear it on your own voice</h1>
+        <p class="lead">Switch between the four modes while you talk, through the same processing the app applies to the FXSound Microphone. Put on headphones first. Your voice stays in your browser.</p>
+      </div>
+    </section>
+
+    <section class="section section--tight" style="border-top:0;padding-top:0">
+      <div class="wrap">
+        <div class="voice eq" data-voice-lab>
+          <div class="voice__top">
+            <button class="btn" type="button" data-act="start" aria-pressed="false">Start my microphone</button>
+            <p class="voice__status label" role="status" aria-live="polite">Headphones on? Then start, and talk.</p>
+          </div>
+          <div class="voice__modes" role="radiogroup" aria-label="Noise suppression">
+            <button type="button" role="radio" data-mode="0" aria-checked="false"><strong>Off</strong><span>As recorded</span></button>
+            <button type="button" role="radio" data-mode="1" aria-checked="false"><strong>Light</strong><span>About 14 dB less noise</span></button>
+            <button type="button" role="radio" data-mode="2" aria-checked="true"><strong>Standard</strong><span>RNNoise</span></button>
+            <button type="button" role="radio" data-mode="3" aria-checked="false"><strong>Voice isolation</strong><span>Only your voice</span></button>
+          </div>
+          <p class="voice__desc"></p>
+          <div class="voice__meters" aria-hidden="true">
+            <div><span class="label">Microphone</span><div class="voice__track"><div class="voice__fill voice__fill--in" data-meter="in"></div></div></div>
+            <div><span class="label">What calls hear</span><div class="voice__track"><div class="voice__fill" data-meter="out"></div></div></div>
+            <span class="voice__voice label">Voice</span>
+          </div>
+          <label class="voice__agc"><input type="checkbox" data-act="agc"> Auto volume <span class="label">keeps your voice at an even level</span></label>
+        </div>
+        <div class="grid" style="margin-top:48px">
+          <div class="body-col">
+            <div class="rows">
+              <div class="row"><h3>Try this</h3><p>Talk with a fan or music on in the room, or type while you speak. Then switch from Off to Standard, and to Voice isolation.</p></div>
+              <div class="row"><h3>What you hear</h3><p>FXSound’s own microphone processing (voice.rs, built for the browser), with the browser’s noise suppression, echo cancellation and gain control turned off so you hear only FXSound’s.</p></div>
+              <div class="row"><h3>Private</h3><p>The sound goes from your microphone to your headphones on this computer. Nothing is recorded or uploaded.</p></div>
+              <div class="row"><h3>In the app</h3><p>FXSound 1.5 and newer: Microphone tab → Process my microphone. Calls then use the “FXSound Microphone” automatically. <a class="link" href="/download/">Download FXSound</a>.</p></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="foot">
+    <div class="wrap">
+      <div class="grid foot__cols">
+        <div class="foot__about">
+          <p class="label">FXSound for Linux 1.5.0</p>
+          <p style="margin-top:10px">A free, open-source equalizer and sound enhancer for the Linux desktop. An independent project inspired by FXSound for Windows, not affiliated with FXSound Ltd.</p>
+        </div>
+        <div class="foot__col">
+          <p class="label">Product</p>
+          <a href="/features/">Features</a>
+          <a href="/eq/">EQ Lab</a>
+          <a href="/download/">Download</a>
+          <a href="/compare/">Compare</a>
+          <a href="/changelog/">Changelog</a>
+        </div>
+        <div class="foot__col">
+          <p class="label">Elsewhere</p>
+          <a href="https://snapcraft.io/fxsound-linux">Snap Store</a>
+          <a href="https://github.com/Raul909/FXSound_For_Linux">GitHub</a>
+          <a href="/help/">Help</a>
+          <a href="https://github.com/Raul909/FXSound_For_Linux/issues">Report a bug</a>
+        </div>
+      </div>
+      <div class="foot__mark" aria-hidden="true">FXSound<span>.</span></div>
+      <div class="foot__base"><span>MIT License · No accounts, ads or telemetry in the app</span><span>Made by its contributors</span></div>
+    </div>
+  </footer>
+  <script src="/assets/site.js" defer></script>
+  <script src="/assets/voice-lab.js" defer></script>
+</body>
+</html>

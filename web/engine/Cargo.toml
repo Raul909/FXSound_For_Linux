@@ -1,5 +1,6 @@
-# FXSound's audio engine (src-tauri/src/audio.rs, the very same file) built
-# for the browser, so the website's EQ Lab sounds exactly like the app.
+# FXSound's audio engine and microphone processor (src-tauri/src/audio.rs and
+# voice.rs, the very same files) built for the browser, so the website's EQ Lab
+# and microphone demo sound exactly like the app.
 #   scripts/build-web-engine.sh  ->  landing/assets/engine.wasm
 [package]
 name = "fxsound-web-engine"
@@ -14,6 +15,9 @@ path = "lib.rs"
 [dependencies]
 rustfft = "6.2"
 log = "0.4"
+# For voice.rs, the microphone processor (the "try it on your microphone" demo).
+nnnoiseless = { version = "0.5", default-features = false }
+serde = { version = "1", features = ["derive"] }
 
 [profile.release]
 opt-level = 3
