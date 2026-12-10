@@ -41,6 +41,7 @@ Merging to `main` redeploys the website (`.github/workflows/site.yml`), and the 
 | `src-tauri/src/tray.rs`, `autostart.rs` | Tray icon, running in the background, starting at login |
 | `tests/` | End-to-end tests against real audio servers, the snap and the AppImage |
 | `landing/` | Marketing site deployed to Cloudflare Pages |
+| `web/engine/` | `audio.rs` built for WebAssembly, so the website's EQ Lab runs the app's own engine (`scripts/build-web-engine.sh`) |
 | `.github/workflows/` | Release automation (GitHub Releases, Snap, Pages) |
 
 ## Development setup

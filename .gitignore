@@ -14,6 +14,9 @@ node_modules
 dist
 dist-ssr
 src-tauri/target
+web/engine/target
+# Built from src-tauri/src/audio.rs by scripts/build-web-engine.sh (CI and deploys)
+landing/assets/engine.wasm
 
 # Environment
 *.local

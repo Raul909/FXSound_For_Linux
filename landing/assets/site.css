@@ -349,6 +349,7 @@ td.yes { color: var(--ink); }
 .lab__why ul { padding-left: 1.1em; font-size: 15px; }
 .lab__why li + li { margin-top: 4px; }
 .btn--sm { padding: 10px 14px; font-size: 14px; }
+.btn--nudge { outline: 2px solid var(--accent); outline-offset: 3px; }
 .btn[aria-pressed="false"][data-act="ab"] { color: var(--accent-ink); border-color: var(--accent-ink); }
 .lab__side { display: grid; gap: 16px; }
 .panel { border: 1px solid var(--rule); padding: 18px; display: grid; gap: 12px; align-content: start; }
@@ -368,7 +369,7 @@ input[type="range"] { accent-color: var(--accent); width: 100%; }
 .mini-steps li + li { margin-top: 4px; }
 
 .suggest { display: grid; grid-template-columns: repeat(3, minmax(0, auto)) auto; gap: 18px 28px; align-items: start; margin-bottom: 28px; padding: 18px 0 22px; border-bottom: 1px solid var(--rule); }
-.suggest > .btn { align-self: end; }
+.suggest__hint { align-self: end; max-width: 16em; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; border: 0; min-width: 0; }
 .chips legend { font: 12.5px var(--mono); color: var(--mute); margin-bottom: 8px; padding: 0; }
 .chips label { position: relative; }

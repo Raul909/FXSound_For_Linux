@@ -91,7 +91,7 @@
       <div class="wrap">
         <p class="crumbs"><a href="/">Home</a> / EQ Lab</p>
         <h1 class="page-title">EQ Lab</h1>
-        <p class="lead">Shape a curve, hear it on a demo loop or your own music, and share it. It all runs in your browser: audio you open never leaves your computer.</p>
+        <p class="lead">Shape a curve and hear it through FXSound’s own audio engine, on a demo loop or your own music, then share it. It all runs in your browser: audio you open never leaves your computer.</p>
       </div>
     </section>
 
@@ -101,7 +101,7 @@
           <fieldset class="chips"><legend>You listen on</legend><label><input type="radio" name="device" value="laptop"><span>Laptop speakers</span></label><label><input type="radio" name="device" value="headphones" checked><span>Headphones</span></label><label><input type="radio" name="device" value="earbuds"><span>Earbuds</span></label><label><input type="radio" name="device" value="desktop"><span>Desktop speakers</span></label><label><input type="radio" name="device" value="tv"><span>TV or soundbar</span></label></fieldset>
           <fieldset class="chips"><legend>Mostly</legend><label><input type="radio" name="content" value="music" checked><span>Music</span></label><label><input type="radio" name="content" value="movies"><span>Films and TV</span></label><label><input type="radio" name="content" value="games"><span>Games</span></label><label><input type="radio" name="content" value="voice"><span>Podcasts and calls</span></label></fieldset>
           <fieldset class="chips"><legend>You'd like</legend><label><input type="radio" name="taste" value="balanced" checked><span>Balanced</span></label><label><input type="radio" name="taste" value="bass"><span>More bass</span></label><label><input type="radio" name="taste" value="voices"><span>Clearer voices</span></label><label><input type="radio" name="taste" value="sparkle"><span>More sparkle</span></label><label><input type="radio" name="taste" value="warm"><span>Warmer</span></label></fieldset>
-          <button class="btn" type="submit">Suggest a curve</button>
+          <p class="label suggest__hint">Pick one in each row: the curve, and the sound while it plays, follow at once.</p>
         </form>
 
         <div class="lab" data-lab>
@@ -130,7 +130,7 @@
             <div class="panel">
               <h3>Effects</h3>
               <div class="lab__fx"></div>
-              <p class="note" style="margin:0">The preview plays the ten EQ bands through the same filters as the app, and HyperBass through a close match (the browser’s shelf filter has a slightly different slope). The other effects are saved with the preset and applied by FXSound.</p>
+              <p class="note" style="margin:0" data-engine-note>Press Play: the preview runs FXSound’s own audio engine in your browser, so the EQ and every effect sound as they do in the app.</p>
             </div>
             <div class="panel">
               <h3>Share it</h3>
@@ -195,6 +195,7 @@
           <div class="row"><h3>Links</h3><p>The curve, the effects and the name are written into the link itself, so nothing is stored on a server. Opening it here shows the exact curve, ready to play.</p></div>
           <div class="row"><h3>Files</h3><p>“Download for FXSound” saves a small preset file. FXSound imports it with ⋯ → Import preset, and its own Export preset writes the same format, so files go both ways.</p></div>
           <div class="row"><h3>Community</h3><p>Submissions are public GitHub issues under the MIT License. Accepted presets are added to the collection on this page.</p></div>
+          <div class="row"><h3>The sound</h3><p>The preview runs FXSound’s actual audio engine, the same Rust code as the app compiled to WebAssembly, so what you hear here is what FXSound will do.</p></div>
           <div class="row"><h3>Your music</h3><p>Audio files are played by your browser from your own disk and never uploaded. The demo loop is synthesised on the spot, so there is nothing to download.</p></div>
         </div></div></div>
       </div>

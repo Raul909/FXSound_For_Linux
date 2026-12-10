@@ -181,12 +181,16 @@
     changed();
   }
   var hashTimer = 0;
+  var touched = false;
   function changed() {
     draw();
     showFx();
     applyAudio();
     saveHash();
+    if (touched && !playing) playBtn.classList.add("btn--nudge");
   }
+  root.addEventListener("pointerdown", function () { touched = true; }, true);
+  root.addEventListener("keydown", function () { touched = true; }, true);
   function load(p, opts) {
     state.eq = p.eq.map(clampEq);
     state.fx = Array.isArray(p.fx) ? fxFromArray(p.fx) : fxFromArray(FX_KEYS.map(function (k) { return (p.fx || {})[k]; }));
@@ -317,8 +321,49 @@
     if (e.dataTransfer.files[0]) openFile(e.dataTransfer.files[0]);
   });
 
-  /* ── Listening: the app's EQ filters and HyperBass shelf, in Web Audio ── */
+  /* ── Listening ──────────────────────────────────────────────────────
+     FXSound's own engine (engine.wasm, built from the app's audio.rs) runs in
+     an AudioWorklet, so every effect sounds as it does in the app. Browsers
+     without AudioWorklet, or that won't run audio at 48 kHz, get the EQ and
+     HyperBass through Web Audio filters instead. */
   var ctx = null, nodes = null, demo = null, bufferSrc = null, media = null, mediaNode = null;
+  var engine = null; // the AudioWorkletNode, once running
+  var engineNote = $("[data-engine-note]");
+  var wasmBytes = (window.fetch && window.AudioWorkletNode)
+    ? fetch("/assets/engine.wasm").then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+    : Promise.reject(new Error("no AudioWorklet"));
+  wasmBytes.catch(function () { /* the filter chain is used */ });
+
+  function startEngine() {
+    var fallback = function () {
+      if (engineNote) engineNote.textContent = "This browser can’t run FXSound’s engine, so the preview plays the EQ and HyperBass only. The other effects are saved with the preset and applied by FXSound.";
+      FX.track("lab_engine", { mode: "filters" });
+    };
+    if (ctx.sampleRate !== 48000 || !ctx.audioWorklet) { fallback(); return; }
+    var timeout = new Promise(function (_, no) { setTimeout(function () { no(new Error("timeout")); }, 4000); });
+    Promise.all([wasmBytes, ctx.audioWorklet.addModule("/assets/engine-worklet.js")]).then(function (r) {
+      var node = new AudioWorkletNode(ctx, "fxsound-engine", {
+        numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2],
+        channelCount: 2, channelCountMode: "explicit", channelInterpretation: "speakers",
+        processorOptions: { bytes: r[0] }
+      });
+      return Promise.race([timeout, new Promise(function (ok, no) {
+        node.port.onmessage = function (e) {
+          if (e.data.type === "ready") ok(node);
+          else if (e.data.type === "error") no(new Error(e.data.message));
+        };
+      })]);
+    }).then(function (node) {
+      // Swap the filter chain for the engine.
+      nodes.input.disconnect();
+      nodes.input.connect(node);
+      node.connect(nodes.out);
+      engine = node;
+      applyAudio();
+      if (engineNote) engineNote.textContent = "You’re hearing FXSound’s own audio engine, compiled for the browser: the EQ and all five effects sound exactly as they do in the app.";
+      FX.track("lab_engine", { mode: "wasm" });
+    }).catch(fallback);
+  }
   var source = "demo", playing = false, bypassed = false;
   // Each Play gets a number; a late render or a failed start only acts if
   // it still belongs to the current one.
@@ -328,7 +373,9 @@
   function audio() {
     if (ctx) return ctx;
     var AC = window.AudioContext || window.webkitAudioContext;
-    ctx = new AC();
+    // The engine runs at 48 kHz, like the app; the browser resamples for
+    // the sound card.
+    try { ctx = new AC({ sampleRate: 48000, latencyHint: "interactive" }); } catch (e) { ctx = new AC(); }
     var input = ctx.createGain(), node = input;
     var filters = BANDS.map(function (f, i) {
       var b = ctx.createBiquadFilter();
@@ -349,12 +396,19 @@
     limiter.connect(wet); input.connect(dry); wet.connect(out); dry.connect(out);
     analyser.fftSize = 4096; analyser.smoothingTimeConstant = 0.78;
     out.connect(analyser); out.connect(ctx.destination);
-    nodes = { input: input, filters: filters, shelf: shelf, wet: wet, dry: dry, analyser: analyser };
+    nodes = { input: input, filters: filters, shelf: shelf, wet: wet, dry: dry, analyser: analyser, out: out };
     applyAudio();
+    startEngine();
     return ctx;
   }
   function applyAudio() {
     if (!nodes) return;
+    if (engine) {
+      // One message with everything, applied at once. A/B is the app's own
+      // crossfaded bypass.
+      engine.port.postMessage({ eq: state.eq, fx: FX_KEYS.map(function (k) { return state.fx[k]; }), on: !bypassed });
+      return;
+    }
     var t = ctx.currentTime;
     nodes.filters.forEach(function (b, i) { b.gain.setTargetAtTime(state.eq[i], t, 0.015); });
     nodes.shelf.gain.setTargetAtTime(state.fx.bass / 100 * FX.SHELF_MAX_DB, t, 0.015);
@@ -408,6 +462,7 @@
       srcLabel.textContent = "Demo loop (generated in your browser)";
     }
     playing = true;
+    playBtn.classList.remove("btn--nudge");
     playBtn.textContent = "Pause";
     playBtn.setAttribute("aria-pressed", "true");
     spectrum();
@@ -581,6 +636,11 @@
 
   var suggestForm = document.querySelector("[data-suggest]");
   if (suggestForm) {
+    // A choice applies at once, and is heard at once while playing.
+    suggestForm.addEventListener("change", function () {
+      touched = true;
+      suggestForm.dispatchEvent(new Event("submit", { cancelable: true }));
+    });
     suggestForm.addEventListener("submit", function (e) {
       e.preventDefault();
       var pick = function (n) { var c = suggestForm.querySelector("input[name=" + n + "]:checked"); return c ? c.value : null; };
@@ -595,7 +655,7 @@
       if (t.why) why.push(t.why);
       $("[data-why]").innerHTML = why.map(function (w) { return "<li>" + esc(w) + "</li>"; }).join("");
       $("[data-why-box]").hidden = false;
-      say("Suggested a starting point. Adjust it by ear.", "ok");
+      say(playing ? "Suggested a starting point. Adjust it by ear." : "Suggested a starting point. Press Play to hear it.", "ok");
       FX.track("lab_suggest", { content: pick("content"), device: pick("device"), taste: pick("taste") });
     });
   }
