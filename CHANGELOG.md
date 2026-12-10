@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [1.3.1] - 2026-12-10
+
+### Changed
+- **A calmer look.** The glows, gradients and letter-spaced capitals are gone: the power button and sliders are flat, the equalizer has fader caps instead of glowing knobs, the spectrum is drawn in one colour, and labels, tabs and the status bar read in normal sentence case in all twelve languages. Nothing moved; every control is where it was.
+- **A new website**, now with separate pages: [features](https://fxsound-linux.pages.dev/features/) (with each preset's real frequency response, computed from the engine's own filters, and every preset's settings), [downloads](https://fxsound-linux.pages.dev/download/) with step-by-step commands per distro, a [comparison with EasyEffects and JamesDSP](https://fxsound-linux.pages.dev/compare/), [help](https://fxsound-linux.pages.dev/help/) and a [changelog](https://fxsound-linux.pages.dev/changelog/). Fonts are self-hosted, and there is a sitemap for search engines.
+- **Snap Store listing:** a clearer summary and description, new screenshots, links to the website, source and issue tracker, and a second category (Utilities).
+- New screenshots everywhere, and a shorter README.
+
+### Added
+- `scripts/bump-version.sh` sets the version in every file that carries it, website pages included. `scripts/verify-version.sh` now checks every page of the site for stale download links.
+
 ## [1.3.0] - 2026-12-02
 
 ### Fixed

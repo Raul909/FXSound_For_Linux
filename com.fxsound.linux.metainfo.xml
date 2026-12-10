@@ -4,7 +4,7 @@
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>MIT</project_license>
   <name>FXSound for Linux</name>
-  <summary>System-wide equalizer, bass boost and audio effects</summary>
+  <summary>System-wide equalizer, bass boost and sound enhancer</summary>
   <description>
     <p>
       An equalizer and effects processor for everything your desktop plays: the browser, your music player, games and calls.
@@ -23,7 +23,8 @@
     </p>
   </description>
   <launchable type="desktop-id">com.fxsound.linux.desktop</launchable>
-  <url type="homepage">https://github.com/Raul909/FXSound_For_Linux</url>
+  <url type="homepage">https://fxsound-linux.pages.dev/</url>
+  <url type="help">https://fxsound-linux.pages.dev/help/</url>
   <url type="bugtracker">https://github.com/Raul909/FXSound_For_Linux/issues</url>
   <url type="vcs-browser">https://github.com/Raul909/FXSound_For_Linux</url>
   <url type="contribute">https://github.com/Raul909/FXSound_For_Linux/blob/main/CONTRIBUTING.md</url>
@@ -43,6 +44,11 @@
   <developer_name>FXSound Linux Contributors</developer_name>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.3.1" date="2026-12-10">
+      <description>
+        <p>A calmer look: the glows, gradients and letter-spaced capitals are gone, the equalizer has fader caps, the spectrum is drawn in one colour, and labels read in normal sentence case in all twelve languages. Every control is where it was.</p>
+      </description>
+    </release>
     <release version="1.3.0" date="2026-12-02">
       <description>
         <p>Far less battery drain. The visualizer used to keep drawing whenever the window existed, even minimized, so the web view could keep a laptop several watts above idle. It now stops in silence, when bypassed, and when the window is hidden, minimized or covered, including on Wayland, and draws at half rate while another window has focus. It can also be switched off.</p>

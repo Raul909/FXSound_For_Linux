@@ -83,10 +83,13 @@ check "PKGBUILD" PKGBUILD \
 check "Flatpak manifest" com.fxsound.linux.yml \
     "$(grep -m1 'tag: v' com.fxsound.linux.yml 2>/dev/null | sed 's/.*tag: v\(.*\)/\1/')"
 
-echo "🌐 Landing page & docs..."
+echo "🌐 Website & docs..."
 # These hardcode release asset filenames. If they lag, every download button
-# 404s, which has shipped broken before — so require zero stale references.
-check_no_stale "landing/index.html" landing/index.html
+# 404s, which has shipped broken before — so require zero stale references,
+# on every page of the site. scripts/bump-version.sh updates them all.
+while IFS= read -r page; do
+    check_no_stale "$page" "$page"
+done < <(find landing -name '*.html' | sort)
 check_no_stale "GUIDE.md" GUIDE.md
 
 echo "📝 Changelog..."

@@ -36,15 +36,15 @@
 ### Debian / Ubuntu / Pop!_OS / Mint
 
 ```bash
-wget https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux_1.3.0_amd64.deb
-sudo apt install ./fxsound-linux_1.3.0_amd64.deb
+wget https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux_1.3.1_amd64.deb
+sudo apt install ./fxsound-linux_1.3.1_amd64.deb
 ```
 
 ### Fedora / RHEL / openSUSE
 
 ```bash
-wget https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux-1.3.0-1.x86_64.rpm
-sudo dnf install ./fxsound-linux-1.3.0-1.x86_64.rpm   # openSUSE: sudo zypper install ./fxsound-linux-1.3.0-1.x86_64.rpm
+wget https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux-1.3.1-1.x86_64.rpm
+sudo dnf install ./fxsound-linux-1.3.1-1.x86_64.rpm   # openSUSE: sudo zypper install ./fxsound-linux-1.3.1-1.x86_64.rpm
 ```
 
 ### Snap (systems running PipeWire)
@@ -63,9 +63,9 @@ device (the app says so in its window); use the AppImage or `.deb` instead.
 ### AppImage (any distro, including Arch, Manjaro and CachyOS)
 
 ```bash
-wget https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux_1.3.0_amd64.AppImage
-chmod +x fxsound-linux_1.3.0_amd64.AppImage
-./fxsound-linux_1.3.0_amd64.AppImage
+wget https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux_1.3.1_amd64.AppImage
+chmod +x fxsound-linux_1.3.1_amd64.AppImage
+./fxsound-linux_1.3.1_amd64.AppImage
 ```
 
 There is no AUR package yet; on Arch use the AppImage or build from source.
@@ -263,7 +263,7 @@ Yes, completely free and open-source (MIT license).
 Where your desktop shows tray icons (Ubuntu, KDE, Cinnamon, XFCE, MATE, Budgie), yes: closing keeps your sound enhanced, and the FXSound tray icon reopens the window, switches processing on or off, or quits. On plain GNOME there is no tray, so closing quits unless you turn on **Settings → Keep running when closed**; then open FXSound from the app menu to bring the window back. **Settings → Quit FXSound** always quits.
 
 **Does FXSound drain my battery?**
-Since 1.3.0 the visualizer stops in silence, when bypassed and when the window is hidden, minimized or covered, and draws at half rate while another window has focus. Closed into the background, FXSound has no window at all, so only the audio engine runs. **Settings → Visualizer** turns the spectrum off completely.
+Since version 1.3 the visualizer stops in silence, when bypassed and when the window is hidden, minimized or covered, and draws at half rate while another window has focus. Closed into the background, FXSound has no window at all, so only the audio engine runs. **Settings → Visualizer** turns the spectrum off completely.
 
 **How do I start FXSound when I log in?**
 **Settings → Start at login.** It adds `fxsound-linux.desktop` to `~/.config/autostart` (for the Snap, to `~/snap/fxsound-linux/current/.config/autostart`, from where snapd starts it) and starts in the background.

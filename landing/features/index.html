@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Features: 10-band EQ, bass boost, 3D surround and presets for Linux | FXSound</title>
+  <meta name="description" content="What FXSound for Linux does: a 10-band equalizer, five effects (Fidelity, Ambiance, Dynamic Boost, 3D Surround, HyperBass), ten presets, a live spectrum, tray and start-at-login, on PipeWire and PulseAudio.">
+  <link rel="canonical" href="https://fxsound-linux.pages.dev/features/">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="preload" href="/assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/site.css">
+  <meta name="theme-color" content="#f3f1ec">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="FXSound for Linux">
+  <meta property="og:url" content="https://fxsound-linux.pages.dev/features/">
+  <meta property="og:title" content="Features: 10-band EQ, bass boost, 3D surround and presets for Linux | FXSound">
+  <meta property="og:description" content="What FXSound for Linux does: a 10-band equalizer, five effects (Fidelity, Ambiance, Dynamic Boost, 3D Surround, HyperBass), ten presets, a live spectrum, tray and start-at-login, on PipeWire and PulseAudio.">
+  <meta property="og:image" content="https://fxsound-linux.pages.dev/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-MYEP23FWJC"></script>
+  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-MYEP23FWJC');</script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://fxsound-linux.pages.dev/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Features",
+      "item": "https://fxsound-linux.pages.dev/features/"
+    }
+  ]
+}
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <div class="wrap top__in">
+      <a class="brand" href="/"><img src="/favicon.svg" alt="" width="28" height="28">FXSound <span>for Linux</span></a>
+      <nav class="nav" aria-label="Main">
+        <a href="/features/" aria-current="page">Features</a>
+        <a href="/download/">Download</a>
+        <a href="/compare/">Compare</a>
+        <a href="/help/">Help</a>
+        <a href="/changelog/">Changelog</a>
+        <a class="nav__gh" href="https://github.com/Raul909/FXSound_For_Linux">GitHub <span data-stars></span></a>
+      </nav>
+      <a class="btn" href="/download/">Download</a>
+      <details class="menu">
+        <summary>Menu</summary>
+        <nav aria-label="Main">
+          <a href="/features/" aria-current="page">Features</a>
+          <a href="/download/">Download</a>
+          <a href="/compare/">Compare</a>
+          <a href="/help/">Help</a>
+          <a href="/changelog/">Changelog</a>
+          <a href="https://github.com/Raul909/FXSound_For_Linux">GitHub</a>
+        </nav>
+      </details>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="page-head">
+      <div class="wrap">
+        <p class="crumbs"><a href="/">Home</a> / Features</p>
+        <h1 class="page-title">Everything FXSound does</h1>
+        <p class="lead">A system-wide equalizer, five effects and ten presets, behind one small window that you can close. This page lists what each control actually does to your sound.</p>
+      </div>
+    </section>
+
+    <section class="section" id="equalizer">
+      <div class="wrap">
+        <div class="grid section__head">
+          <p class="label"><span class="idx">01</span> Equalizer</p>
+          <div>
+            <h2>Ten bands, from 32 Hz to 16 kHz.</h2>
+            <p class="lead">Each band is a peaking filter (Q 1.4) with ±12 dB of range. When you move a fader, the filter glides to its new setting over 20 ms and keeps its state, so nothing clicks while you drag.</p>
+          </div>
+        </div>
+        <div class="eq" data-eq>
+          <div class="eq__bar"><span class="eq__name">Music</span><span class="label">Frequency response · EQ + HyperBass</span></div>
+          <svg role="img" aria-label="Frequency response of the selected preset, from 20 Hz to 20 kHz"></svg>
+          <div class="eq__bands" aria-label="Band gains in dB"></div>
+        </div>
+        <div class="presets" role="group" aria-label="Presets">
+          <button class="preset" type="button" data-preset="Music" aria-pressed="true">Music</button>
+          <button class="preset" type="button" data-preset="Movies" aria-pressed="false">Movies</button>
+          <button class="preset" type="button" data-preset="Gaming" aria-pressed="false">Gaming</button>
+          <button class="preset" type="button" data-preset="Podcast" aria-pressed="false">Podcast</button>
+          <button class="preset" type="button" data-preset="Bass Boost" aria-pressed="false">Bass Boost</button>
+          <button class="preset" type="button" data-preset="Vocal Boost" aria-pressed="false">Vocal Boost</button>
+          <button class="preset" type="button" data-preset="Deep Bass" aria-pressed="false">Deep Bass</button>
+          <button class="preset" type="button" data-preset="Treble Boost" aria-pressed="false">Treble Boost</button>
+          <button class="preset" type="button" data-preset="Night Mode" aria-pressed="false">Night Mode</button>
+          <button class="preset" type="button" data-preset="Flat" aria-pressed="false">Flat</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap">
+        <div class="grid section__head">
+          <p class="label"><span class="idx">02</span> Effects</p>
+          <div>
+            <h2>Five effects, one slider each.</h2>
+            <p class="lead">The effects run after the equalizer, in this order, then through a limiter. Each slider goes from 0 (off) to 100.</p>
+          </div>
+        </div>
+        <div class="grid">
+          <div class="body-col">
+            <div class="rows">
+              <div class="row"><div><h3>Fidelity</h3><span class="label">Exciter above 3 kHz</span></div><p>Splits off the treble, adds soft harmonics to it and blends it back in. Restores the detail that compressed streams and small speakers lose.</p></div>
+              <div class="row"><div><h3>Ambiance</h3><span class="label">Stereo reverb</span></div><p>A compact room reverb (parallel combs and allpass diffusion, after Freeverb) mixed in under the dry sound, for a sense of space.</p></div>
+              <div class="row"><div><h3>Dynamic Boost</h3><span class="label">Compressor with makeup gain</span></div><p>Brings quiet passages up and holds loud ones back, with proper attack and release, so dialogue and soft music stay audible.</p></div>
+              <div class="row"><div><h3>3D Surround</h3><span class="label">Mid/side widening</span></div><p>Widens the stereo image up to twice its width. Only the side signal changes, so centred voices stay put and mono playback is unaffected.</p></div>
+              <div class="row"><div><h3>HyperBass</h3><span class="label">Low shelf at 110 Hz</span></div><p>Up to +6 dB below 110 Hz, on top of the EQ. Deliberately moderate, because the bass presets already lift the low bands.</p></div>
+              <div class="row"><div><h3>Limiter</h3><span class="label">Always on, last in the chain</span></div><p>A stereo-linked peak limiter catches what the boosts add, so the output never clips.</p></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap">
+        <div class="grid section__head">
+          <p class="label"><span class="idx">03</span> Presets</p>
+          <div>
+            <h2>The ten presets, in numbers.</h2>
+            <p class="lead">Start from one, then adjust. Here is exactly what each one sets.</p>
+          </div>
+        </div>
+        <div class="grid">
+          <div class="body-col">
+            <div class="table-wrap"><table>
+              <caption class="label" style="text-align:left;caption-side:top;padding-bottom:12px">Equalizer gain per band, in dB</caption>
+              <thead><tr><th scope="col">Preset</th><th scope="col" class="num">32</th><th scope="col" class="num">64</th><th scope="col" class="num">125</th><th scope="col" class="num">250</th><th scope="col" class="num">500</th><th scope="col" class="num">1k</th><th scope="col" class="num">2k</th><th scope="col" class="num">4k</th><th scope="col" class="num">8k</th><th scope="col" class="num">16k</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Flat</th><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td></tr>
+                <tr><th scope="row">Music</th><td class="num">+3</td><td class="num">+2</td><td class="num">+1</td><td class="num">0</td><td class="num">-1</td><td class="num">0</td><td class="num">+2</td><td class="num">+3</td><td class="num">+3</td><td class="num">+2</td></tr>
+                <tr><th scope="row">Movies</th><td class="num">+4</td><td class="num">+3</td><td class="num">+2</td><td class="num">0</td><td class="num">-1</td><td class="num">0</td><td class="num">+1</td><td class="num">+2</td><td class="num">+3</td><td class="num">+4</td></tr>
+                <tr><th scope="row">Gaming</th><td class="num">+5</td><td class="num">+4</td><td class="num">+2</td><td class="num">+1</td><td class="num">0</td><td class="num">0</td><td class="num">+1</td><td class="num">+2</td><td class="num">+4</td><td class="num">+5</td></tr>
+                <tr><th scope="row">Podcast</th><td class="num">-1</td><td class="num">0</td><td class="num">+2</td><td class="num">+4</td><td class="num">+4</td><td class="num">+3</td><td class="num">+2</td><td class="num">+1</td><td class="num">0</td><td class="num">-1</td></tr>
+                <tr><th scope="row">Bass Boost</th><td class="num">+8</td><td class="num">+7</td><td class="num">+5</td><td class="num">+3</td><td class="num">0</td><td class="num">-1</td><td class="num">-1</td><td class="num">-1</td><td class="num">-2</td><td class="num">-2</td></tr>
+                <tr><th scope="row">Vocal Boost</th><td class="num">-2</td><td class="num">-1</td><td class="num">0</td><td class="num">+3</td><td class="num">+5</td><td class="num">+5</td><td class="num">+3</td><td class="num">+1</td><td class="num">0</td><td class="num">-1</td></tr>
+                <tr><th scope="row">Deep Bass</th><td class="num">+10</td><td class="num">+8</td><td class="num">+6</td><td class="num">+2</td><td class="num">0</td><td class="num">-1</td><td class="num">-2</td><td class="num">-2</td><td class="num">-3</td><td class="num">-3</td></tr>
+                <tr><th scope="row">Treble Boost</th><td class="num">-3</td><td class="num">-2</td><td class="num">-1</td><td class="num">0</td><td class="num">+1</td><td class="num">+2</td><td class="num">+4</td><td class="num">+6</td><td class="num">+7</td><td class="num">+8</td></tr>
+                <tr><th scope="row">Night Mode</th><td class="num">+2</td><td class="num">+2</td><td class="num">+1</td><td class="num">0</td><td class="num">-2</td><td class="num">-2</td><td class="num">-1</td><td class="num">0</td><td class="num">+1</td><td class="num">+2</td></tr>
+              </tbody>
+            </table></div>
+            <div class="table-wrap" style="margin-top:48px"><table>
+              <caption class="label" style="text-align:left;caption-side:top;padding-bottom:12px">Effect amounts, 0 to 100</caption>
+              <thead><tr><th scope="col">Preset</th><th scope="col" class="num">Fidelity</th><th scope="col" class="num">Ambiance</th><th scope="col" class="num">Dynamic Boost</th><th scope="col" class="num">3D Surround</th><th scope="col" class="num">HyperBass</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Flat</th><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td></tr>
+                <tr><th scope="row">Music</th><td class="num">65</td><td class="num">40</td><td class="num">50</td><td class="num">30</td><td class="num">45</td></tr>
+                <tr><th scope="row">Movies</th><td class="num">70</td><td class="num">75</td><td class="num">60</td><td class="num">80</td><td class="num">55</td></tr>
+                <tr><th scope="row">Gaming</th><td class="num">60</td><td class="num">50</td><td class="num">70</td><td class="num">90</td><td class="num">60</td></tr>
+                <tr><th scope="row">Podcast</th><td class="num">80</td><td class="num">20</td><td class="num">55</td><td class="num">10</td><td class="num">20</td></tr>
+                <tr><th scope="row">Bass Boost</th><td class="num">50</td><td class="num">30</td><td class="num">65</td><td class="num">20</td><td class="num">90</td></tr>
+                <tr><th scope="row">Vocal Boost</th><td class="num">85</td><td class="num">35</td><td class="num">50</td><td class="num">25</td><td class="num">15</td></tr>
+                <tr><th scope="row">Deep Bass</th><td class="num">45</td><td class="num">25</td><td class="num">70</td><td class="num">15</td><td class="num">95</td></tr>
+                <tr><th scope="row">Treble Boost</th><td class="num">75</td><td class="num">45</td><td class="num">45</td><td class="num">35</td><td class="num">10</td></tr>
+                <tr><th scope="row">Night Mode</th><td class="num">55</td><td class="num">60</td><td class="num">35</td><td class="num">40</td><td class="num">30</td></tr>
+              </tbody>
+            </table></div>
+            <p class="note">Move any slider and the preset becomes Custom. Your settings are kept between launches.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap">
+        <div class="grid section__head">
+          <p class="label"><span class="idx">04</span> In the background</p>
+          <div>
+            <h2>Close the window. The sound stays.</h2>
+          </div>
+        </div>
+        <div class="grid">
+          <div class="body-col">
+            <div class="rows">
+              <div class="row"><h3>Tray icon</h3><p>Closing the window leaves processing running, with a tray icon to reopen the window, switch processing on or off, or quit. It is on by default where the desktop shows tray icons: Ubuntu, KDE Plasma, Cinnamon, Xfce, MATE and Budgie.</p></div>
+              <div class="row"><h3>No window, no cost</h3><p>In the background the window is closed for real, not hidden, so its web view and all its work are gone. Only the audio engine runs.</p></div>
+              <div class="row"><h3>Start at login</h3><p>Settings → Start at login adds a standard autostart entry that starts FXSound without its window. It works in every package, the Snap included.</p></div>
+              <div class="row"><h3>Light on the battery</h3><p>The spectrum stops drawing in silence, when bypassed, and when the window is minimized or covered, Wayland included. It draws at half rate while another window has focus, and can be switched off.</p></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap">
+        <div class="grid section__head">
+          <p class="label"><span class="idx">05</span> Devices and safety</p>
+          <div>
+            <h2>It follows your devices and cleans up after itself.</h2>
+          </div>
+        </div>
+        <div class="grid">
+          <div class="body-col">
+            <div class="rows">
+              <div class="row"><h3>Follows your output</h3><p>Pick speakers or headphones in FXSound or in your system’s sound settings; FXSound follows either. Plug in headphones and the sound moves to them; unplug them and it falls back.</p></div>
+              <div class="row"><h3>Volume keys keep working</h3><p>System volume and mute act on the FXSound device and reach your speakers as before.</p></div>
+              <div class="row"><h3>Clean bypass</h3><p>The power button crossfades between processed and original sound instead of muting, so toggling never pops.</p></div>
+              <div class="row"><h3>Puts things back</h3><p>Quitting removes the FXSound device and restores your previous output. After a crash, the next launch cleans up. If the audio server restarts, FXSound reconnects by itself.</p></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap">
+        <div class="grid section__head">
+          <p class="label"><span class="idx">06</span> Languages</p>
+          <div>
+            <h2>Twelve languages.</h2>
+          </div>
+        </div>
+        <div class="grid">
+          <div class="body-col">
+            <div class="prose">
+              <p>English, Deutsch, Español, Français, Italiano, Polski, Português (Brasil), Türkçe, Русский, Українська, 日本語 and 简体中文, for the window and the tray menu. English is the default; choose another in Settings → Language.</p>
+              <p>Spotted a clumsy translation? <a href="https://github.com/Raul909/FXSound_For_Linux/blob/main/src/i18n.js">Corrections from native speakers are welcome.</a></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap">
+        <div class="grid section__head">
+          <p class="label"><span class="idx">07</span> Under the hood</p>
+          <div>
+            <h2>Built to be trusted with your audio.</h2>
+          </div>
+        </div>
+        <div class="grid">
+          <div class="body-col">
+            <div class="rows">
+              <div class="row"><h3>Rust audio engine</h3><p>The DSP and the audio-server connection are written in Rust and run on their own threads, so a slow or restarting audio server never freezes the window. The interface is a small Tauri app.</p></div>
+              <div class="row"><h3>Tested on real audio servers</h3><p>Every change is tested end to end against real PipeWire and PulseAudio servers on Ubuntu 22.04, Ubuntu 24.04 and Arch: one copy of each sound, no echo, volume and mute, device changes, crashes and server restarts. The Snap is built and launched under strict confinement.</p></div>
+              <div class="row"><h3>Private by design</h3><p>No account, no ads and no telemetry. FXSound doesn’t need the network at all.</p></div>
+              <div class="row"><h3>Open source</h3><p>MIT licensed, on <a class="link" href="https://github.com/Raul909/FXSound_For_Linux">GitHub</a>. Bug reports, presets, translations and code are welcome.</p></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="foot">
+    <div class="wrap">
+      <div class="grid foot__cols">
+        <div class="foot__about">
+          <p class="label">FXSound for Linux 1.3.1</p>
+          <p style="margin-top:10px">A free, open-source equalizer and sound enhancer for the Linux desktop. An independent project inspired by FXSound for Windows, not affiliated with FXSound Ltd.</p>
+        </div>
+        <div class="foot__col">
+          <p class="label">Product</p>
+          <a href="/features/">Features</a>
+          <a href="/download/">Download</a>
+          <a href="/compare/">Compare</a>
+          <a href="/changelog/">Changelog</a>
+        </div>
+        <div class="foot__col">
+          <p class="label">Elsewhere</p>
+          <a href="https://snapcraft.io/fxsound-linux">Snap Store</a>
+          <a href="https://github.com/Raul909/FXSound_For_Linux">GitHub</a>
+          <a href="/help/">Help</a>
+          <a href="https://github.com/Raul909/FXSound_For_Linux/issues">Report a bug</a>
+        </div>
+      </div>
+      <div class="foot__mark" aria-hidden="true">FXSound<span>.</span></div>
+      <div class="foot__base"><span>MIT License · No accounts, ads or telemetry in the app</span><span>Made by its contributors</span></div>
+    </div>
+  </footer>
+  <script src="/assets/site.js" defer></script>
+</body>
+</html>

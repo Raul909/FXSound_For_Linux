@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Help and FAQ | FXSound for Linux</title>
+  <meta name="description" content="Answers and troubleshooting for FXSound for Linux: the FXSound output device, background mode, start at login, the Snap on PulseAudio, no sound after a crash, AppImage problems and reporting bugs.">
+  <link rel="canonical" href="https://fxsound-linux.pages.dev/help/">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="preload" href="/assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/site.css">
+  <meta name="theme-color" content="#f3f1ec">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="FXSound for Linux">
+  <meta property="og:url" content="https://fxsound-linux.pages.dev/help/">
+  <meta property="og:title" content="Help and FAQ | FXSound for Linux">
+  <meta property="og:description" content="Answers and troubleshooting for FXSound for Linux: the FXSound output device, background mode, start at login, the Snap on PulseAudio, no sound after a crash, AppImage problems and reporting bugs.">
+  <meta property="og:image" content="https://fxsound-linux.pages.dev/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-MYEP23FWJC"></script>
+  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-MYEP23FWJC');</script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://fxsound-linux.pages.dev/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Help",
+      "item": "https://fxsound-linux.pages.dev/help/"
+    }
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Will it work on my distro?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "On any 64-bit x86 Linux desktop with PipeWire or PulseAudio: Ubuntu, Linux Mint, Debian, Pop!_OS, Fedora, Arch, Manjaro, openSUSE and others. The .deb, .rpm and AppImage work with both audio servers; the Snap needs PipeWire."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why is my sound output now called “FXSound”?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "That is how FXSound reaches every app: they play into the FXSound device, and FXSound plays the processed sound on your speakers or headphones. Choose your real device in FXSound’s Output device menu or in your system’s sound settings, and FXSound follows. When it quits, your previous output comes back."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "I closed the window. Is FXSound still running?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "If your desktop shows tray icons (Ubuntu, KDE Plasma, Cinnamon, Xfce and most others), yes: your sound stays enhanced, and the FXSound tray icon reopens the window, switches processing off or quits. You can change this in Settings → Keep running when closed. On desktops without a tray, such as plain GNOME, closing quits unless you turn that option on; then open FXSound from the app menu to get the window back. Settings → Quit FXSound always quits."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can it start when I log in?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes: Settings → Start at login. FXSound then starts in the background without its window, in every package, the Snap included."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does it drain my battery?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. The audio engine is light, and the spectrum stops drawing in silence, when bypassed and whenever the window is hidden or covered. In the background there is no window at all. You can also switch the spectrum off in Settings."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I use it in my language?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Settings → Language offers English, Deutsch, Español, Français, Italiano, Polski, Português (Brasil), Türkçe, Русский, Українська, 日本語 and 简体中文. Corrections are welcome."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I run it alongside EasyEffects?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Not at the same time: your audio would be processed twice. Quit one before using the other. See FXSound vs EasyEffects ."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Is this the official FXSound?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. It is an independent, open-source project inspired by FXSound for Windows, with its own audio engine. It is not affiliated with FXSound Ltd."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "I hear nothing after FXSound crashed or was killed",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "FXSound removes its device when it quits. If it was killed outright, the FXSound device can stay your default output with nothing behind it. Start FXSound again (it cleans up), or choose your speakers in the sound settings, or run: pactl unload-module $(pactl list short modules | awk '/sink_name=fxsound_sink/{print $1}')"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "The status bar says “Waiting for the audio server…”",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "FXSound can’t reach PipeWire or PulseAudio and keeps retrying. Check that pactl info works. On PipeWire, restart it with: systemctl --user restart pipewire pipewire-pulse wireplumber In the Snap, also allow recording: sudo snap connect fxsound-linux:audio-record ."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "The Snap says PulseAudio doesn’t allow this",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Your system runs Ubuntu’s PulseAudio (Ubuntu 22.04, Linux Mint 21), which lets snaps play and record but not add audio devices, and no snap permission changes that. Install the .deb or the AppImage instead."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Sound comes from the wrong device",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Choose the device in FXSound’s Output device menu or in your desktop’s sound settings; FXSound follows either and remembers it. Apps you sent to a specific device yourself, for example in pavucontrol, stay there and bypass FXSound."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "The AppImage won’t start",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Make it executable with chmod +x . If it reports a FUSE error, install libfuse2 , or extract it and run it directly: ./fxsound-linux_*.AppImage --appimage-extract ./squashfs-root/AppRun If the window stays blank, run it from a terminal and open an issue with the output."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How do I report a bug?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Run fxsound-linux from a terminal and include its output, or attach the log from ~/.local/share/com.fxsound.linux/logs/ , and open an issue on GitHub . Mention your distro, desktop and audio server."
+      }
+    }
+  ]
+}
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <div class="wrap top__in">
+      <a class="brand" href="/"><img src="/favicon.svg" alt="" width="28" height="28">FXSound <span>for Linux</span></a>
+      <nav class="nav" aria-label="Main">
+        <a href="/features/">Features</a>
+        <a href="/download/">Download</a>
+        <a href="/compare/">Compare</a>
+        <a href="/help/" aria-current="page">Help</a>
+        <a href="/changelog/">Changelog</a>
+        <a class="nav__gh" href="https://github.com/Raul909/FXSound_For_Linux">GitHub <span data-stars></span></a>
+      </nav>
+      <a class="btn" href="/download/">Download</a>
+      <details class="menu">
+        <summary>Menu</summary>
+        <nav aria-label="Main">
+          <a href="/features/">Features</a>
+          <a href="/download/">Download</a>
+          <a href="/compare/">Compare</a>
+          <a href="/help/" aria-current="page">Help</a>
+          <a href="/changelog/">Changelog</a>
+          <a href="https://github.com/Raul909/FXSound_For_Linux">GitHub</a>
+        </nav>
+      </details>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="page-head">
+      <div class="wrap">
+        <p class="crumbs"><a href="/">Home</a> / Help</p>
+        <h1 class="page-title">Help and answers</h1>
+        <p class="lead">Common questions first, then fixes for the problems people actually run into. Still stuck? Open an issue on GitHub.</p>
+      </div>
+    </section>
+
+    <section class="section" id="faq">
+      <div class="wrap">
+        <div class="grid section__head">
+          <p class="label"><span class="idx">01</span> FAQ</p>
+          <div>
+            <h2>Questions</h2>
+          </div>
+        </div>
+        <div class="grid">
+          <div class="body-col">
+<div class="faq">
+              <details>
+                <summary>Will it work on my distro?</summary>
+                <div class="prose"><p>On any 64-bit x86 Linux desktop with PipeWire or PulseAudio: Ubuntu, Linux Mint, Debian, Pop!_OS, Fedora, Arch, Manjaro, openSUSE and others. The .deb, .rpm and AppImage work with both audio servers; the Snap needs PipeWire.</p></div>
+              </details>
+              <details>
+                <summary>Why is my sound output now called “FXSound”?</summary>
+                <div class="prose"><p>That is how FXSound reaches every app: they play into the FXSound device, and FXSound plays the processed sound on your speakers or headphones. Choose your real device in FXSound’s Output device menu or in your system’s sound settings, and FXSound follows. When it quits, your previous output comes back.</p></div>
+              </details>
+              <details>
+                <summary>I closed the window. Is FXSound still running?</summary>
+                <div class="prose"><p>If your desktop shows tray icons (Ubuntu, KDE Plasma, Cinnamon, Xfce and most others), yes: your sound stays enhanced, and the FXSound tray icon reopens the window, switches processing off or quits. You can change this in Settings → Keep running when closed.</p><p>On desktops without a tray, such as plain GNOME, closing quits unless you turn that option on; then open FXSound from the app menu to get the window back. Settings → Quit FXSound always quits.</p></div>
+              </details>
+              <details>
+                <summary>Can it start when I log in?</summary>
+                <div class="prose"><p>Yes: Settings → Start at login. FXSound then starts in the background without its window, in every package, the Snap included.</p></div>
+              </details>
+              <details>
+                <summary>Does it drain my battery?</summary>
+                <div class="prose"><p>No. The audio engine is light, and the spectrum stops drawing in silence, when bypassed and whenever the window is hidden or covered. In the background there is no window at all. You can also switch the spectrum off in Settings.</p></div>
+              </details>
+              <details>
+                <summary>Can I use it in my language?</summary>
+                <div class="prose"><p>Settings → Language offers English, Deutsch, Español, Français, Italiano, Polski, Português (Brasil), Türkçe, Русский, Українська, 日本語 and 简体中文. <a href="https://github.com/Raul909/FXSound_For_Linux/blob/main/src/i18n.js">Corrections are welcome.</a></p></div>
+              </details>
+              <details>
+                <summary>Can I run it alongside EasyEffects?</summary>
+                <div class="prose"><p>Not at the same time: your audio would be processed twice. Quit one before using the other. See <a href="/compare/">FXSound vs EasyEffects</a>.</p></div>
+              </details>
+              <details>
+                <summary>Is this the official FXSound?</summary>
+                <div class="prose"><p>No. It is an independent, open-source project inspired by FXSound for Windows, with its own audio engine. It is not affiliated with FXSound Ltd.</p></div>
+              </details>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="troubleshooting">
+      <div class="wrap">
+        <div class="grid section__head">
+          <p class="label"><span class="idx">02</span> Troubleshooting</p>
+          <div>
+            <h2>Fixes</h2>
+          </div>
+        </div>
+        <div class="grid">
+          <div class="body-col">
+<div class="faq">
+              <details>
+                <summary>I hear nothing after FXSound crashed or was killed</summary>
+                <div class="prose"><p>FXSound removes its device when it quits. If it was killed outright, the FXSound device can stay your default output with nothing behind it. Start FXSound again (it cleans up), or choose your speakers in the sound settings, or run:</p><div class="code-wrap"><pre class="code">pactl unload-module $(pactl list short modules | awk &#x27;/sink_name=fxsound_sink/{print $1}&#x27;)</pre></div></div>
+              </details>
+              <details>
+                <summary>The status bar says “Waiting for the audio server…”</summary>
+                <div class="prose"><p>FXSound can’t reach PipeWire or PulseAudio and keeps retrying. Check that <code>pactl info</code> works. On PipeWire, restart it with:</p><div class="code-wrap"><pre class="code">systemctl --user restart pipewire pipewire-pulse wireplumber</pre></div><p>In the Snap, also allow recording: <code>sudo snap connect fxsound-linux:audio-record</code>.</p></div>
+              </details>
+              <details>
+                <summary>The Snap says PulseAudio doesn’t allow this</summary>
+                <div class="prose"><p>Your system runs Ubuntu’s PulseAudio (Ubuntu 22.04, Linux Mint 21), which lets snaps play and record but not add audio devices, and no snap permission changes that. Install the <a href="/download/#ubuntu">.deb</a> or the AppImage instead.</p></div>
+              </details>
+              <details>
+                <summary>Sound comes from the wrong device</summary>
+                <div class="prose"><p>Choose the device in FXSound’s Output device menu or in your desktop’s sound settings; FXSound follows either and remembers it. Apps you sent to a specific device yourself, for example in pavucontrol, stay there and bypass FXSound.</p></div>
+              </details>
+              <details>
+                <summary>The AppImage won’t start</summary>
+                <div class="prose"><p>Make it executable with <code>chmod +x</code>. If it reports a FUSE error, install <code>libfuse2</code>, or extract it and run it directly:</p><div class="code-wrap"><pre class="code">./fxsound-linux_*.AppImage --appimage-extract
+./squashfs-root/AppRun</pre></div><p>If the window stays blank, run it from a terminal and open an issue with the output.</p></div>
+              </details>
+              <details>
+                <summary>How do I report a bug?</summary>
+                <div class="prose"><p>Run <code>fxsound-linux</code> from a terminal and include its output, or attach the log from <code>~/.local/share/com.fxsound.linux/logs/</code>, and <a href="https://github.com/Raul909/FXSound_For_Linux/issues">open an issue on GitHub</a>. Mention your distro, desktop and audio server.</p></div>
+              </details>
+            </div>
+            <p class="more"><a href="https://github.com/Raul909/FXSound_For_Linux/issues/new">Open an issue on GitHub →</a></p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="foot">
+    <div class="wrap">
+      <div class="grid foot__cols">
+        <div class="foot__about">
+          <p class="label">FXSound for Linux 1.3.1</p>
+          <p style="margin-top:10px">A free, open-source equalizer and sound enhancer for the Linux desktop. An independent project inspired by FXSound for Windows, not affiliated with FXSound Ltd.</p>
+        </div>
+        <div class="foot__col">
+          <p class="label">Product</p>
+          <a href="/features/">Features</a>
+          <a href="/download/">Download</a>
+          <a href="/compare/">Compare</a>
+          <a href="/changelog/">Changelog</a>
+        </div>
+        <div class="foot__col">
+          <p class="label">Elsewhere</p>
+          <a href="https://snapcraft.io/fxsound-linux">Snap Store</a>
+          <a href="https://github.com/Raul909/FXSound_For_Linux">GitHub</a>
+          <a href="/help/">Help</a>
+          <a href="https://github.com/Raul909/FXSound_For_Linux/issues">Report a bug</a>
+        </div>
+      </div>
+      <div class="foot__mark" aria-hidden="true">FXSound<span>.</span></div>
+      <div class="foot__base"><span>MIT License · No accounts, ads or telemetry in the app</span><span>Made by its contributors</span></div>
+    </div>
+  </footer>
+  <script src="/assets/site.js" defer></script>
+</body>
+</html>

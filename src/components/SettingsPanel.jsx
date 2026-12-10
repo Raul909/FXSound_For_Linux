@@ -92,7 +92,7 @@ export default function SettingsPanel({ visualizer, onVisualizerChange, language
                         ))}
                     </select>
                     <svg aria-hidden="true" className="dropdown__arrow" width="10" height="6" viewBox="0 0 10 6">
-                        <path d="M0 0l5 6 5-6z" fill="#e63462" />
+                        <path d="M0 0l5 6 5-6z" fill="#8a8a96" />
                     </svg>
                 </div>
             </div>

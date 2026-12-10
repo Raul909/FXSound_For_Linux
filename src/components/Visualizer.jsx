@@ -71,8 +71,6 @@ const Spectrum = React.memo(function Spectrum({ powered }) {
     const poweredRef = useRef(powered);
     // Called when power comes back on, to leave the idle state at once.
     const wakeRef = useRef(null);
-    // Cache the CanvasGradient to avoid recreating it every frame
-    const gradientCacheRef = useRef(null);
     // Forces a repaint after something other than bar movement changed the
     // picture (power toggle, canvas resize).
     const needsRepaintRef = useRef(true);
@@ -82,21 +80,6 @@ const Spectrum = React.memo(function Spectrum({ powered }) {
         needsRepaintRef.current = true;
         wakeRef.current?.();
     }, [powered]);
-
-    // Create or retrieve the cached red gradient for bars
-    const getBarGradient = useCallback((ctx, h) => {
-        if (gradientCacheRef.current) {
-            return gradientCacheRef.current;
-        }
-        const grad = ctx.createLinearGradient(0, h, 0, 0);
-        grad.addColorStop(0, "#6b0f20");     // Deep dark red at base
-        grad.addColorStop(0.3, "#a11d38");   // Rich red
-        grad.addColorStop(0.6, "#e63462");   // FXSound accent red
-        grad.addColorStop(0.85, "#f7546f");  // Lighter red
-        grad.addColorStop(1, "#ff7a8a");     // Bright tip
-        gradientCacheRef.current = grad;
-        return grad;
-    }, []);
 
     /**
      * Match the canvas backing store to its CSS size times the device pixel
@@ -112,7 +95,6 @@ const Spectrum = React.memo(function Spectrum({ powered }) {
         if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
             canvas.width = pixelWidth;
             canvas.height = pixelHeight;
-            gradientCacheRef.current = null; // gradient is tied to the old size
         }
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         return cssWidth;
@@ -155,8 +137,8 @@ const Spectrum = React.memo(function Spectrum({ powered }) {
 
         ctx.clearRect(0, 0, w, h);
 
-        // Draw subtle horizontal baseline
-        ctx.strokeStyle = "rgba(230, 52, 98, 0.12)";
+        // Baseline
+        ctx.strokeStyle = "#1a1a25";
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(0, h - 1);
@@ -165,7 +147,6 @@ const Spectrum = React.memo(function Spectrum({ powered }) {
 
         const gap = 3;
         const barW = (w - gap * (BAR_COUNT - 1)) / BAR_COUNT;
-        const barGrad = isPowered ? getBarGradient(ctx, h) : null;
 
         for (let i = 0; i < BAR_COUNT; i++) {
             const barH = Math.max(2, display[i]);
@@ -174,7 +155,7 @@ const Spectrum = React.memo(function Spectrum({ powered }) {
 
             ctx.beginPath();
             if (SUPPORTS_ROUND_RECT) {
-                ctx.roundRect(x, y, barW, barH, isPowered ? [3, 3, 0, 0] : [1, 1, 0, 0]);
+                ctx.roundRect(x, y, barW, barH, [1.5, 1.5, 0, 0]);
             } else {
                 ctx.rect(x, y, barW, barH);
             }
@@ -187,22 +168,14 @@ const Spectrum = React.memo(function Spectrum({ powered }) {
                 continue;
             }
 
-            const intensity = Math.min(barH / 70, 1);
-
-            ctx.globalAlpha = 0.5 + intensity * 0.5;
-            ctx.fillStyle = barGrad;
+            // One flat colour; louder bars are more opaque.
+            ctx.globalAlpha = 0.55 + Math.min(barH / 70, 1) * 0.45;
+            ctx.fillStyle = "#e63462";
             ctx.fill();
-
-            // Top glow highlight on taller bars
-            if (barH > 8) {
-                ctx.globalAlpha = intensity * 0.4;
-                ctx.fillStyle = "#ff8a9a";
-                ctx.fillRect(x + 1, y, barW - 2, 2);
-            }
         }
         ctx.globalAlpha = 1;
         return true;
-    }, [getBarGradient, syncCanvasSize]);
+    }, [syncCanvasSize]);
 
     useEffect(() => {
         let cancelled = false;

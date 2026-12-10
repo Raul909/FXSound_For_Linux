@@ -154,15 +154,6 @@ const EQBand = memo(function EQBand({ freq, value, onChange, disabled }) {
                     }}
                 />
 
-                {/* Dashed vertical guide line */}
-                <svg className="eq-band__guide" width="2" height="160">
-                    <line
-                        x1="1" y1="0" x2="1" y2="160"
-                        stroke="#e33250" strokeWidth="1"
-                        strokeDasharray="5,2" opacity="0.25"
-                    />
-                </svg>
-
                 {/* Draggable thumb */}
                 <div
                     className="eq-band__thumb"

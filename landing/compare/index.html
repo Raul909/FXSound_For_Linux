@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FXSound vs EasyEffects: which Linux equalizer should you use?</title>
+  <meta name="description" content="An honest comparison of FXSound for Linux and EasyEffects, the two popular system-wide equalizers for Linux, plus JamesDSP: approach, audio servers, microphone effects, packages and license.">
+  <link rel="canonical" href="https://fxsound-linux.pages.dev/compare/">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="preload" href="/assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/site.css">
+  <meta name="theme-color" content="#f3f1ec">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="FXSound for Linux">
+  <meta property="og:url" content="https://fxsound-linux.pages.dev/compare/">
+  <meta property="og:title" content="FXSound vs EasyEffects: which Linux equalizer should you use?">
+  <meta property="og:description" content="An honest comparison of FXSound for Linux and EasyEffects, the two popular system-wide equalizers for Linux, plus JamesDSP: approach, audio servers, microphone effects, packages and license.">
+  <meta property="og:image" content="https://fxsound-linux.pages.dev/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-MYEP23FWJC"></script>
+  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-MYEP23FWJC');</script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://fxsound-linux.pages.dev/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Compare",
+      "item": "https://fxsound-linux.pages.dev/compare/"
+    }
+  ]
+}
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <div class="wrap top__in">
+      <a class="brand" href="/"><img src="/favicon.svg" alt="" width="28" height="28">FXSound <span>for Linux</span></a>
+      <nav class="nav" aria-label="Main">
+        <a href="/features/">Features</a>
+        <a href="/download/">Download</a>
+        <a href="/compare/" aria-current="page">Compare</a>
+        <a href="/help/">Help</a>
+        <a href="/changelog/">Changelog</a>
+        <a class="nav__gh" href="https://github.com/Raul909/FXSound_For_Linux">GitHub <span data-stars></span></a>
+      </nav>
+      <a class="btn" href="/download/">Download</a>
+      <details class="menu">
+        <summary>Menu</summary>
+        <nav aria-label="Main">
+          <a href="/features/">Features</a>
+          <a href="/download/">Download</a>
+          <a href="/compare/" aria-current="page">Compare</a>
+          <a href="/help/">Help</a>
+          <a href="/changelog/">Changelog</a>
+          <a href="https://github.com/Raul909/FXSound_For_Linux">GitHub</a>
+        </nav>
+      </details>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="page-head">
+      <div class="wrap">
+        <p class="crumbs"><a href="/">Home</a> / Compare</p>
+        <h1 class="page-title">FXSound vs EasyEffects</h1>
+        <p class="lead">Both are free, open source and process everything your desktop plays. They are built for different people. Here is how they differ, so you can pick the right one.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap">
+        <div class="grid section__head">
+          <p class="label"><span class="idx">01</span> Side by side</p>
+          <div>
+            <h2>At a glance</h2>
+          </div>
+        </div>
+        <div class="grid">
+          <div class="body-col">
+            <div class="table-wrap"><table>
+              <thead><tr><th scope="col"></th><th scope="col" class="us">FXSound for Linux</th><th scope="col">EasyEffects</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Made for</th><td>Better sound in one click: pick a preset and go</td><td>Building and tuning your own chain of effects</td></tr>
+                <tr><th scope="row">Controls</th><td>A 10-band EQ and five sliders on one screen</td><td>A configurable chain with detailed settings for every plugin</td></tr>
+                <tr><th scope="row">Effects</th><td>EQ, Fidelity, Ambiance, Dynamic Boost, 3D Surround, HyperBass, limiter</td><td>About 30, including multiband compression, convolution, crossfeed and noise reduction</td></tr>
+                <tr><th scope="row">Presets</th><td>Ten built in, for music, films, games, podcasts and more</td><td>Your own, or community preset packs</td></tr>
+                <tr><th scope="row">Microphone</th><td>Output only</td><td>Input effects for your microphone too</td></tr>
+                <tr><th scope="row">Audio server</th><td>PipeWire or PulseAudio</td><td>PipeWire (older PulseEffects releases covered PulseAudio)</td></tr>
+                <tr><th scope="row">Packages</th><td>Snap, .deb, .rpm, AppImage</td><td>Flatpak (Flathub), distro repositories</td></tr>
+                <tr><th scope="row">Background</th><td>Tray icon, start at login</td><td>Background service, start at login</td></tr>
+                <tr><th scope="row">License</th><td>MIT</td><td>GPL-3.0</td></tr>
+              </tbody>
+            </table></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap">
+        <div class="grid section__head">
+          <p class="label"><span class="idx">02</span> Which one</p>
+          <div>
+            <h2>Pick FXSound if…</h2>
+          </div>
+        </div>
+        <div class="grid">
+          <div class="body-col">
+            <div class="split">
+              <div class="prose">
+                <ul>
+                  <li>you want your music, films and games to sound better without learning audio engineering;</li>
+                  <li>you are still on PulseAudio, for example on Ubuntu 22.04 or Linux Mint 21;</li>
+                  <li>you prefer a Snap, .deb, .rpm or AppImage to Flatpak;</li>
+                  <li>you liked FXSound on Windows and want the same idea on Linux.</li>
+                </ul>
+              </div>
+              <div class="prose">
+                <h3 style="margin-bottom:12px">Pick EasyEffects if…</h3>
+                <ul>
+                  <li>you want to shape every stage of the signal yourself;</li>
+                  <li>you need effects on your microphone, such as noise reduction for calls;</li>
+                  <li>you want convolution, for example headphone correction from an impulse response.</li>
+                </ul>
+                <p><a href="https://github.com/wwmm/easyeffects">EasyEffects on GitHub</a></p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap">
+        <div class="grid section__head">
+          <p class="label"><span class="idx">03</span> Others</p>
+          <div>
+            <h2>What about JamesDSP?</h2>
+          </div>
+        </div>
+        <div class="grid">
+          <div class="body-col">
+            <div class="prose">
+              <p><a href="https://github.com/Audio4Linux/JDSP4Linux">JamesDSP for Linux</a> brings the Android audio engine of the same name to the desktop. It works with PipeWire and PulseAudio and offers bass boost, a convolver, crossfeed, a graphic EQ and Liveprog, its own scripting language for DSP. Like EasyEffects it suits people who enjoy tweaking; FXSound is the quicker path to a good default.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap">
+        <div class="grid section__head">
+          <p class="label"><span class="idx">04</span> Switching</p>
+          <div>
+            <h2>Moving from EasyEffects</h2>
+          </div>
+        </div>
+        <div class="grid">
+          <div class="body-col">
+            <ol class="steps">
+              <li><div><h3>Stop EasyEffects</h3><p>Turn off its start-at-login option and quit it, including its background service. Two equalizers at once process your audio twice.</p></div></li>
+              <li><div><h3>Install FXSound</h3><p><a class="link" href="/download/">Pick your package</a>; on most distros that is one command.</p></div></li>
+              <li><div><h3>Choose a preset</h3><p>Start with Music or Flat and adjust the ten bands to match the EQ you used before.</p></div></li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="foot">
+    <div class="wrap">
+      <div class="grid foot__cols">
+        <div class="foot__about">
+          <p class="label">FXSound for Linux 1.3.1</p>
+          <p style="margin-top:10px">A free, open-source equalizer and sound enhancer for the Linux desktop. An independent project inspired by FXSound for Windows, not affiliated with FXSound Ltd.</p>
+        </div>
+        <div class="foot__col">
+          <p class="label">Product</p>
+          <a href="/features/">Features</a>
+          <a href="/download/">Download</a>
+          <a href="/compare/">Compare</a>
+          <a href="/changelog/">Changelog</a>
+        </div>
+        <div class="foot__col">
+          <p class="label">Elsewhere</p>
+          <a href="https://snapcraft.io/fxsound-linux">Snap Store</a>
+          <a href="https://github.com/Raul909/FXSound_For_Linux">GitHub</a>
+          <a href="/help/">Help</a>
+          <a href="https://github.com/Raul909/FXSound_For_Linux/issues">Report a bug</a>
+        </div>
+      </div>
+      <div class="foot__mark" aria-hidden="true">FXSound<span>.</span></div>
+      <div class="foot__base"><span>MIT License · No accounts, ads or telemetry in the app</span><span>Made by its contributors</span></div>
+    </div>
+  </footer>
+  <script src="/assets/site.js" defer></script>
+</body>
+</html>
