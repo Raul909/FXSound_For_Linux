@@ -196,7 +196,9 @@ sox -n -r 48000 -c 2 /tmp/music.wav synth 60 pinknoise vol 0.05 2>/dev/null
 paplay /tmp/music.wav & MUSIC=$!
 music_on() { # the paplay stream is playing into sink $1
     local idx
-    idx=$(pactl list sink-inputs | awk '/^Sink Input #/{s=""} /^\tSink: /{s=$2} /application.name = "paplay"/{print s; exit}')
+    # By the player's process: another paplay (a voice into a fake
+    # microphone) may be playing at the same time.
+    idx=$(pactl list sink-inputs | awk -v pid="\"$MUSIC\"" '/^Sink Input #/{s=""} /^\tSink: /{s=$2} $1 == "application.process.id" && $3 == pid {print s; exit}')
     kill -0 "$MUSIC" 2>/dev/null && [ "$(pactl list short sinks | awk -v i="$idx" '$1==i{print $2}')" = "$1" ]
 }
 expect "(the music starts on the headphones)" wait_for 5 music_on hw_headphones

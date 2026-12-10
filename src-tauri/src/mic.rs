@@ -384,6 +384,8 @@ fn service_thread(
     // What a failed setup, a lost session or a crash may have left behind;
     // removed before reporting a shutdown as done.
     let mut unresolved: Option<String> = None;
+    // A default that couldn't be given back: a later scan can't fix that.
+    let mut restore_failed: Option<String> = None;
     loop {
         let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             let mut session = MicSession::open(
@@ -401,17 +403,18 @@ fn service_thread(
             preferred = session.preferred.clone();
             voice = session.voice;
             let closed = session.close();
-            Ok::<(End, Result<(), String>), String>((end, closed))
+            Ok::<_, String>((end, closed, session.restore_error.take()))
         }));
         levels.reset();
 
         match outcome {
-            Ok(Ok((End::Shutdown, closed))) => {
+            Ok(Ok((End::Shutdown, closed, _))) => {
                 ended.0.set(closed);
                 return;
             }
-            Ok(Ok((End::Lost(reason), closed))) => {
+            Ok(Ok((End::Lost(reason), closed, restore))) => {
                 unresolved = closed.err();
+                restore_failed = restore.or(restore_failed);
                 publisher.error(&reason);
                 retry = Duration::from_millis(500);
             }
@@ -425,10 +428,13 @@ fn service_thread(
 
         match rx.recv_timeout(retry) {
             Ok(Command::Shutdown) => {
-                ended.0.set(match unresolved.take() {
+                let cleaned = match unresolved.take() {
                     Some(_) => clean_up_leftovers(),
                     None => Ok(()),
-                });
+                };
+                ended
+                    .0
+                    .set(cleaned.and(restore_failed.take().map_or(Ok(()), Err)));
                 return;
             }
             Ok(Command::SetInput(source)) => preferred = source,
@@ -496,8 +502,11 @@ struct MicSession {
     no_input_until: Option<Instant>,
     /// Why the microphone in use can't be recorded, while it is retried.
     capture_error: Option<String>,
-    /// FXSound made itself the default and the server hasn't said so yet.
-    default_unconfirmed_until: Option<Instant>,
+    /// FXSound made itself the default and the server hasn't said so yet:
+    /// until when, and the default it may still report meanwhile.
+    stale_default: Option<(Instant, Option<String>)>,
+    /// Why the default couldn't be given back on close, if it couldn't.
+    restore_error: Option<String>,
 
     voice: VoiceConfig,
     processor: VoiceProcessor,
@@ -527,9 +536,9 @@ impl MicSession {
     ) -> Result<Self, String> {
         let mut session = Self::connect(voice, preferred, levels)?;
         if let Err(e) = session.set_up() {
-            if let Err(left) = session.close() {
-                *unresolved = Some(left);
-            }
+            // Whatever failed (even removing a crash's leftovers), a scan
+            // must confirm nothing is left before a shutdown reports done.
+            *unresolved = Some(session.close().err().unwrap_or_else(|| e.clone()));
             return Err(e);
         }
         *unresolved = None;
@@ -569,7 +578,8 @@ impl MicSession {
             input_retry_at: None,
             no_input_until: None,
             capture_error: None,
-            default_unconfirmed_until: None,
+            stale_default: None,
+            restore_error: None,
             voice,
             processor: VoiceProcessor::new(voice.mode, voice.auto_gain),
             levels,
@@ -608,10 +618,16 @@ impl MicSession {
 
         let server = self.server_info()?;
         let sources = self.sources()?;
+        // Given back as it was, whatever it is (even a monitor); only a real
+        // microphone is a candidate for recording.
+        self.restore_to = server
+            .default_source
+            .clone()
+            .filter(|n| n != MIC_SOURCE && sources.iter().any(|s| &s.name == n));
+        let previous_default = server.default_source.clone();
         self.original_default = server
             .default_source
             .filter(|n| sources.iter().any(|s| &s.name == n && is_mic_candidate(s)));
-        self.restore_to = self.original_default.clone();
         self.input = choose_input(
             &sources,
             self.preferred.as_deref(),
@@ -646,7 +662,7 @@ impl MicSession {
 
         // With the pipeline running, make it the microphone apps use.
         self.set_default_source(MIC_SOURCE)?;
-        self.default_unconfirmed_until = Some(Instant::now() + DEFAULT_SETTLE);
+        self.stale_default = Some((Instant::now() + DEFAULT_SETTLE, previous_default));
         self.subscribe();
         self.devices = mic_devices(&self.sources()?);
         Ok(())
@@ -772,9 +788,12 @@ impl MicSession {
                     *hit.borrow_mut() = Some(info.owner_module);
                 }
                 ListResult::Item(_) => {}
-                ListResult::End | ListResult::Error => *done.borrow_mut() = Some(()),
+                ListResult::End => *done.borrow_mut() = Some(true),
+                ListResult::Error => *done.borrow_mut() = Some(false),
             });
-        self.wait_for("the list of output devices", &slot)?;
+        if !self.wait_for("the list of output devices", &slot)? {
+            return Err("could not list the output devices".into());
+        }
         let owner = *found.borrow();
         Ok(owner.flatten())
     }
@@ -862,6 +881,7 @@ impl MicSession {
             match self.server_info() {
                 Ok(s) if s.default_source.as_deref() == Some(MIC_SOURCE) => {
                     if let Err(e) = self.restore_default() {
+                        self.restore_error = Some(e.clone());
                         problems.push(e);
                     }
                 }
@@ -869,7 +889,11 @@ impl MicSession {
                 Ok(_) => {}
                 // Unknown, so not changed; removing the FXSound Microphone
                 // below makes the server pick another if it was the default.
-                Err(e) => problems.push(format!("could not read the default microphone ({e})")),
+                Err(e) => {
+                    let e = format!("could not read the default microphone ({e})");
+                    self.restore_error = Some(e.clone());
+                    problems.push(e);
+                }
             }
             for module in [self.source_module.take(), self.sink_module.take()]
                 .into_iter()
@@ -901,7 +925,13 @@ impl MicSession {
     /// the FXSound Microphone is removed.
     fn restore_default(&mut self) -> Result<(), String> {
         match self.restore_to.clone() {
-            Some(target) => self.set_default_source(&target),
+            Some(target) => {
+                // Unplugged meanwhile: the server picks, as when there was none.
+                if !self.sources()?.iter().any(|s| s.name == target) {
+                    return Ok(());
+                }
+                self.set_default_source(&target)
+            }
             None if !self.input.is_empty() => {
                 let input = self.input.clone();
                 self.set_default_source(&input)
@@ -1177,12 +1207,19 @@ impl MicSession {
             let now = Instant::now();
             let retry_due = self.input_retry_at.is_none_or(|at| now >= at)
                 && self.no_input_until.is_none_or(|at| now >= at);
-            if self.default_unconfirmed_until.is_some_and(|at| now >= at) {
+            if self
+                .stale_default
+                .as_ref()
+                .is_some_and(|(at, _)| now >= *at)
+            {
                 // Still not reported: look once more, now taking it at its word.
-                self.default_unconfirmed_until = None;
+                self.stale_default = None;
                 self.changed.set(true);
             }
-            if self.changed.replace(false) || (!capture_alive && retry_due) {
+            // A switch that failed is tried again when its backoff ends, also
+            // while the previous microphone still records.
+            let switch_due = self.input_retry_at.is_some_and(|at| now >= at);
+            if self.changed.replace(false) || switch_due || (!capture_alive && retry_due) {
                 if let Err(e) = self.reconcile() {
                     return End::Lost(e);
                 }
@@ -1217,9 +1254,14 @@ impl MicSession {
         }
 
         match server.default_source.as_deref() {
-            Some(MIC_SOURCE) => self.default_unconfirmed_until = None,
-            // The server hasn't caught up with FXSound's own change yet.
-            Some(_) if self.default_unconfirmed_until.is_some() => {}
+            Some(MIC_SOURCE) => self.stale_default = None,
+            // The server hasn't caught up with FXSound's own change yet: the
+            // default from before is not a new choice (any other one is).
+            Some(d)
+                if self
+                    .stale_default
+                    .as_ref()
+                    .is_some_and(|(_, old)| old.as_deref() == Some(d)) => {}
             Some(other)
                 if sources
                     .iter()
@@ -1230,9 +1272,12 @@ impl MicSession {
                 log::info!("System microphone changed to {other}; following it");
                 self.preferred = Some(other.to_string());
                 self.restore_to = Some(other.to_string());
-                self.reassert_default();
+                self.reassert_default(Some(other.to_string()));
             }
-            _ => self.reassert_default(),
+            other => {
+                let other = other.map(str::to_string);
+                self.reassert_default(other);
+            }
         }
 
         let current_ok = self
@@ -1247,7 +1292,8 @@ impl MicSession {
         );
         match want {
             Some(want) if want != self.input || !current_ok => self.switch_input(&want),
-            Some(_) => {}
+            // Nothing to switch to: no retry pending.
+            Some(_) => self.input_retry_at = None,
             None => self.lose_input(),
         }
         self.devices = mic_devices(&sources);
@@ -1270,7 +1316,9 @@ impl MicSession {
         self.no_input_until = Some(Instant::now() + NO_INPUT_RETRY);
     }
 
-    fn reassert_default(&mut self) {
+    /// `observed`: the default the server reports now, which it may keep
+    /// reporting for a moment after the change.
+    fn reassert_default(&mut self, observed: Option<String>) {
         let now = Instant::now();
         self.reasserts
             .retain(|t| now.duration_since(*t) < REASSERT_WINDOW);
@@ -1280,7 +1328,7 @@ impl MicSession {
         }
         self.reasserts.push(now);
         match self.set_default_source(MIC_SOURCE) {
-            Ok(()) => self.default_unconfirmed_until = Some(Instant::now() + DEFAULT_SETTLE),
+            Ok(()) => self.stale_default = Some((Instant::now() + DEFAULT_SETTLE, observed)),
             Err(e) => log::warn!("Could not make the FXSound Microphone the default again: {e}"),
         }
     }
@@ -1324,15 +1372,15 @@ impl MicSession {
     fn describe(&self, status: &mut MicStatus) {
         status.devices = self.devices.clone();
         status.preferred = self.preferred.clone();
-        if self.input.is_empty() {
-            status.state = MicState::Error;
-            status.message = Some(user_message("no microphone was found").to_string());
-            status.hint = None;
-            status.input = None;
-        } else if let Some(reason) = &self.capture_error {
+        if let Some(reason) = &self.capture_error {
             status.state = MicState::Error;
             status.message = Some(user_message(reason).to_string());
             status.hint = user_hint(reason).map(str::to_string);
+            status.input = None;
+        } else if self.input.is_empty() {
+            status.state = MicState::Error;
+            status.message = Some(user_message("no microphone was found").to_string());
+            status.hint = None;
             status.input = None;
         } else {
             status.state = MicState::Running;

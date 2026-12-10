@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { call, subscribe } from "../tauri";
 import { useT } from "../i18n";
 import Option from "./Option";
@@ -59,18 +59,25 @@ export default function MicrophonePanel() {
         };
     }, [running]);
 
-    const update = useCallback((command, args) => {
-        call(command, args).then(setMic).catch(console.error);
+    // Only the answer to the latest request is shown: an older one arriving
+    // late must not bring back an older state.
+    const latest = useRef(0);
+    const request = useCallback((command, args) => {
+        const id = ++latest.current;
+        return call(command, args).then((m) => { if (id === latest.current) setMic(m); });
     }, []);
+
+    const update = useCallback((command, args) => {
+        request(command, args).catch(console.error);
+    }, [request]);
 
     const setEnabled = useCallback((enabled) => {
         setBusy(true);
         setMic((m) => ({ ...m, enabled, status: enabled ? m.status : null }));
-        call("set_mic_enabled", { enabled })
-            .then(setMic)
+        request("set_mic_enabled", { enabled })
             .catch(console.error)
             .finally(() => setBusy(false));
-    }, []);
+    }, [request]);
 
     if (!mic) return null;
     const status = mic.status;
@@ -109,7 +116,7 @@ export default function MicrophonePanel() {
                                 aria-checked={mic.mode === m}
                                 className={`segmented__btn ${mic.mode === m ? "segmented__btn--on" : ""}`}
                                 onClick={() => update("set_mic_mode", { mode: m })}
-                                disabled={off}
+                                disabled={off || busy}
                             >
                                 {t(`micMode.${m}`)}
                             </button>
@@ -146,7 +153,7 @@ export default function MicrophonePanel() {
                     description={t("micAutoGainDesc")}
                     checked={mic.auto_gain}
                     onChange={(enabled) => update("set_mic_auto_gain", { enabled })}
-                    disabled={off}
+                    disabled={off || busy}
                 />
                 <Option
                     id="opt-mic-monitor"
@@ -154,7 +161,7 @@ export default function MicrophonePanel() {
                     description={t("micMonitorDesc")}
                     checked={mic.monitor}
                     onChange={(enabled) => update("set_mic_monitor", { enabled })}
-                    disabled={!running}
+                    disabled={!running || busy}
                 />
 
                 <div className="meters" aria-hidden="true">

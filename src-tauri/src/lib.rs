@@ -334,6 +334,9 @@ fn sync_mic(app: &AppHandle, wait: Duration) -> Option<&'static str> {
                 .is_some()
             {
                 log::warn!("The microphone is still switching off; not starting it yet");
+                // Saved off before the lock is released, so no other command
+                // (a mode change) can start it from the refused request.
+                state.settings.update(|s| s.mic.enabled = false);
                 return Some(MIC_STILL_STOPPING);
             }
             *state.mic_problem.lock().unwrap_or_else(|e| e.into_inner()) = None;
@@ -404,11 +407,13 @@ fn finish_stopping(state: &AppState, wait: Duration) {
     if stop == mic::Stop::Pending {
         return;
     }
+    // Only the caller that reaps it reports it: another may already have,
+    // and a newer session must not get an older warning.
     let mut slot = state.mic_stopping.lock().unwrap_or_else(|e| e.into_inner());
     if slot.as_ref().is_some_and(|s| Arc::ptr_eq(s, &service)) {
         *slot = None;
+        note_stop(state, &stop);
     }
-    note_stop(state, &stop);
 }
 
 #[tauri::command]
@@ -422,11 +427,8 @@ fn get_mic(state: State<AppState>) -> MicView {
 async fn set_mic_enabled(app: AppHandle, enabled: bool) -> MicView {
     let state = app.state::<AppState>();
     state.settings.update(|s| s.mic.enabled = enabled);
+    // If it couldn't start, sync_mic has switched it back off.
     let problem = sync_mic(&app, Duration::from_secs(3));
-    if enabled && problem.is_some() {
-        // It didn't start: show the switch off again, with the reason.
-        state.settings.update(|s| s.mic.enabled = false);
-    }
     let view = mic_view(&state);
     MicView {
         problem: problem.or(view.problem),
@@ -1090,24 +1092,25 @@ pub fn run() {
         RunEvent::Exit => {
             if let Some(state) = handle.try_state::<AppState>() {
                 // One budget for every wait, ending before the signal
-                // watchdog (5 s): the microphone first, to give apps their
-                // real microphone back, within 2 s; the sound output then
-                // gets all the time left.
+                // watchdog (5 s). The microphone is asked first, to give
+                // apps their real microphone back, and restores while the
+                // sound output does (inputs and outputs don't touch), so
+                // each can use whatever time the other leaves.
                 let start = std::time::Instant::now();
-                let left = |budget: Duration| budget.saturating_sub(start.elapsed());
+                let left = || Duration::from_millis(4500).saturating_sub(start.elapsed());
                 let mic = state.mic.lock().unwrap_or_else(|e| e.into_inner()).take();
-                if let Some(mic) = mic {
-                    mic.shutdown(left(Duration::from_secs(2)));
-                }
                 let stopping = state
                     .mic_stopping
                     .lock()
                     .unwrap_or_else(|e| e.into_inner())
                     .take();
-                if let Some(stopping) = stopping {
-                    stopping.shutdown(left(Duration::from_secs(2)));
+                for service in mic.iter().chain(stopping.as_deref()) {
+                    service.shutdown(Duration::ZERO);
                 }
-                state.audio.shutdown(left(Duration::from_millis(4500)));
+                state.audio.shutdown(left());
+                for service in mic.iter().chain(stopping.as_deref()) {
+                    service.finished(left());
+                }
                 state.settings.flush();
             }
             instance.lock().unwrap_or_else(|e| e.into_inner()).take();
