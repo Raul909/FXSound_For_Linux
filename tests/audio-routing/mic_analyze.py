@@ -93,9 +93,12 @@ def lag_of(a, b):
 
 def measure(src, rec, mic=None):
     x, y = read(src), read(rec)
+    if len(y) < SR:
+        print(json.dumps({"error": "the recording is empty"}))
+        return
     lag = lag_of(x, y)
     if lag < 0 or lag + len(x) > len(y) + SR:
-        print(json.dumps({"error": f"could not align (lag {lag})"}))
+        print(json.dumps({"error": f"could not align (lag {lag}): the recording started late or missed the speech"}))
         return
     y = np.concatenate([y, np.zeros(max(0, lag + len(x) - len(y)), dtype=np.float32)])
     result = {}

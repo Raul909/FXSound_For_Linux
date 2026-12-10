@@ -331,11 +331,14 @@ echo; echo "=== 11. Microphone: the FXSound Microphone, with noise suppression"
 # Fake microphones that play a recording: a null sink, and its monitor
 # remapped into a real source (FXSound's own microphone is built the same
 # way, so this also proves module-remap-source works on this server).
+# Quoted as FXSound quotes its own (mic.rs): PulseAudio's argument parser
+# ends an unquoted value at the first space, so a description with spaces
+# must reach it as 'device.description="…"'.
 add_mic() { # <name> <description>
-    pactl load-module module-null-sink sink_name="${1}_feed" sink_properties="device.description='${2}-feed'" \
+    pactl load-module module-null-sink sink_name="${1}_feed" "sink_properties='device.description=\"$2 feed\"'" \
         rate=48000 channels=1 channel_map=mono >/dev/null
     pactl load-module module-remap-source master="${1}_feed.monitor" source_name="$1" \
-        source_properties="device.description='$2'" channels=1 channel_map=mono >/dev/null
+        "source_properties='device.description=\"$2\"'" channels=1 channel_map=mono >/dev/null
     for _ in $(seq 1 30); do pactl list short sources | awk '{print $2}' | grep -qx "$1" && return 0; sleep 0.1; done
 }
 source_count() { pactl list short sources | awk '{print $2}' | grep -cx "$1"; }
@@ -369,7 +372,9 @@ talk() {
     local mic; mic=$(mic_records)
     parecord --device="$mic" --channels=1 --rate=48000 --format=s16le --file-format=wav --latency-msec=10 /tmp/mic_raw.wav & local RAW=$!
     parecord --device=fxsound_mic --channels=1 --rate=48000 --format=s16le --file-format=wav --latency-msec=10 /tmp/mic_out.wav & local REC=$!
-    sleep 0.5
+    # PulseAudio's null sinks hand a new recording its first block late
+    # (about 1.6 s, see settle_output); let both recordings get going first.
+    if [ "$MODE" = pa ]; then sleep 2.5; else sleep 0.5; fi
     paplay --device="${mic}_feed" /tmp/mic_in.wav
     sleep 0.8
     kill -INT "$REC" "$RAW" 2>/dev/null; wait "$REC" "$RAW" 2>/dev/null

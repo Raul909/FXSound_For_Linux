@@ -16,10 +16,10 @@ APP_BIN="${APP_BIN:-$HERE/../../src-tauri/target/debug/fxsound-linux}"
 add_hw hw_builtin "Built-in Audio Analog Stereo"
 # And its microphone: a null sink whose monitor is remapped into a source,
 # playing a person reading aloud (src-tauri/tests/fixtures, public domain).
-pactl load-module module-null-sink sink_name=mic_feed sink_properties="device.description='mic-feed'" \
+pactl load-module module-null-sink sink_name=mic_feed "sink_properties='device.description=\"mic feed\"'" \
     rate=48000 channels=1 channel_map=mono >/dev/null
 pactl load-module module-remap-source master=mic_feed.monitor source_name=mic_builtin \
-    source_properties="device.description='Built-in Audio Analog Stereo'" channels=1 channel_map=mono >/dev/null
+    "source_properties='device.description=\"Built-in Audio Analog Stereo\"'" channels=1 channel_map=mono >/dev/null
 pactl set-default-source mic_builtin
 for _ in $(seq 1 50); do
     pactl set-default-sink hw_builtin 2>/dev/null
