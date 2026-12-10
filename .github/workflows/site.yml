@@ -1,0 +1,45 @@
+name: Website
+
+# Deploys landing/ to Cloudflare Pages production when it changes on main, so
+# a fix to the site doesn't wait for an app release. Releases deploy it as
+# well (release.yml). While main carries a version that isn't released yet,
+# this skips: the pages would link to download files that don't exist.
+on:
+  push:
+    branches: [main]
+    paths: ['landing/**', '.github/workflows/site.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: website
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # Production is main only, also when run by hand from another branch.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Is this version released?
+        id: released
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          latest=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)
+          if [ "v$version" = "$latest" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::main is at $version, the latest release is $latest: the release will deploy the site."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Deploy to Cloudflare Pages
+        if: steps.released.outputs.ok == 'true'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy landing --project-name=fxsound-linux --branch=main
