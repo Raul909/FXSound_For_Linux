@@ -67,6 +67,59 @@ pub struct Settings {
     pub run_in_background: Option<bool>,
     /// Interface language code (see `src/i18n.js`); English unless chosen.
     pub language: String,
+    /// Presets the user saved or imported, shown under the built-in ones.
+    pub custom_presets: Vec<CustomPreset>,
+}
+
+/// A preset the user saved or imported: a name, ten EQ gains and the five
+/// effect amounts. Names never clash with a built-in preset or "Custom".
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct CustomPreset {
+    pub name: String,
+    pub eq: [f32; 10],
+    pub effects: Effects,
+}
+
+impl Default for CustomPreset {
+    fn default() -> Self {
+        Self {
+            name: String::new(),
+            eq: [0.0; 10],
+            effects: Effects::default(),
+        }
+    }
+}
+
+impl CustomPreset {
+    /// Clamp the values like the engine does.
+    fn sanitized(mut self) -> Self {
+        self.eq = clamp_eq(self.eq);
+        self.effects = clamp_effects(self.effects);
+        self
+    }
+}
+
+fn clamp_eq(eq: [f32; 10]) -> [f32; 10] {
+    eq.map(|g| {
+        if g.is_finite() {
+            g.clamp(-12.0, 12.0)
+        } else {
+            0.0
+        }
+    })
+}
+
+fn clamp_effects(mut effects: Effects) -> Effects {
+    for (name, value) in effects.iter() {
+        let value = if value.is_finite() {
+            value.clamp(0.0, 100.0)
+        } else {
+            0.0
+        };
+        effects.set(name, value);
+    }
+    effects
 }
 
 impl Default for Settings {
@@ -80,6 +133,7 @@ impl Default for Settings {
             visualizer: true,
             run_in_background: None,
             language: "en".into(),
+            custom_presets: Vec::new(),
         }
     }
 }
@@ -88,22 +142,20 @@ impl Settings {
     /// Clamp values that may have been edited by hand to what the engine
     /// accepts, and drop anything that is not a number.
     pub(crate) fn sanitized(mut self) -> Self {
-        for gain in self.eq.iter_mut() {
-            *gain = if gain.is_finite() {
-                gain.clamp(-12.0, 12.0)
-            } else {
-                0.0
-            };
-        }
-        for (name, value) in self.effects.iter() {
-            let value = if value.is_finite() {
-                value.clamp(0.0, 100.0)
-            } else {
-                0.0
-            };
-            self.effects.set(name, value);
-        }
+        self.eq = clamp_eq(self.eq);
+        self.effects = clamp_effects(self.effects);
         self.preset = clean_preset(Some(self.preset));
+        // Keep the first of each name, drop invalid ones, and cap the list.
+        let mut kept: Vec<CustomPreset> = Vec::new();
+        for preset in std::mem::take(&mut self.custom_presets) {
+            if preset_name_ok(&preset.name)
+                && !kept.iter().any(|p| same_name(&p.name, &preset.name))
+                && kept.len() < MAX_CUSTOM_PRESETS
+            {
+                kept.push(preset.sanitized());
+            }
+        }
+        self.custom_presets = kept;
         self.output_device = self.output_device.filter(|d| !d.is_empty());
         if !crate::tray::is_language(&self.language) {
             self.language = "en".into();
@@ -118,6 +170,146 @@ pub fn clean_preset(preset: Option<String>) -> String {
     preset
         .filter(|p| !p.is_empty() && p.len() <= 64 && !p.chars().any(char::is_control))
         .unwrap_or_else(|| "Custom".into())
+}
+
+// ── Your presets ──
+
+/// Presets that ship with FXSound (`PRESETS` in `src/constants.js`) and the
+/// "Custom" placeholder: a saved or imported preset can't take these names.
+pub const BUILT_IN_PRESETS: [&str; 11] = [
+    "Flat",
+    "Music",
+    "Movies",
+    "Gaming",
+    "Podcast",
+    "Bass Boost",
+    "Vocal Boost",
+    "Deep Bass",
+    "Treble Boost",
+    "Night Mode",
+    "Custom",
+];
+
+/// Far more than anyone keeps; bounds the settings file.
+pub const MAX_CUSTOM_PRESETS: usize = 100;
+
+/// Errors the window translates (keys in `src/i18n.js`).
+pub const ERR_PRESET_NAME: &str = "error.presetName";
+pub const ERR_NOT_PRESET: &str = "error.notPreset";
+pub const ERR_NEWER_PRESET: &str = "error.newerPreset";
+pub const ERR_TOO_MANY_PRESETS: &str = "error.tooManyPresets";
+
+fn same_name(a: &str, b: &str) -> bool {
+    a.trim().to_lowercase() == b.trim().to_lowercase()
+}
+
+/// 1 to 64 printable characters, not only spaces, and not a built-in name.
+pub fn preset_name_ok(name: &str) -> bool {
+    !name.trim().is_empty()
+        && name.chars().count() <= 64
+        && !name.chars().any(char::is_control)
+        && !BUILT_IN_PRESETS.iter().any(|b| same_name(b, name))
+}
+
+/// Add a preset, or replace the one with the same name (in place, so the
+/// menu keeps its order).
+pub fn upsert_preset(list: &mut Vec<CustomPreset>, preset: CustomPreset) -> Result<(), String> {
+    let preset = CustomPreset {
+        name: preset.name.trim().to_string(),
+        ..preset.sanitized()
+    };
+    if !preset_name_ok(&preset.name) {
+        return Err(ERR_PRESET_NAME.into());
+    }
+    if let Some(existing) = list.iter_mut().find(|p| same_name(&p.name, &preset.name)) {
+        *existing = preset;
+    } else if list.len() >= MAX_CUSTOM_PRESETS {
+        return Err(ERR_TOO_MANY_PRESETS.into());
+    } else {
+        list.push(preset);
+    }
+    Ok(())
+}
+
+/// A name for an imported preset that can't be used as it is: a built-in
+/// name gets " (shared)" added, anything unusable becomes "Shared preset".
+pub fn importable_name(name: &str) -> String {
+    let name = name.trim();
+    if preset_name_ok(name) {
+        return name.to_string();
+    }
+    let shared: String = format!("{name} (shared)");
+    if !name.is_empty() && preset_name_ok(&shared) {
+        shared
+    } else {
+        "Shared preset".into()
+    }
+}
+
+// A preset file holds one preset, wrapped like a configuration file. The
+// website's EQ Lab (landing/eq/) writes the same format.
+const PRESET_FORMAT: &str = "fxsound-linux-preset";
+const PRESET_VERSION: u32 = 1;
+
+#[derive(Serialize, Deserialize)]
+struct PresetFile {
+    format: String,
+    version: u32,
+    name: String,
+    eq: [f32; 10],
+    #[serde(default)]
+    effects: Effects,
+}
+
+pub fn preset_json(preset: &CustomPreset) -> String {
+    let preset = preset.clone().sanitized();
+    let file = PresetFile {
+        format: PRESET_FORMAT.into(),
+        version: PRESET_VERSION,
+        name: preset.name,
+        eq: preset.eq,
+        effects: preset.effects,
+    };
+    serde_json::to_string_pretty(&file).expect("presets always serialize")
+}
+
+/// Read a preset file. Its name is made usable ([`importable_name`]) and its
+/// values clamped; anything that isn't a preset file is refused.
+pub fn read_preset(text: &str) -> Result<CustomPreset, String> {
+    let file: PresetFile = serde_json::from_str(text).map_err(|_| ERR_NOT_PRESET.to_string())?;
+    if file.format != PRESET_FORMAT {
+        return Err(ERR_NOT_PRESET.into());
+    }
+    if file.version > PRESET_VERSION {
+        return Err(ERR_NEWER_PRESET.into());
+    }
+    Ok(CustomPreset {
+        name: importable_name(&file.name),
+        eq: file.eq,
+        effects: file.effects,
+    }
+    .sanitized())
+}
+
+/// A file name for an exported preset: the preset's name with anything a
+/// file system might object to replaced.
+pub fn preset_file_name(name: &str) -> String {
+    let base: String = name
+        .trim()
+        .chars()
+        .map(|c| {
+            if c.is_alphanumeric() || " -_()".contains(c) {
+                c
+            } else {
+                '-'
+            }
+        })
+        .collect();
+    let base = base.trim();
+    format!(
+        "{}.fxsound-preset.json",
+        if base.is_empty() { "preset" } else { base }
+    )
 }
 
 // ── Export / import ──
@@ -489,6 +681,135 @@ mod tests {
             "the temporary file is renamed away"
         );
         let _ = std::fs::remove_dir_all(dir);
+    }
+
+    fn preset(name: &str) -> CustomPreset {
+        CustomPreset {
+            name: name.into(),
+            eq: [3.0, 2.0, 1.0, 0.0, -1.0, 0.0, 2.0, 3.0, 3.0, 2.0],
+            effects: Effects {
+                fidelity: 65.0,
+                ambiance: 40.0,
+                dynamic: 50.0,
+                surround: 30.0,
+                bass: 45.0,
+            },
+        }
+    }
+
+    #[test]
+    fn preset_file_round_trips() {
+        let p = preset("Warm vinyl");
+        assert_eq!(read_preset(&preset_json(&p)).unwrap(), p);
+    }
+
+    #[test]
+    fn the_website_format_reads() {
+        // What landing/eq/ downloads; effects may be missing.
+        let text = r#"{"format":"fxsound-linux-preset","version":1,"name":"Laptop",
+            "eq":[-4,-2,0,0,0,1,3,3,2,1]}"#;
+        let p = read_preset(text).unwrap();
+        assert_eq!(p.name, "Laptop");
+        assert_eq!(p.eq[6], 3.0);
+        assert_eq!(p.effects, Effects::default());
+    }
+
+    #[test]
+    fn preset_files_are_checked() {
+        assert_eq!(read_preset("{}").unwrap_err(), ERR_NOT_PRESET);
+        assert_eq!(
+            read_preset(&export_json(&sample())).unwrap_err(),
+            ERR_NOT_PRESET
+        );
+        let newer = preset_json(&preset("X")).replace("\"version\": 1", "\"version\": 2");
+        assert_eq!(read_preset(&newer).unwrap_err(), ERR_NEWER_PRESET);
+        let short = r#"{"format":"fxsound-linux-preset","version":1,"name":"X","eq":[1,2,3]}"#;
+        assert_eq!(read_preset(short).unwrap_err(), ERR_NOT_PRESET);
+        let loud = r#"{"format":"fxsound-linux-preset","version":1,"name":"X",
+            "eq":[99,0,0,0,0,0,0,0,0,-99],"effects":{"bass":500}}"#;
+        let p = read_preset(loud).unwrap();
+        assert_eq!((p.eq[0], p.eq[9], p.effects.bass), (12.0, -12.0, 100.0));
+    }
+
+    #[test]
+    fn imported_names_never_take_a_built_in_one() {
+        assert_eq!(importable_name("  Late night  "), "Late night");
+        assert_eq!(importable_name("music"), "music (shared)");
+        assert_eq!(importable_name("Custom"), "Custom (shared)");
+        assert_eq!(importable_name(""), "Shared preset");
+        assert_eq!(importable_name(&"x".repeat(80)), "Shared preset");
+        assert_eq!(importable_name("tab\there"), "Shared preset");
+    }
+
+    #[test]
+    fn saving_adds_or_replaces_by_name() {
+        let mut list = Vec::new();
+        upsert_preset(&mut list, preset("A")).unwrap();
+        upsert_preset(&mut list, preset("B")).unwrap();
+        let mut louder = preset("a ");
+        louder.eq[0] = 9.0;
+        upsert_preset(&mut list, louder).unwrap();
+        assert_eq!(list.len(), 2);
+        assert_eq!((list[0].name.as_str(), list[0].eq[0]), ("a", 9.0));
+        assert_eq!(
+            upsert_preset(&mut list, preset("Bass Boost")).unwrap_err(),
+            ERR_PRESET_NAME
+        );
+        assert_eq!(
+            upsert_preset(&mut list, preset("   ")).unwrap_err(),
+            ERR_PRESET_NAME
+        );
+    }
+
+    #[test]
+    fn saving_stops_at_the_limit() {
+        let mut list: Vec<CustomPreset> = (0..MAX_CUSTOM_PRESETS)
+            .map(|i| preset(&format!("P{i}")))
+            .collect();
+        assert_eq!(
+            upsert_preset(&mut list, preset("One more")).unwrap_err(),
+            ERR_TOO_MANY_PRESETS
+        );
+        // Replacing one still works at the limit.
+        upsert_preset(&mut list, preset("P0")).unwrap();
+    }
+
+    #[test]
+    fn hand_edited_presets_are_cleaned() {
+        let mut s = Settings::default();
+        let mut wild = preset("Ok");
+        wild.eq[0] = f32::NAN;
+        s.custom_presets = vec![
+            wild,
+            preset("ok"),
+            preset("Music"),
+            preset(""),
+            preset("Two"),
+        ];
+        let s = s.sanitized();
+        let names: Vec<&str> = s.custom_presets.iter().map(|p| p.name.as_str()).collect();
+        assert_eq!(names, ["Ok", "Two"]);
+        assert_eq!(s.custom_presets[0].eq[0], 0.0);
+    }
+
+    #[test]
+    fn exported_configuration_keeps_your_presets() {
+        let mut s = sample();
+        s.custom_presets = vec![preset("Mine")];
+        assert_eq!(
+            import_json(&export_json(&s)).unwrap().custom_presets,
+            s.custom_presets
+        );
+    }
+
+    #[test]
+    fn preset_file_names_are_safe() {
+        assert_eq!(
+            preset_file_name("Warm vinyl"),
+            "Warm vinyl.fxsound-preset.json"
+        );
+        assert_eq!(preset_file_name("a/b:c"), "a-b-c.fxsound-preset.json");
+        assert_eq!(preset_file_name("  "), "preset.fxsound-preset.json");
     }
 
     #[test]
