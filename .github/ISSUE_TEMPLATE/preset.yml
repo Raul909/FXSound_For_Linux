@@ -1,0 +1,43 @@
+name: Share a preset
+description: Submit an EQ preset for the community collection in the EQ Lab.
+title: "Preset: "
+labels: ["preset"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for sharing! The [EQ Lab](https://fxsound-linux.pages.dev/eq/) fills this in when you press "Submit to the community". Accepted presets are listed on its Community section for everyone to try.
+  - type: input
+    id: name
+    attributes:
+      label: Name
+      description: Up to 64 characters, not the name of a built-in preset.
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What is it for?
+      description: What it suits and what you listen on, in a sentence or two. For example "Lo-fi playlists on Sennheiser HD 600".
+    validations:
+      required: true
+  - type: textarea
+    id: preset
+    attributes:
+      label: Preset
+      description: The preset file's contents (format fxsound-linux-preset).
+      render: json
+    validations:
+      required: true
+  - type: input
+    id: link
+    attributes:
+      label: EQ Lab link
+      description: Optional. Lets reviewers listen to it in the browser.
+  - type: checkboxes
+    id: license
+    attributes:
+      label: License
+      options:
+        - label: I share this preset under the MIT License, like the rest of FXSound for Linux.
+          required: true

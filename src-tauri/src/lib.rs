@@ -18,6 +18,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager, RunEvent, State, WebviewWindowBuilder};
+use tauri_plugin_dialog::DialogExt as _;
 
 mod audio;
 mod autostart;
@@ -28,7 +29,7 @@ mod tray;
 
 use audio::{AudioEngine, EFFECT_NAMES};
 use pulse::{AudioService, RoutingStatus};
-use settings::{Settings, SettingsStore};
+use settings::{CustomPreset, Settings, SettingsStore};
 
 /// The window's label in `tauri.conf.json`.
 const MAIN_WINDOW: &str = "main";
@@ -146,10 +147,7 @@ fn apply_preset_state(
         }
     }
 
-    // A preset name is display text only; keep it short and printable.
-    let preset = preset
-        .filter(|p| !p.is_empty() && p.len() <= 64 && !p.chars().any(char::is_control))
-        .unwrap_or_else(|| "Custom".into());
+    let preset = settings::clean_preset(preset);
     state.settings.update(|s| {
         s.eq = eq;
         for (name, value) in effects {
@@ -291,6 +289,231 @@ fn set_language(state: State<AppState>, language: String) -> Result<(), String> 
 async fn set_autostart(enabled: bool) -> Result<bool, String> {
     autostart::set_enabled(enabled)?;
     Ok(autostart::is_enabled())
+}
+
+// ── Configuration files ──
+
+/// Text the window passes for a file dialog (title, file type name), in the
+/// interface language. Only shown to the user; kept short and printable.
+fn dialog_text(text: String, fallback: &str) -> String {
+    if text.is_empty() || text.chars().count() > 100 || text.chars().any(char::is_control) {
+        fallback.into()
+    } else {
+        text
+    }
+}
+
+/// Ask where to save, then write the configuration there. `Ok(false)` means
+/// the dialog was cancelled. The path is picked here, never sent by the page.
+#[tauri::command]
+async fn export_settings(app: AppHandle, title: String, filter: String) -> Result<bool, String> {
+    let Some(path) = app
+        .dialog()
+        .file()
+        .set_title(dialog_text(title, "Export configuration"))
+        .add_filter(dialog_text(filter, "FXSound configuration"), &["json"])
+        .set_file_name("fxsound-config.json")
+        .blocking_save_file()
+    else {
+        return Ok(false);
+    };
+    let mut path = path.into_path().map_err(|e| e.to_string())?;
+    if path.extension().is_none() {
+        path.set_extension("json");
+    }
+    let state = app.state::<AppState>();
+    let text = settings::export_json(&state.settings.get().unwrap_or_default());
+    settings::write_export(&path, &text).map_err(|e| e.to_string())?;
+    log::info!("Exported the configuration to {}", path.display());
+    Ok(true)
+}
+
+// ── Your presets ──
+//
+// Saved and imported presets live in the settings (`custom_presets`). Each
+// command returns the settings, so the window can show the list and the
+// preset in use as the backend now has them.
+
+/// Save the current EQ and effects under `name`, replacing a preset of the
+/// same name, and make it the preset in use.
+#[tauri::command]
+fn save_preset(state: State<AppState>, name: String) -> Result<Settings, String> {
+    let mut outcome = Err(settings::ERR_PRESET_NAME.to_string());
+    state.settings.update(|s| {
+        let preset = CustomPreset {
+            name: name.clone(),
+            eq: s.eq,
+            effects: s.effects.clone(),
+        };
+        outcome = settings::upsert_preset(&mut s.custom_presets, preset).map(|()| {
+            s.preset = name.trim().to_string();
+            s.clone()
+        });
+    });
+    outcome
+}
+
+/// Forget a saved preset. The sound doesn't change; if it was the preset in
+/// use, the controls show "Custom".
+#[tauri::command]
+fn delete_preset(state: State<AppState>, name: String) -> Settings {
+    let mut after = Settings::default();
+    state.settings.update(|s| {
+        s.custom_presets.retain(|p| p.name != name);
+        if s.preset == name {
+            s.preset = "Custom".into();
+        }
+        after = s.clone();
+    });
+    after
+}
+
+/// Ask for a preset file, add it to the saved presets and apply it. Returns
+/// the new settings, or `None` if the dialog was cancelled.
+#[tauri::command]
+async fn import_preset(
+    app: AppHandle,
+    title: String,
+    filter: String,
+) -> Result<Option<Settings>, String> {
+    let Some(path) = app
+        .dialog()
+        .file()
+        .set_title(dialog_text(title, "Import a preset"))
+        .add_filter(dialog_text(filter, "FXSound preset"), &["json"])
+        .blocking_pick_file()
+    else {
+        return Ok(None);
+    };
+    let path = path.into_path().map_err(|e| e.to_string())?;
+    let size = std::fs::metadata(&path).map_err(|e| e.to_string())?.len();
+    if size > settings::MAX_PRESET_BYTES {
+        return Err(settings::ERR_NOT_PRESET.into());
+    }
+    let text = std::fs::read_to_string(&path).map_err(|_| settings::ERR_NOT_PRESET.to_string())?;
+    let mut preset = settings::read_preset(&text)?;
+
+    let state = app.state::<AppState>();
+    let mut outcome = Err(settings::ERR_TOO_MANY_PRESETS.to_string());
+    state.settings.update(|s| {
+        preset.name = settings::name_for_import(&s.custom_presets, &preset);
+        outcome = settings::upsert_preset(&mut s.custom_presets, preset.clone()).map(|()| {
+            s.preset = preset.name.clone();
+            s.eq = preset.eq;
+            s.effects = preset.effects.clone();
+            s.clone()
+        });
+    });
+    let settings = outcome?;
+    {
+        let mut engine = state.engine();
+        for (band, &gain) in preset.eq.iter().enumerate() {
+            engine.set_eq_band(band, gain);
+        }
+        for (name, value) in preset.effects.iter() {
+            engine.set_effect(name, value);
+        }
+    }
+    log::info!(
+        "Imported the preset \"{}\" from {}",
+        preset.name,
+        path.display()
+    );
+    Ok(Some(settings))
+}
+
+/// Ask where to save, then write the sound in use as a preset file that
+/// another FXSound, or the website's EQ Lab, can open. `Ok(false)` means the
+/// dialog was cancelled.
+#[tauri::command]
+async fn export_preset(app: AppHandle, title: String, filter: String) -> Result<bool, String> {
+    let state = app.state::<AppState>();
+    let current = state.settings.get().unwrap_or_default();
+    let name = if current.preset == "Custom" {
+        "My preset".to_string()
+    } else {
+        current.preset.clone()
+    };
+    let preset = CustomPreset {
+        name,
+        eq: current.eq,
+        effects: current.effects,
+    };
+    let Some(path) = app
+        .dialog()
+        .file()
+        .set_title(dialog_text(title, "Export this preset"))
+        .add_filter(dialog_text(filter, "FXSound preset"), &["json"])
+        .set_file_name(settings::preset_file_name(&preset.name))
+        .blocking_save_file()
+    else {
+        return Ok(false);
+    };
+    let mut path = path.into_path().map_err(|e| e.to_string())?;
+    if path.extension().is_none() {
+        path.set_extension("json");
+    }
+    settings::write_export(&path, &settings::preset_json(&preset)).map_err(|e| e.to_string())?;
+    log::info!(
+        "Exported the preset \"{}\" to {}",
+        preset.name,
+        path.display()
+    );
+    Ok(true)
+}
+
+/// Ask for a configuration file and make it the current one. Returns the new
+/// settings, or `None` if the dialog was cancelled. The output device in use
+/// is kept: it belongs to this machine, not to the file.
+#[tauri::command]
+async fn import_settings(
+    app: AppHandle,
+    title: String,
+    filter: String,
+) -> Result<Option<Settings>, String> {
+    let Some(path) = app
+        .dialog()
+        .file()
+        .set_title(dialog_text(title, "Import configuration"))
+        .add_filter(dialog_text(filter, "FXSound configuration"), &["json"])
+        .blocking_pick_file()
+    else {
+        return Ok(None);
+    };
+    let path = path.into_path().map_err(|e| e.to_string())?;
+    let size = std::fs::metadata(&path).map_err(|e| e.to_string())?.len();
+    if size > settings::MAX_CONFIG_BYTES {
+        return Err(settings::ERR_NOT_CONFIG.into());
+    }
+    let text = std::fs::read_to_string(&path).map_err(|_| settings::ERR_NOT_CONFIG.to_string())?;
+    let imported = settings::import_json(&text)?;
+
+    let state = app.state::<AppState>();
+    {
+        let mut engine = state.engine();
+        for (band, &gain) in imported.eq.iter().enumerate() {
+            engine.set_eq_band(band, gain);
+        }
+        for (name, value) in imported.effects.iter() {
+            engine.set_effect(name, value);
+        }
+    }
+    // The device in use is read and kept inside the same update, so a device
+    // change reported meanwhile can't be overwritten by an older one.
+    let mut imported = imported;
+    state.settings.update(|s| {
+        let device = s.output_device.take();
+        *s = imported.clone();
+        s.output_device = device;
+        imported = s.clone();
+    });
+    // Power and language also show in the tray menu.
+    apply_power(&app, imported.powered);
+    if let Some(tray) = state.tray.get() {
+        tray.set_language(&imported.language);
+    }
+    log::info!("Imported the configuration from {}", path.display());
+    Ok(Some(imported))
 }
 
 /// Stop processing, restore the system's output and exit.
@@ -477,6 +700,9 @@ pub fn run() {
                 .rotation_strategy(tauri_plugin_log::RotationStrategy::KeepOne)
                 .build(),
         )
+        // Native file dialogs for exporting and importing the configuration,
+        // used from Rust only (the page never sees or chooses a path).
+        .plugin(tauri_plugin_dialog::init())
         .setup(move |app| {
             let config_file = app
                 .path()
@@ -573,6 +799,12 @@ pub fn run() {
             set_run_in_background,
             set_language,
             set_autostart,
+            export_settings,
+            import_settings,
+            save_preset,
+            delete_preset,
+            import_preset,
+            export_preset,
             quit,
         ])
         .build(tauri::generate_context!())

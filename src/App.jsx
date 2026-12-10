@@ -6,7 +6,12 @@ import EQBand from "./components/EQBand";
 import EffectSlider from "./components/EffectSlider";
 import Visualizer from "./components/Visualizer";
 import SettingsPanel from "./components/SettingsPanel";
+import PresetMenu from "./components/PresetMenu";
 import { DEFAULT_LANGUAGE, I18nContext, translator } from "./i18n";
+
+// A built-in preset name. Checked as an own key, so one of your presets
+// called "constructor" or "toString" is never mistaken for a built-in one.
+const isBuiltIn = (name) => Object.prototype.hasOwnProperty.call(PRESET_EQ, name);
 
 const TABS = [
   { id: "eq", label: "tabEq" },
@@ -41,6 +46,8 @@ export default function App() {
   const [preset, setPreset] = useState(INITIAL_PRESET);
   const [eq, setEq] = useState([...PRESET_EQ[INITIAL_PRESET]]);
   const [fx, setFx] = useState({ ...PRESET_FX[INITIAL_PRESET] });
+  // Presets the user saved or imported: [{ name, eq, effects }].
+  const [customPresets, setCustomPresets] = useState([]);
   // Live routing state from the backend: { state, message, devices, output }.
   // Devices are real sinks ({ name, description }) — never invented ones.
   const [audio, setAudio] = useState({ state: "starting", message: null, hint: null, devices: [], output: null });
@@ -48,6 +55,22 @@ export default function App() {
   const [visualizer, setVisualizer] = useState(true);
   const [language, setLanguage] = useState(DEFAULT_LANGUAGE);
   const t = useMemo(() => translator(language), [language]);
+
+  /**
+   * Bring the controls in line with settings the backend has already applied
+   * to the engine: the saved session at launch, or an imported file.
+   */
+  const showSettings = useCallback((saved) => {
+    const mine = saved.custom_presets || [];
+    const known = saved.preset === "Custom" || isBuiltIn(saved.preset) || mine.some((p) => p.name === saved.preset);
+    setCustomPresets(mine);
+    setPowered(saved.powered);
+    setPreset(known ? saved.preset : "Custom");
+    setEq([...saved.eq]);
+    setFx({ ...PRESET_FX.Flat, ...saved.effects });
+    setVisualizer(saved.visualizer !== false);
+    setLanguage(translator(saved.language).language);
+  }, []);
 
   // Restore the last session. The backend has already applied these values to
   // the engine before any audio flowed; this only brings the controls in line.
@@ -58,13 +81,7 @@ export default function App() {
       .then((saved) => {
         if (cancelled) return;
         if (saved) {
-          const known = saved.preset === "Custom" || PRESET_EQ[saved.preset];
-          setPowered(saved.powered);
-          setPreset(known ? saved.preset : "Custom");
-          setEq([...saved.eq]);
-          setFx({ ...PRESET_FX.Flat, ...saved.effects });
-          setVisualizer(saved.visualizer !== false);
-          setLanguage(translator(saved.language).language);
+          showSettings(saved);
         } else {
           call("apply_preset_state", {
             eqBands: PRESET_EQ[INITIAL_PRESET],
@@ -77,7 +94,7 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [showSettings]);
 
   // Follow the audio routing: output devices appear and disappear as they are
   // plugged in, and the backend reports problems instead of hanging.
@@ -105,19 +122,18 @@ export default function App() {
    * each value to the Rust backend.
    */
   const applyPreset = useCallback((name) => {
-    if (!PRESET_EQ[name]) return;
+    const mine = customPresets.find((p) => p.name === name);
+    const eqBands = isBuiltIn(name) ? PRESET_EQ[name] : mine?.eq;
+    const effects = isBuiltIn(name) ? PRESET_FX[name] : (mine && { ...PRESET_FX.Flat, ...mine.effects });
+    if (!eqBands || !effects) return;
 
     setPreset(name);
-    setEq([...PRESET_EQ[name]]);
-    setFx({ ...PRESET_FX[name] });
+    setEq([...eqBands]);
+    setFx({ ...effects });
 
     // Send all EQ band values and effect values to backend in one batch
-    call("apply_preset_state", {
-      eqBands: PRESET_EQ[name],
-      effects: PRESET_FX[name],
-      preset: name,
-    }).catch(console.error);
-  }, []);
+    call("apply_preset_state", { eqBands, effects, preset: name }).catch(console.error);
+  }, [customPresets]);
 
   /**
    * Toggle processing. Off is a bypass: audio keeps playing, unprocessed.
@@ -190,6 +206,10 @@ export default function App() {
         ...PRESETS.map((name) => ({ value: name, label: t(`preset.${name}`) })),
         // Shown only once the user has moved a slider off a named preset.
         ...(preset === "Custom" ? [{ value: "Custom", label: t("preset.Custom") }] : []),
+        // Saved and imported presets keep the name they were given.
+        ...(customPresets.length
+          ? [{ group: t("yourPresets"), options: customPresets.map((p) => ({ value: p.name, label: p.name })) }]
+          : []),
       ],
       onChange: applyPreset,
       // Like the sliders, presets only apply while processing is on.
@@ -207,7 +227,7 @@ export default function App() {
       // always be changed.
       disabled: !audio.devices.length,
     },
-  ], [preset, powered, audio, applyPreset, changeDevice, t]);
+  ], [preset, powered, audio, customPresets, applyPreset, changeDevice, t]);
 
   // Effect sliders: their keys in PRESET_FX, labelled in the current language
   const effectSliders = useMemo(
@@ -261,22 +281,38 @@ export default function App() {
             {dropdowns.map(({ id, label, value: val, options, onChange, disabled }) => (
               <div key={id} className="dropdown">
                 <div id={`dropdown-label-${id}`} className="dropdown__label">{label}</div>
-                <div className="dropdown__wrapper">
-                  <select
-                    value={val}
-                    onChange={(e) => onChange(e.target.value)}
-                    disabled={disabled}
-                    className="dropdown__select"
-                    title={disabled && !powered ? t("powerOnToAdjust") : undefined}
-                    aria-labelledby={`dropdown-label-${id}`}
-                  >
-                    {options.map(({ value: optValue, label: optLabel }) => (
-                      <option key={optValue} value={optValue}>{optLabel}</option>
-                    ))}
-                  </select>
-                  <svg aria-hidden="true" className="dropdown__arrow" width="10" height="6" viewBox="0 0 10 6">
-                    <path d="M0 0l5 6 5-6z" fill={disabled ? "#444" : "#8a8a96"} />
-                  </svg>
+                <div className="dropdown__row">
+                  <div className="dropdown__wrapper">
+                    <select
+                      value={val}
+                      onChange={(e) => onChange(e.target.value)}
+                      disabled={disabled}
+                      className="dropdown__select"
+                      title={disabled && !powered ? t("powerOnToAdjust") : undefined}
+                      aria-labelledby={`dropdown-label-${id}`}
+                    >
+                      {options.map((opt) => (opt.group
+                        ? (
+                          <optgroup key={opt.group} label={opt.group}>
+                            {opt.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                          </optgroup>
+                        )
+                        : <option key={opt.value} value={opt.value}>{opt.label}</option>
+                      ))}
+                    </select>
+                    <svg aria-hidden="true" className="dropdown__arrow" width="10" height="6" viewBox="0 0 10 6">
+                      <path d="M0 0l5 6 5-6z" fill={disabled ? "#444" : "#8a8a96"} />
+                    </svg>
+                  </div>
+                  {id === "PRESET" && (
+                    <PresetMenu
+                      preset={preset}
+                      eq={eq}
+                      fx={fx}
+                      customPresets={customPresets}
+                      onSettings={showSettings}
+                    />
+                  )}
                 </div>
               </div>
             ))}
@@ -373,6 +409,7 @@ export default function App() {
               onVisualizerChange={changeVisualizer}
               language={language}
               onLanguageChange={changeLanguage}
+              onImported={showSettings}
             />
           )}
         </div>
@@ -387,7 +424,8 @@ export default function App() {
           </div>
           <span className="status-bar__info" title={statusInfo}>{statusInfo}</span>
           <span className="status-bar__preset">
-            {t(`preset.${preset}`)}
+            {/* Built-in names are translated; your own presets keep theirs. */}
+            {isBuiltIn(preset) || preset === "Custom" ? t(`preset.${preset}`) : preset}
             <span className="status-bar__version">v{APP_VERSION}</span>
           </span>
         </div>

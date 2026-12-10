@@ -1,6 +1,6 @@
 name: fxsound-linux
 base: core22
-version: '1.3.1'
+version: '1.4.0'
 title: FXSound for Linux
 summary: System-wide equalizer, bass boost and sound enhancer for Linux
 description: |
@@ -15,6 +15,9 @@ description: |
   * Ten presets: Music, Movies, Gaming, Podcast, Bass Boost, Vocal Boost,
     Deep Bass, Treble Boost, Night Mode and Flat
   * A live spectrum, and a bypass button for before-and-after comparisons
+  * Save your own presets, and share them as a file or a link. Design one in
+    the browser and hear it first in the EQ Lab:
+    https://fxsound-linux.pages.dev/eq/
   * Follows your speakers and headphones; volume keys keep working
   * Runs from the system tray with its window closed, and can start at login
   * English, Deutsch, Español, Français, Italiano, Polski, Português
@@ -36,7 +39,7 @@ description: |
 
   Features: https://fxsound-linux.pages.dev/features/
   Help: https://fxsound-linux.pages.dev/help/
-  FXSound vs EasyEffects: https://fxsound-linux.pages.dev/compare/
+  Linux equalizers compared: https://fxsound-linux.pages.dev/compare/
 
   Free and open source (MIT). An independent project inspired by FXSound for
   Windows, not affiliated with FXSound Ltd.

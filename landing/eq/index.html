@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EQ Lab: design, hear and share an EQ preset for Linux | FXSound</title>
+  <meta name="description" content="Shape a 10-band EQ curve in your browser, hear it on a demo loop or your own music, get a suggested starting point, and share it as a link or a preset file for FXSound for Linux.">
+  <link rel="canonical" href="https://fxsound-linux.pages.dev/eq/">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="preload" href="/assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/site.css">
+  <meta name="theme-color" content="#f3f1ec">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="FXSound for Linux">
+  <meta property="og:url" content="https://fxsound-linux.pages.dev/eq/">
+  <meta property="og:title" content="EQ Lab: design, hear and share an EQ preset for Linux | FXSound">
+  <meta property="og:description" content="Shape a 10-band EQ curve in your browser, hear it on a demo loop or your own music, get a suggested starting point, and share it as a link or a preset file for FXSound for Linux.">
+  <meta property="og:image" content="https://fxsound-linux.pages.dev/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-MYEP23FWJC"></script>
+  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-MYEP23FWJC');</script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://fxsound-linux.pages.dev/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "EQ Lab",
+      "item": "https://fxsound-linux.pages.dev/eq/"
+    }
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "FXSound EQ Lab",
+  "url": "https://fxsound-linux.pages.dev/eq/",
+  "applicationCategory": "MultimediaApplication",
+  "browserRequirements": "Requires a browser with Web Audio",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  }
+}
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <div class="wrap top__in">
+      <a class="brand" href="/"><img src="/favicon.svg" alt="" width="28" height="28">FXSound <span>for Linux</span></a>
+      <nav class="nav" aria-label="Main">
+        <a href="/features/">Features</a>
+        <a href="/eq/" aria-current="page">EQ Lab</a>
+        <a href="/download/">Download</a>
+        <a href="/compare/">Compare</a>
+        <a href="/help/">Help</a>
+        <a href="/changelog/">Changelog</a>
+        <a class="nav__gh" href="https://github.com/Raul909/FXSound_For_Linux">GitHub <span data-stars></span></a>
+      </nav>
+      <a class="btn" href="/download/">Download</a>
+      <details class="menu">
+        <summary>Menu</summary>
+        <nav aria-label="Main">
+          <a href="/features/">Features</a>
+          <a href="/eq/" aria-current="page">EQ Lab</a>
+          <a href="/download/">Download</a>
+          <a href="/compare/">Compare</a>
+          <a href="/help/">Help</a>
+          <a href="/changelog/">Changelog</a>
+          <a href="https://github.com/Raul909/FXSound_For_Linux">GitHub</a>
+        </nav>
+      </details>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="page-head" style="padding-bottom:clamp(24px,3vw,40px)">
+      <div class="wrap">
+        <p class="crumbs"><a href="/">Home</a> / EQ Lab</p>
+        <h1 class="page-title">EQ Lab</h1>
+        <p class="lead">Shape a curve, hear it on a demo loop or your own music, and share it. It all runs in your browser: audio you open never leaves your computer.</p>
+      </div>
+    </section>
+
+    <section class="section section--tight" style="border-top:0;padding-top:0">
+      <div class="wrap">
+        <form class="suggest" data-suggest aria-label="Suggest a starting point">
+          <fieldset class="chips"><legend>You listen on</legend><label><input type="radio" name="device" value="laptop"><span>Laptop speakers</span></label><label><input type="radio" name="device" value="headphones" checked><span>Headphones</span></label><label><input type="radio" name="device" value="earbuds"><span>Earbuds</span></label><label><input type="radio" name="device" value="desktop"><span>Desktop speakers</span></label><label><input type="radio" name="device" value="tv"><span>TV or soundbar</span></label></fieldset>
+          <fieldset class="chips"><legend>Mostly</legend><label><input type="radio" name="content" value="music" checked><span>Music</span></label><label><input type="radio" name="content" value="movies"><span>Films and TV</span></label><label><input type="radio" name="content" value="games"><span>Games</span></label><label><input type="radio" name="content" value="voice"><span>Podcasts and calls</span></label></fieldset>
+          <fieldset class="chips"><legend>You'd like</legend><label><input type="radio" name="taste" value="balanced" checked><span>Balanced</span></label><label><input type="radio" name="taste" value="bass"><span>More bass</span></label><label><input type="radio" name="taste" value="voices"><span>Clearer voices</span></label><label><input type="radio" name="taste" value="sparkle"><span>More sparkle</span></label><label><input type="radio" name="taste" value="warm"><span>Warmer</span></label></fieldset>
+          <button class="btn" type="submit">Suggest a curve</button>
+        </form>
+
+        <div class="lab" data-lab>
+          <div class="eq lab__main">
+            <div class="lab__head">
+              <input class="lab__name" type="text" maxlength="64" aria-label="Preset name" placeholder="Name your preset" autocomplete="off" spellcheck="false">
+              <span class="label">Drag the handles · arrow keys work too</span>
+            </div>
+            <div class="lab__graph">
+              <canvas aria-hidden="true"></canvas>
+              <svg role="group" aria-label="Equalizer: ten bands from 32 Hz to 16 kHz, each from -12 to +12 dB"></svg>
+            </div>
+            <div class="eq__bands" aria-hidden="true"></div>
+            <div class="lab__transport">
+              <button class="btn btn--sm" type="button" data-act="play" aria-pressed="false">Play</button>
+              <button class="btn btn--sm btn--ghost" type="button" data-act="ab" aria-pressed="true" title="Compare with the original sound">FXSound on</button>
+              <button class="btn btn--sm btn--ghost" type="button" data-act="demo">Demo loop</button>
+              <button class="btn btn--sm btn--ghost" type="button" data-act="open-audio">Your own music…</button>
+              <span class="label lab__source">Demo loop (generated in your browser)</span>
+              <input type="file" accept="audio/*" data-file="audio" hidden>
+            </div>
+            <div class="lab__why" data-why-box hidden><p class="label" style="margin-bottom:8px">Why this curve</p><ul data-why></ul></div>
+          </div>
+
+          <div class="lab__side">
+            <div class="panel">
+              <h3>Effects</h3>
+              <div class="lab__fx"></div>
+              <p class="note" style="margin:0">The preview plays the ten EQ bands through the same filters as the app, and HyperBass through a close match (the browser’s shelf filter has a slightly different slope). The other effects are saved with the preset and applied by FXSound.</p>
+            </div>
+            <div class="panel">
+              <h3>Share it</h3>
+              <button class="btn" type="button" data-act="download">Download for FXSound</button>
+              <button class="btn btn--ghost" type="button" data-act="copy">Copy link</button>
+              <button class="btn btn--ghost" type="button" data-act="submit" title="Opens a GitHub issue with the preset filled in">Submit to the community</button>
+              <p class="lab__links"><button class="link-btn" type="button" data-act="open-preset">Open a preset file…</button> · <button class="link-btn" type="button" data-act="flat">Reset to flat</button></p>
+              <input type="file" accept=".json,application/json,audio/*" data-file="preset" hidden>
+              <p class="lab__status label" role="status" aria-live="polite"></p>
+            </div>
+            <div class="panel">
+              <h3>Use it in FXSound</h3>
+              <ol class="mini-steps">
+                <li>Download for FXSound.</li>
+                <li>In FXSound 1.4 or newer, click ⋯ beside Preset.</li>
+                <li>Choose Import preset. It is added under Your presets.</li>
+              </ol>
+              <p class="note" style="margin:0">No FXSound yet? <a class="link" href="/download/">Install it</a>.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="templates">
+      <div class="wrap">
+        <div class="grid section__head">
+          <p class="label"><span class="idx">01</span> Start from</p>
+          <div>
+            <h2>Templates</h2>
+            <p class="lead">Every preset that ships with FXSound, plus starting points for common setups. Pick one, then shape it.</p>
+          </div>
+        </div>
+        <h3 class="tpls-title">Starting points</h3>
+        <div class="tpls" data-templates="starter"></div>
+        <h3 class="tpls-title">Built into FXSound</h3>
+        <div class="tpls" data-templates="built-in"></div>
+      </div>
+    </section>
+
+    <section class="section" id="community">
+      <div class="wrap">
+        <div class="grid section__head">
+          <p class="label"><span class="idx">02</span> Community</p>
+          <div>
+            <h2>Shared by people who use FXSound.</h2>
+            <p class="lead">Made something good? Use “Submit to the community”: it opens a GitHub issue with your preset filled in. Accepted presets are listed here for everyone.</p>
+          </div>
+        </div>
+        <p class="empty">No community presets yet. Yours could be the first.</p>
+        <div class="tpls" data-templates="community"></div>
+      </div>
+    </section>
+
+    <section class="section" id="how">
+      <div class="wrap">
+        <div class="grid section__head">
+          <p class="label"><span class="idx">03</span> How sharing works</p>
+          <div><h2>No accounts, no uploads.</h2></div>
+        </div>
+        <div class="grid"><div class="body-col"><div class="rows">
+          <div class="row"><h3>Links</h3><p>The curve, the effects and the name are written into the link itself, so nothing is stored on a server. Opening it here shows the exact curve, ready to play.</p></div>
+          <div class="row"><h3>Files</h3><p>“Download for FXSound” saves a small preset file. FXSound imports it with ⋯ → Import preset, and its own Export preset writes the same format, so files go both ways.</p></div>
+          <div class="row"><h3>Community</h3><p>Submissions are public GitHub issues under the MIT License. Accepted presets are added to the collection on this page.</p></div>
+          <div class="row"><h3>Your music</h3><p>Audio files are played by your browser from your own disk and never uploaded. The demo loop is synthesised on the spot, so there is nothing to download.</p></div>
+        </div></div></div>
+      </div>
+    </section>
+  </main>
+  <footer class="foot">
+    <div class="wrap">
+      <div class="grid foot__cols">
+        <div class="foot__about">
+          <p class="label">FXSound for Linux 1.4.0</p>
+          <p style="margin-top:10px">A free, open-source equalizer and sound enhancer for the Linux desktop. An independent project inspired by FXSound for Windows, not affiliated with FXSound Ltd.</p>
+        </div>
+        <div class="foot__col">
+          <p class="label">Product</p>
+          <a href="/features/">Features</a>
+          <a href="/eq/">EQ Lab</a>
+          <a href="/download/">Download</a>
+          <a href="/compare/">Compare</a>
+          <a href="/changelog/">Changelog</a>
+        </div>
+        <div class="foot__col">
+          <p class="label">Elsewhere</p>
+          <a href="https://snapcraft.io/fxsound-linux">Snap Store</a>
+          <a href="https://github.com/Raul909/FXSound_For_Linux">GitHub</a>
+          <a href="/help/">Help</a>
+          <a href="https://github.com/Raul909/FXSound_For_Linux/issues">Report a bug</a>
+        </div>
+      </div>
+      <div class="foot__mark" aria-hidden="true">FXSound<span>.</span></div>
+      <div class="foot__base"><span>MIT License · No accounts, ads or telemetry in the app</span><span>Made by its contributors</span></div>
+    </div>
+  </footer>
+  <script src="/assets/site.js" defer></script>
+  <script src="/assets/lab.js" defer></script>
+</body>
+</html>

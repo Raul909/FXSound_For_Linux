@@ -9,7 +9,7 @@ A 10-band EQ, bass boost, surround and presets for every app, on PipeWire and Pu
 
 <a href="https://snapcraft.io/fxsound-linux"><img alt="Get it from the Snap Store" src="https://snapcraft.io/static/images/badges/en/snap-store-black.svg" height="48"></a>
 
-[Website](https://fxsound-linux.pages.dev) · [Download](https://fxsound-linux.pages.dev/download/) · [Features](https://fxsound-linux.pages.dev/features/) · [Help](https://fxsound-linux.pages.dev/help/) · [Changelog](CHANGELOG.md)
+[Website](https://fxsound-linux.pages.dev) · [Download](https://fxsound-linux.pages.dev/download/) · [EQ Lab](https://fxsound-linux.pages.dev/eq/) · [Features](https://fxsound-linux.pages.dev/features/) · [Help](https://fxsound-linux.pages.dev/help/) · [Changelog](CHANGELOG.md)
 
 [![Latest release](https://img.shields.io/github/v/release/Raul909/FXSound_For_Linux?color=e63462&label=release)](https://github.com/Raul909/FXSound_For_Linux/releases/latest)
 [![Snap Store](https://snapcraft.io/fxsound-linux/badge.svg)](https://snapcraft.io/fxsound-linux)
@@ -45,12 +45,13 @@ Exact commands for each distro are on the [download page](https://fxsound-linux.
 - Five effects: Fidelity, Ambiance, Dynamic Boost, 3D Surround and HyperBass, followed by a limiter so the output never clips.
 - Ten presets: Music, Movies, Gaming, Podcast, Bass Boost, Vocal Boost, Deep Bass, Treble Boost, Night Mode and Flat.
 - A bypass button for quick before-and-after comparisons.
+- Your own presets: save them, and share them as a file or a link.
 - Follows your output device and hot-plugged headphones. Volume keys keep working.
 - Keeps running from the tray with its window closed, and can start at login.
 - English, Deutsch, Español, Français, Italiano, Polski, Português (Brasil), Türkçe, Русский, Українська, 日本語 and 简体中文.
 - No account, no ads, no telemetry.
 
-The [features page](https://fxsound-linux.pages.dev/features/) explains what each effect does and lists every preset's settings. Comparing it with EasyEffects? [Here is how they differ](https://fxsound-linux.pages.dev/compare/).
+Design a preset in your browser, hear it on your own music and share it in the [EQ Lab](https://fxsound-linux.pages.dev/eq/). The [features page](https://fxsound-linux.pages.dev/features/) explains what each effect does and lists every preset's settings. [How it compares](https://fxsound-linux.pages.dev/compare/) with EasyEffects, JamesDSP and the other Linux equalizers.
 
 ## How it works
 

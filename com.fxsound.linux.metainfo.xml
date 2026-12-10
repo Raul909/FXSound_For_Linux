@@ -16,6 +16,7 @@
       <li>A live spectrum of what you hear, and a bypass button for comparisons</li>
       <li>Follows your speakers and headphones, and remembers your settings</li>
       <li>Keeps running from the system tray with its window closed, and can start at login</li>
+      <li>Save your own presets and share them as a file or a link</li>
       <li>In English, German, Spanish, French, Italian, Polish, Brazilian Portuguese, Turkish, Russian, Ukrainian, Japanese and Simplified Chinese</li>
     </ul>
     <p>
@@ -44,6 +45,12 @@
   <developer_name>FXSound Linux Contributors</developer_name>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.4.0" date="2026-12-10">
+      <description>
+        <p>Save your own presets from the new menu beside the preset selector, and share them as a small file or a link. The link opens the EQ Lab on the website, where anyone can hear the preset in the browser before installing.</p>
+        <p>Settings can now export the whole configuration, your presets included, to a file and import it on another computer.</p>
+      </description>
+    </release>
     <release version="1.3.1" date="2026-12-10">
       <description>
         <p>A calmer look: the glows, gradients and letter-spaced capitals are gone, the equalizer has fader caps, the spectrum is drawn in one colour, and labels read in normal sentence case in all twelve languages. Every control is where it was.</p>

@@ -95,10 +95,26 @@
     },
     {
       "@type": "Question",
-      "name": "Can I run it alongside EasyEffects?",
+      "name": "How do I make and share my own preset?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Not at the same time: your audio would be processed twice. Quit one before using the other. See FXSound vs EasyEffects ."
+        "text": "In FXSound, shape the sound and choose ⋯ beside Preset → Save as preset. To share it, use Export preset (a small file) or Copy share link (a web address). You can also design one in the browser, and hear it, in the EQ Lab , then download it and use ⋯ → Import preset in FXSound 1.4 or newer."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How do I back up my settings?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Settings → Configuration file → Export saves the EQ, effects, your presets and the app’s options to one file. Import loads it on any computer; the output device in use there is kept."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I run it alongside another equalizer?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Not at the same time: with EasyEffects, JamesDSP or another system-wide equalizer running too, your audio is processed twice. Quit the other one first. See how the Linux equalizers compare ."
       }
     },
     {
@@ -168,6 +184,7 @@
       <a class="brand" href="/"><img src="/favicon.svg" alt="" width="28" height="28">FXSound <span>for Linux</span></a>
       <nav class="nav" aria-label="Main">
         <a href="/features/">Features</a>
+        <a href="/eq/">EQ Lab</a>
         <a href="/download/">Download</a>
         <a href="/compare/">Compare</a>
         <a href="/help/" aria-current="page">Help</a>
@@ -179,6 +196,7 @@
         <summary>Menu</summary>
         <nav aria-label="Main">
           <a href="/features/">Features</a>
+          <a href="/eq/">EQ Lab</a>
           <a href="/download/">Download</a>
           <a href="/compare/">Compare</a>
           <a href="/help/" aria-current="page">Help</a>
@@ -234,8 +252,16 @@
                 <div class="prose"><p>Settings → Language offers English, Deutsch, Español, Français, Italiano, Polski, Português (Brasil), Türkçe, Русский, Українська, 日本語 and 简体中文. <a href="https://github.com/Raul909/FXSound_For_Linux/blob/main/src/i18n.js">Corrections are welcome.</a></p></div>
               </details>
               <details>
-                <summary>Can I run it alongside EasyEffects?</summary>
-                <div class="prose"><p>Not at the same time: your audio would be processed twice. Quit one before using the other. See <a href="/compare/">FXSound vs EasyEffects</a>.</p></div>
+                <summary>How do I make and share my own preset?</summary>
+                <div class="prose"><p>In FXSound, shape the sound and choose ⋯ beside Preset → Save as preset. To share it, use Export preset (a small file) or Copy share link (a web address). You can also design one in the browser, and hear it, in the <a href="/eq/">EQ Lab</a>, then download it and use ⋯ → Import preset in FXSound 1.4 or newer.</p></div>
+              </details>
+              <details>
+                <summary>How do I back up my settings?</summary>
+                <div class="prose"><p>Settings → Configuration file → Export saves the EQ, effects, your presets and the app’s options to one file. Import loads it on any computer; the output device in use there is kept.</p></div>
+              </details>
+              <details>
+                <summary>Can I run it alongside another equalizer?</summary>
+                <div class="prose"><p>Not at the same time: with EasyEffects, JamesDSP or another system-wide equalizer running too, your audio is processed twice. Quit the other one first. See <a href="/compare/">how the Linux equalizers compare</a>.</p></div>
               </details>
               <details>
                 <summary>Is this the official FXSound?</summary>
@@ -294,12 +320,13 @@
     <div class="wrap">
       <div class="grid foot__cols">
         <div class="foot__about">
-          <p class="label">FXSound for Linux 1.3.1</p>
+          <p class="label">FXSound for Linux 1.4.0</p>
           <p style="margin-top:10px">A free, open-source equalizer and sound enhancer for the Linux desktop. An independent project inspired by FXSound for Windows, not affiliated with FXSound Ltd.</p>
         </div>
         <div class="foot__col">
           <p class="label">Product</p>
           <a href="/features/">Features</a>
+          <a href="/eq/">EQ Lab</a>
           <a href="/download/">Download</a>
           <a href="/compare/">Compare</a>
           <a href="/changelog/">Changelog</a>
