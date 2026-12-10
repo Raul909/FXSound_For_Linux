@@ -54,7 +54,11 @@ struct AppState {
     mic: Mutex<Option<mic::MicService>>,
     /// One still switching off, or removing a crash's leftovers; a new one
     /// starts only after it is done (`sync_mic`).
-    mic_stopping: Mutex<Option<mic::MicService>>,
+    mic_stopping: Mutex<Option<Arc<mic::MicService>>>,
+    /// The last switch-off couldn't give the system its microphone back,
+    /// also if that came out only after the command returned. Shown until
+    /// the microphone is switched on again or a later stop goes cleanly.
+    mic_problem: Mutex<Option<&'static str>>,
     /// Its meters, read by the window without touching the audio thread.
     voice_levels: Arc<voice::VoiceLevels>,
     /// "Hear yourself": deliberately not saved, so it never starts by itself.
@@ -296,7 +300,7 @@ fn mic_view(state: &AppState) -> MicView {
         auto_gain: settings.mic.auto_gain,
         monitor: state.mic_monitor.load(Ordering::Relaxed),
         status,
-        problem: None,
+        problem: *state.mic_problem.lock().unwrap_or_else(|e| e.into_inner()),
     }
 }
 
@@ -332,6 +336,7 @@ fn sync_mic(app: &AppHandle, wait: Duration) -> Option<&'static str> {
                 log::warn!("The microphone is still switching off; not starting it yet");
                 return Some(MIC_STILL_STOPPING);
             }
+            *state.mic_problem.lock().unwrap_or_else(|e| e.into_inner()) = None;
             let handle = app.clone();
             let store = Arc::clone(&state.settings);
             *slot = Some(mic::MicService::start(
@@ -354,14 +359,13 @@ fn sync_mic(app: &AppHandle, wait: Duration) -> Option<&'static str> {
             drop(slot);
             let stop = service.shutdown(Duration::from_secs(3));
             state.voice_levels.reset();
-            match stop {
-                mic::Stop::Done => {}
-                mic::Stop::Incomplete => return Some(MIC_RESTORE_FAILED),
-                // Kept until it is done, so nothing new starts meanwhile and
-                // quitting still waits for it.
-                mic::Stop::Pending => {
-                    *state.mic_stopping.lock().unwrap_or_else(|e| e.into_inner()) = Some(service);
-                }
+            if stop == mic::Stop::Pending {
+                // Kept until it is done, so nothing new starts meanwhile,
+                // its result is still shown, and quitting still waits for it.
+                *state.mic_stopping.lock().unwrap_or_else(|e| e.into_inner()) =
+                    Some(Arc::new(service));
+            } else {
+                note_stop(&state, &stop);
             }
         }
         (true, true) => {
@@ -374,19 +378,43 @@ fn sync_mic(app: &AppHandle, wait: Duration) -> Option<&'static str> {
     None
 }
 
-/// Wait up to `wait` for a microphone service that is still stopping.
-fn finish_stopping(state: &AppState, wait: Duration) {
-    let mut stopping = state.mic_stopping.lock().unwrap_or_else(|e| e.into_inner());
-    if stopping
-        .as_ref()
-        .is_some_and(|service| service.shutdown(wait) != mic::Stop::Pending)
-    {
-        *stopping = None;
+/// Remember how a stop went, for the window.
+fn note_stop(state: &AppState, stop: &mic::Stop) {
+    let mut problem = state.mic_problem.lock().unwrap_or_else(|e| e.into_inner());
+    match stop {
+        mic::Stop::Done => *problem = None,
+        mic::Stop::Incomplete => *problem = Some(MIC_RESTORE_FAILED),
+        mic::Stop::Pending => {}
     }
+}
+
+/// Wait up to `wait` for a microphone service that is still stopping. The
+/// slot stays visible meanwhile (`sync_mic` won't start another), but isn't
+/// locked during the wait, so other commands never queue behind it.
+fn finish_stopping(state: &AppState, wait: Duration) {
+    let Some(service) = state
+        .mic_stopping
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .clone()
+    else {
+        return;
+    };
+    let stop = service.finished(wait);
+    if stop == mic::Stop::Pending {
+        return;
+    }
+    let mut slot = state.mic_stopping.lock().unwrap_or_else(|e| e.into_inner());
+    if slot.as_ref().is_some_and(|s| Arc::ptr_eq(s, &service)) {
+        *slot = None;
+    }
+    note_stop(state, &stop);
 }
 
 #[tauri::command]
 fn get_mic(state: State<AppState>) -> MicView {
+    // A stop that finished since: show how it went.
+    finish_stopping(&state, Duration::ZERO);
     mic_view(&state)
 }
 
@@ -399,9 +427,10 @@ async fn set_mic_enabled(app: AppHandle, enabled: bool) -> MicView {
         // It didn't start: show the switch off again, with the reason.
         state.settings.update(|s| s.mic.enabled = false);
     }
+    let view = mic_view(&state);
     MicView {
-        problem,
-        ..mic_view(&state)
+        problem: problem.or(view.problem),
+        ..view
     }
 }
 
@@ -967,6 +996,7 @@ pub fn run() {
                 paints_counted: Arc::new(AtomicBool::new(false)),
                 mic: Mutex::new(None),
                 mic_stopping: Mutex::new(None),
+                mic_problem: Mutex::new(None),
                 voice_levels: Arc::new(voice::VoiceLevels::default()),
                 mic_monitor: AtomicBool::new(false),
             });
@@ -977,7 +1007,8 @@ pub fn run() {
                 *app.state::<AppState>()
                     .mic_stopping
                     .lock()
-                    .unwrap_or_else(|e| e.into_inner()) = Some(mic::MicService::remove_leftovers());
+                    .unwrap_or_else(|e| e.into_inner()) =
+                    mic::MicService::remove_leftovers().map(Arc::new);
             }
             sync_mic(app.handle(), Duration::ZERO);
 
@@ -1058,10 +1089,15 @@ pub fn run() {
         }
         RunEvent::Exit => {
             if let Some(state) = handle.try_state::<AppState>() {
-                // The microphone first: give apps their real microphone back.
+                // One budget for every wait, ending before the signal
+                // watchdog (5 s): the microphone first, to give apps their
+                // real microphone back, within 2 s; the sound output then
+                // gets all the time left.
+                let start = std::time::Instant::now();
+                let left = |budget: Duration| budget.saturating_sub(start.elapsed());
                 let mic = state.mic.lock().unwrap_or_else(|e| e.into_inner()).take();
                 if let Some(mic) = mic {
-                    mic.shutdown(Duration::from_secs(3));
+                    mic.shutdown(left(Duration::from_secs(2)));
                 }
                 let stopping = state
                     .mic_stopping
@@ -1069,9 +1105,9 @@ pub fn run() {
                     .unwrap_or_else(|e| e.into_inner())
                     .take();
                 if let Some(stopping) = stopping {
-                    stopping.shutdown(Duration::from_secs(3));
+                    stopping.shutdown(left(Duration::from_secs(2)));
                 }
-                state.audio.shutdown(Duration::from_secs(3));
+                state.audio.shutdown(left(Duration::from_millis(4500)));
                 state.settings.flush();
             }
             instance.lock().unwrap_or_else(|e| e.into_inner()).take();

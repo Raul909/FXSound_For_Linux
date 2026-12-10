@@ -33,8 +33,9 @@ use pulse::stream::{FlagSet as StreamFlags, PeekResult, SeekMode, State as Strea
 use pulse::time::MicroSeconds;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender, TryRecvError};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant};
 
 /// The internal sink FXSound plays the processed voice into.
@@ -62,6 +63,11 @@ const REASSERT_WINDOW: Duration = Duration::from_secs(30);
 /// With no microphone plugged in, look again this often (a plugged-in one
 /// is also noticed at once, from the server's events).
 const NO_INPUT_RETRY: Duration = Duration::from_secs(2);
+/// Newer PipeWire takes a moment to report a default FXSound just set; until
+/// then the old default is not the user picking another microphone.
+const DEFAULT_SETTLE: Duration = Duration::from_secs(2);
+/// A crash's leftover is removed in this many tries before giving up.
+const CLEANUP_TRIES: u32 = 4;
 
 /// A microphone FXSound can record from.
 #[derive(Clone, Debug, PartialEq, serde::Serialize)]
@@ -114,13 +120,47 @@ pub struct VoiceConfig {
     pub monitor: bool,
 }
 
-/// Answered once the thread has stopped: `Err` names what it could not undo.
-type StopAck = Sender<Result<(), String>>;
-
 enum Command {
     Voice(VoiceConfig),
     SetInput(Option<String>),
-    Shutdown(StopAck),
+    Shutdown,
+}
+
+/// Set as a microphone thread ends: `Err` names what it could not undo.
+/// Any number of callers can wait for it, none holding a lock meanwhile.
+#[derive(Default)]
+struct Ended {
+    result: Mutex<Option<Result<(), String>>>,
+    cond: Condvar,
+}
+
+impl Ended {
+    /// The first result counts.
+    fn set(&self, result: Result<(), String>) {
+        let mut slot = self.result.lock().unwrap_or_else(|e| e.into_inner());
+        if slot.is_none() {
+            *slot = Some(result);
+        }
+        self.cond.notify_all();
+    }
+
+    fn wait(&self, timeout: Duration) -> Option<Result<(), String>> {
+        let slot = self.result.lock().unwrap_or_else(|e| e.into_inner());
+        let (slot, _) = self
+            .cond
+            .wait_timeout_while(slot, timeout, |r| r.is_none())
+            .unwrap_or_else(|e| e.into_inner());
+        slot.clone()
+    }
+}
+
+/// Marks the thread ended however it returns (a result set before wins).
+struct EndGuard(Arc<Ended>);
+
+impl Drop for EndGuard {
+    fn drop(&mut self) {
+        self.0.set(Ok(()));
+    }
 }
 
 /// How `MicService::shutdown` went.
@@ -141,8 +181,9 @@ pub struct MicService {
     commands: Sender<Command>,
     status: Arc<Mutex<MicStatus>>,
     thread: Mutex<Option<std::thread::JoinHandle<()>>>,
-    /// The answer to a shutdown already asked for.
-    stopping: Mutex<Option<Receiver<Result<(), String>>>>,
+    ended: Arc<Ended>,
+    /// Shutdown already asked for.
+    asked: AtomicBool,
 }
 
 impl MicService {
@@ -158,58 +199,70 @@ impl MicService {
             status: Arc::clone(&status),
             on_change: Box::new(on_change),
         };
+        let ended = Arc::new(Ended::default());
+        let guard = EndGuard(Arc::clone(&ended));
         let thread = std::thread::Builder::new()
             .name("fxsound-mic".into())
-            .spawn(move || service_thread(rx, voice, preferred, levels, publisher))
+            .spawn(move || service_thread(rx, voice, preferred, levels, publisher, guard))
             .expect("failed to spawn the microphone thread");
         Self {
             commands,
             status,
             thread: Mutex::new(Some(thread)),
-            stopping: Mutex::new(None),
+            ended,
+            asked: AtomicBool::new(false),
         }
     }
 
     /// A crash can leave the FXSound Microphone behind with nothing feeding
     /// it, also when the microphone is now switched off. This removes it
     /// (the server then picks another default if it was the default), records
-    /// nothing, and ends. `shutdown` reports `Done` once it has; start no
-    /// service before that, as both would work on the same devices.
-    pub fn remove_leftovers() -> Self {
+    /// nothing, retries a few times if the server refuses, and ends.
+    /// `shutdown` reports how it went; start no service before it has, as
+    /// both would work on the same devices. `None` if no thread could start.
+    pub fn remove_leftovers() -> Option<Self> {
         let (commands, rx) = mpsc::channel::<Command>();
-        let thread = std::thread::Builder::new()
+        let ended = Arc::new(Ended::default());
+        let guard = EndGuard(Arc::clone(&ended));
+        let spawned = std::thread::Builder::new()
             .name("fxsound-mic-cleanup".into())
             .spawn(move || {
-                // Dropped on return, which tells `shutdown` this has ended.
-                let _commands = rx;
-                let outcome = std::panic::catch_unwind(|| {
-                    let mut session = MicSession::connect(
-                        VoiceConfig {
-                            mode: NoiseMode::Off,
-                            auto_gain: false,
-                            monitor: false,
-                        },
-                        None,
-                        Arc::new(VoiceLevels::default()),
-                    )?;
-                    let removed = session.remove_leftovers();
-                    let _ = session.close();
-                    removed
-                });
-                match outcome {
-                    Ok(Ok(())) => {}
-                    Ok(Err(e)) => {
-                        log::warn!("Could not check for a leftover FXSound Microphone: {e}")
+                let mut wait = Duration::from_secs(1);
+                for attempt in 1..=CLEANUP_TRIES {
+                    let result = clean_up_leftovers();
+                    let Err(e) = result else {
+                        guard.0.set(Ok(()));
+                        return;
+                    };
+                    log::warn!(
+                        "Could not remove a leftover FXSound Microphone (try {attempt}): {e}"
+                    );
+                    if attempt == CLEANUP_TRIES {
+                        guard.0.set(Err(e));
+                        return;
                     }
-                    Err(_) => log::warn!("Checking for a leftover FXSound Microphone failed"),
+                    match rx.recv_timeout(wait) {
+                        Ok(Command::Shutdown) | Err(RecvTimeoutError::Disconnected) => {
+                            guard.0.set(Err(e));
+                            return;
+                        }
+                        Ok(_) | Err(RecvTimeoutError::Timeout) => {}
+                    }
+                    wait *= 2;
                 }
-            })
-            .expect("failed to spawn the microphone cleanup thread");
-        Self {
-            commands,
-            status: Arc::new(Mutex::new(MicStatus::starting(None))),
-            thread: Mutex::new(Some(thread)),
-            stopping: Mutex::new(None),
+            });
+        match spawned {
+            Ok(thread) => Some(Self {
+                commands,
+                status: Arc::new(Mutex::new(MicStatus::starting(None))),
+                thread: Mutex::new(Some(thread)),
+                ended,
+                asked: AtomicBool::new(false),
+            }),
+            Err(e) => {
+                log::warn!("Could not check for a leftover FXSound Microphone: {e}");
+                None
+            }
         }
     }
 
@@ -229,33 +282,28 @@ impl MicService {
     }
 
     /// Put the system's microphone back and stop. Waits at most `timeout`
-    /// (zero just checks); after `Pending`, call again to keep waiting.
+    /// (zero just checks); after `Pending`, call `shutdown` or `finished`
+    /// again to keep waiting.
     pub fn shutdown(&self, timeout: Duration) -> Stop {
-        let mut thread = self.thread.lock().unwrap_or_else(|e| e.into_inner());
-        if thread.is_none() {
-            return Stop::Done;
+        if !self.asked.swap(true, Ordering::SeqCst) {
+            // Fails only if the thread has already ended; it set `ended`.
+            let _ = self.commands.send(Command::Shutdown);
         }
-        let mut stopping = self.stopping.lock().unwrap_or_else(|e| e.into_inner());
-        if stopping.is_none() {
-            let (ack_tx, ack_rx) = mpsc::channel();
-            // A thread that has ended dropped its receiver and has nothing
-            // left to undo; the send fails and `stopping` stays empty.
-            if self.commands.send(Command::Shutdown(ack_tx)).is_ok() {
-                *stopping = Some(ack_rx);
+        self.finished(timeout)
+    }
+
+    /// How it ended, waiting at most `timeout`, without asking it to stop (a
+    /// leftover cleanup keeps retrying meanwhile). Holds no lock while it
+    /// waits, so several callers can ask at once.
+    pub fn finished(&self, timeout: Duration) -> Stop {
+        let Some(result) = self.ended.wait(timeout) else {
+            if !timeout.is_zero() {
+                log::warn!("The microphone is still switching off");
             }
-        }
-        let result = match stopping.as_ref().map(|ack| ack.recv_timeout(timeout)) {
-            None | Some(Err(RecvTimeoutError::Disconnected)) => Ok(()),
-            Some(Ok(result)) => result,
-            Some(Err(RecvTimeoutError::Timeout)) => {
-                if !timeout.is_zero() {
-                    log::warn!("The microphone is still switching off");
-                }
-                return Stop::Pending;
-            }
+            return Stop::Pending;
         };
-        *stopping = None;
-        if let Some(handle) = thread.take() {
+        let handle = self.thread.lock().unwrap_or_else(|e| e.into_inner()).take();
+        if let Some(handle) = handle {
             let _ = handle.join();
         }
         match result {
@@ -301,8 +349,27 @@ impl Publisher {
 }
 
 enum End {
-    Shutdown(Option<StopAck>),
+    Shutdown,
     Lost(String),
+}
+
+/// Connect, remove a crash's leftover FXSound Microphone, disconnect.
+fn clean_up_leftovers() -> Result<(), String> {
+    std::panic::catch_unwind(|| {
+        let mut session = MicSession::connect(
+            VoiceConfig {
+                mode: NoiseMode::Off,
+                auto_gain: false,
+                monitor: false,
+            },
+            None,
+            Arc::new(VoiceLevels::default()),
+        )?;
+        let removed = session.remove_leftovers();
+        let _ = session.close();
+        removed
+    })
+    .unwrap_or_else(|_| Err("internal error while removing a leftover FXSound Microphone".into()))
 }
 
 fn service_thread(
@@ -311,11 +378,20 @@ fn service_thread(
     mut preferred: Option<String>,
     levels: Arc<VoiceLevels>,
     publisher: Publisher,
+    ended: EndGuard,
 ) {
     let mut retry = Duration::from_millis(500);
+    // What a failed setup, a lost session or a crash may have left behind;
+    // removed before reporting a shutdown as done.
+    let mut unresolved: Option<String> = None;
     loop {
         let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            let mut session = MicSession::open(voice, preferred.clone(), Arc::clone(&levels))?;
+            let mut session = MicSession::open(
+                voice,
+                preferred.clone(),
+                Arc::clone(&levels),
+                &mut unresolved,
+            )?;
             publisher.update(|s| session.describe(s));
             log::info!(
                 "Processing the microphone {} into {MIC_SOURCE}",
@@ -330,23 +406,29 @@ fn service_thread(
         levels.reset();
 
         match outcome {
-            Ok(Ok((End::Shutdown(ack), closed))) => {
-                if let Some(ack) = ack {
-                    let _ = ack.send(closed);
-                }
+            Ok(Ok((End::Shutdown, closed))) => {
+                ended.0.set(closed);
                 return;
             }
-            Ok(Ok((End::Lost(reason), _))) => {
+            Ok(Ok((End::Lost(reason), closed))) => {
+                unresolved = closed.err();
                 publisher.error(&reason);
                 retry = Duration::from_millis(500);
             }
             Ok(Err(reason)) => publisher.error(&reason),
-            Err(_) => publisher.error("the microphone thread hit an internal error"),
+            Err(_) => {
+                // The session was dropped without closing: its devices stay.
+                unresolved = Some("the microphone thread hit an internal error".into());
+                publisher.error("the microphone thread hit an internal error");
+            }
         }
 
         match rx.recv_timeout(retry) {
-            Ok(Command::Shutdown(ack)) => {
-                let _ = ack.send(Ok(()));
+            Ok(Command::Shutdown) => {
+                ended.0.set(match unresolved.take() {
+                    Some(_) => clean_up_leftovers(),
+                    None => Ok(()),
+                });
                 return;
             }
             Ok(Command::SetInput(source)) => preferred = source,
@@ -408,7 +490,14 @@ struct MicSession {
     restore_to: Option<String>,
     devices: Vec<AudioSource>,
     reasserts: Vec<Instant>,
+    /// After a failed capture: not before then.
     input_retry_at: Option<Instant>,
+    /// With no microphone plugged in: look again then.
+    no_input_until: Option<Instant>,
+    /// Why the microphone in use can't be recorded, while it is retried.
+    capture_error: Option<String>,
+    /// FXSound made itself the default and the server hasn't said so yet.
+    default_unconfirmed_until: Option<Instant>,
 
     voice: VoiceConfig,
     processor: VoiceProcessor,
@@ -427,16 +516,23 @@ struct MicSession {
 }
 
 impl MicSession {
+    /// Set up the FXSound Microphone. On failure, `unresolved` says what the
+    /// rollback could not remove; on success, it is cleared (setting up
+    /// removes any leftovers first).
     fn open(
         voice: VoiceConfig,
         preferred: Option<String>,
         levels: Arc<VoiceLevels>,
+        unresolved: &mut Option<String>,
     ) -> Result<Self, String> {
         let mut session = Self::connect(voice, preferred, levels)?;
         if let Err(e) = session.set_up() {
-            let _ = session.close();
+            if let Err(left) = session.close() {
+                *unresolved = Some(left);
+            }
             return Err(e);
         }
+        *unresolved = None;
         Ok(session)
     }
 
@@ -471,6 +567,9 @@ impl MicSession {
             devices: Vec::new(),
             reasserts: Vec::new(),
             input_retry_at: None,
+            no_input_until: None,
+            capture_error: None,
+            default_unconfirmed_until: None,
             voice,
             processor: VoiceProcessor::new(voice.mode, voice.auto_gain),
             levels,
@@ -547,6 +646,7 @@ impl MicSession {
 
         // With the pipeline running, make it the microphone apps use.
         self.set_default_source(MIC_SOURCE)?;
+        self.default_unconfirmed_until = Some(Instant::now() + DEFAULT_SETTLE);
         self.subscribe();
         self.devices = mic_devices(&self.sources()?);
         Ok(())
@@ -794,27 +894,20 @@ impl MicSession {
         }
     }
 
-    /// Make the microphone from before FXSound the default again, or else
-    /// the one being recorded. With neither, the server picks one once the
-    /// FXSound Microphone is removed.
+    /// Make the microphone from before FXSound the default again. Only if
+    /// there was none is the one being recorded used instead: one picked only
+    /// in FXSound must not become the system's choice because the old
+    /// default was unplugged meanwhile. Then the server picks one itself once
+    /// the FXSound Microphone is removed.
     fn restore_default(&mut self) -> Result<(), String> {
-        let mut targets: Vec<String> = Vec::new();
-        for target in [self.restore_to.clone(), Some(self.input.clone())]
-            .into_iter()
-            .flatten()
-        {
-            if !target.is_empty() && !targets.contains(&target) {
-                targets.push(target);
+        match self.restore_to.clone() {
+            Some(target) => self.set_default_source(&target),
+            None if !self.input.is_empty() => {
+                let input = self.input.clone();
+                self.set_default_source(&input)
             }
+            None => Ok(()),
         }
-        let mut last = Ok(());
-        for target in targets {
-            last = self.set_default_source(&target);
-            if last.is_ok() {
-                break;
-            }
-        }
-        last
     }
 
     // ── Streams ──
@@ -1052,7 +1145,7 @@ impl MicSession {
             }
             loop {
                 match rx.try_recv() {
-                    Ok(Command::Shutdown(ack)) => return End::Shutdown(Some(ack)),
+                    Ok(Command::Shutdown) => return End::Shutdown,
                     Ok(Command::Voice(voice)) => self.apply_voice(voice),
                     Ok(Command::SetInput(source)) => {
                         log::info!(
@@ -1066,7 +1159,7 @@ impl MicSession {
                         publisher.update(|s| self.describe(s));
                     }
                     Err(TryRecvError::Empty) => break,
-                    Err(TryRecvError::Disconnected) => return End::Shutdown(None),
+                    Err(TryRecvError::Disconnected) => return End::Shutdown,
                 }
             }
 
@@ -1081,7 +1174,14 @@ impl MicSession {
                 .capture
                 .as_ref()
                 .is_some_and(|s| s.get_state() == StreamState::Ready);
-            let retry_due = self.input_retry_at.is_none_or(|at| Instant::now() >= at);
+            let now = Instant::now();
+            let retry_due = self.input_retry_at.is_none_or(|at| now >= at)
+                && self.no_input_until.is_none_or(|at| now >= at);
+            if self.default_unconfirmed_until.is_some_and(|at| now >= at) {
+                // Still not reported: look once more, now taking it at its word.
+                self.default_unconfirmed_until = None;
+                self.changed.set(true);
+            }
             if self.changed.replace(false) || (!capture_alive && retry_due) {
                 if let Err(e) = self.reconcile() {
                     return End::Lost(e);
@@ -1117,7 +1217,9 @@ impl MicSession {
         }
 
         match server.default_source.as_deref() {
-            Some(MIC_SOURCE) => {}
+            Some(MIC_SOURCE) => self.default_unconfirmed_until = None,
+            // The server hasn't caught up with FXSound's own change yet.
+            Some(_) if self.default_unconfirmed_until.is_some() => {}
             Some(other)
                 if sources
                     .iter()
@@ -1144,13 +1246,7 @@ impl MicSession {
             self.original_default.as_deref(),
         );
         match want {
-            Some(want) if want != self.input || !current_ok => {
-                if self.input.is_empty() {
-                    // One is back after none: connect now, not on the timer.
-                    self.input_retry_at = None;
-                }
-                self.switch_input(&want);
-            }
+            Some(want) if want != self.input || !current_ok => self.switch_input(&want),
             Some(_) => {}
             None => self.lose_input(),
         }
@@ -1170,7 +1266,8 @@ impl MicSession {
             self.input.clear();
             self.levels.reset();
         }
-        self.input_retry_at = Some(Instant::now() + NO_INPUT_RETRY);
+        self.capture_error = None;
+        self.no_input_until = Some(Instant::now() + NO_INPUT_RETRY);
     }
 
     fn reassert_default(&mut self) {
@@ -1182,8 +1279,9 @@ impl MicSession {
             return;
         }
         self.reasserts.push(now);
-        if let Err(e) = self.set_default_source(MIC_SOURCE) {
-            log::warn!("Could not make the FXSound Microphone the default again: {e}");
+        match self.set_default_source(MIC_SOURCE) {
+            Ok(()) => self.default_unconfirmed_until = Some(Instant::now() + DEFAULT_SETTLE),
+            Err(e) => log::warn!("Could not make the FXSound Microphone the default again: {e}"),
         }
     }
 
@@ -1199,10 +1297,26 @@ impl MicSession {
                 log::info!("Recording the microphone {source}");
                 self.input = source.to_string();
                 self.input_retry_at = None;
+                self.no_input_until = None;
+                self.capture_error = None;
             }
             Err(e) => {
-                log::error!("Keeping the previous microphone: {e}");
                 self.input_retry_at = Some(Instant::now() + Duration::from_secs(1));
+                let old_alive = self
+                    .capture
+                    .as_ref()
+                    .is_some_and(|c| c.get_state() == StreamState::Ready);
+                if old_alive {
+                    log::error!("Keeping the previous microphone: {e}");
+                } else {
+                    // Nothing is being recorded: say so while retrying.
+                    log::error!("Cannot record a microphone: {e}");
+                    if let Some(mut dead) = self.capture.take() {
+                        let _ = dead.disconnect();
+                    }
+                    self.levels.reset();
+                    self.capture_error = Some(e);
+                }
             }
         }
     }
@@ -1214,6 +1328,11 @@ impl MicSession {
             status.state = MicState::Error;
             status.message = Some(user_message("no microphone was found").to_string());
             status.hint = None;
+            status.input = None;
+        } else if let Some(reason) = &self.capture_error {
+            status.state = MicState::Error;
+            status.message = Some(user_message(reason).to_string());
+            status.hint = user_hint(reason).map(str::to_string);
             status.input = None;
         } else {
             status.state = MicState::Running;
