@@ -1,8 +1,9 @@
 //! FXSound Tauri application entry point and command handlers.
 //!
-//! Wires the audio engine, the system audio routing (`pulse.rs`) and the saved
-//! settings to the React frontend, and makes sure the system's own audio
-//! routing comes back however the app exits.
+//! Wires the audio engine, the system audio routing (`pulse.rs`), the
+//! microphone (`mic.rs`, `voice.rs`) and the saved settings to the React
+//! frontend, and makes sure the system's own audio routing comes back however
+//! the app exits.
 //!
 //! ## The window is optional (#518)
 //!
@@ -23,9 +24,11 @@ use tauri_plugin_dialog::DialogExt as _;
 mod audio;
 mod autostart;
 mod instance;
+mod mic;
 mod pulse;
 mod settings;
 mod tray;
+mod voice;
 
 use audio::{AudioEngine, EFFECT_NAMES};
 use pulse::{AudioService, RoutingStatus};
@@ -47,6 +50,12 @@ struct AppState {
     /// works here. See [`get_visualizer_data`].
     paints: Arc<AtomicU64>,
     paints_counted: Arc<AtomicBool>,
+    /// The microphone service, while the microphone is switched on.
+    mic: Mutex<Option<mic::MicService>>,
+    /// Its meters, read by the window without touching the audio thread.
+    voice_levels: Arc<voice::VoiceLevels>,
+    /// "Hear yourself": deliberately not saved, so it never starts by itself.
+    mic_monitor: AtomicBool,
 }
 
 impl AppState {
@@ -243,6 +252,153 @@ struct AppOptions {
     /// other than opening FXSound from the app menu.
     tray: bool,
     autostart: bool,
+}
+
+// ── Microphone ──
+//
+// The service starts and stops with the "Process my microphone" switch.
+// Starting never blocks; stopping waits for the audio server to give the
+// system its microphone back, so that command is async (off the GTK thread).
+
+/// What the Microphone tab shows.
+#[derive(serde::Serialize)]
+struct MicView {
+    enabled: bool,
+    mode: voice::NoiseMode,
+    auto_gain: bool,
+    monitor: bool,
+    status: Option<mic::MicStatus>,
+}
+
+fn mic_view(state: &AppState) -> MicView {
+    let settings = state.settings.get().unwrap_or_default();
+    let status = state
+        .mic
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .as_ref()
+        .map(mic::MicService::status);
+    MicView {
+        enabled: settings.mic.enabled,
+        mode: settings.mic.mode,
+        auto_gain: settings.mic.auto_gain,
+        monitor: state.mic_monitor.load(Ordering::Relaxed),
+        status,
+    }
+}
+
+fn voice_config(state: &AppState) -> mic::VoiceConfig {
+    let settings = state.settings.get().unwrap_or_default();
+    mic::VoiceConfig {
+        mode: settings.mic.mode,
+        auto_gain: settings.mic.auto_gain,
+        monitor: state.mic_monitor.load(Ordering::Relaxed),
+    }
+}
+
+/// Start or stop the microphone service to match the settings, and pass
+/// the voice settings on to a running one.
+fn sync_mic(app: &AppHandle) {
+    let state = app.state::<AppState>();
+    let settings = state.settings.get().unwrap_or_default();
+    let mut slot = state.mic.lock().unwrap_or_else(|e| e.into_inner());
+    match (settings.mic.enabled, slot.is_some()) {
+        (true, false) => {
+            let handle = app.clone();
+            let store = Arc::clone(&state.settings);
+            *slot = Some(mic::MicService::start(
+                voice_config(&state),
+                settings.mic.input.clone(),
+                Arc::clone(&state.voice_levels),
+                move |status| {
+                    // A microphone picked in the system settings is followed
+                    // and remembered, as for the output.
+                    if status.preferred.is_some() {
+                        store.update(|s| s.mic.input = status.preferred.clone());
+                    }
+                    let _ = handle.emit("mic-status", status);
+                },
+            ));
+        }
+        (false, true) => {
+            state.mic_monitor.store(false, Ordering::Relaxed);
+            if let Some(service) = slot.take() {
+                drop(slot);
+                service.shutdown(Duration::from_secs(3));
+                state.voice_levels.reset();
+            }
+        }
+        (true, true) => {
+            if let Some(service) = slot.as_ref() {
+                service.set_voice(voice_config(&state));
+            }
+        }
+        (false, false) => {}
+    }
+}
+
+#[tauri::command]
+fn get_mic(state: State<AppState>) -> MicView {
+    mic_view(&state)
+}
+
+#[tauri::command]
+async fn set_mic_enabled(app: AppHandle, enabled: bool) -> MicView {
+    let state = app.state::<AppState>();
+    state.settings.update(|s| s.mic.enabled = enabled);
+    sync_mic(&app);
+    mic_view(&state)
+}
+
+#[tauri::command]
+fn set_mic_mode(app: AppHandle, mode: voice::NoiseMode) -> MicView {
+    let state = app.state::<AppState>();
+    state.settings.update(|s| s.mic.mode = mode);
+    sync_mic(&app);
+    mic_view(&state)
+}
+
+#[tauri::command]
+fn set_mic_auto_gain(app: AppHandle, enabled: bool) -> MicView {
+    let state = app.state::<AppState>();
+    state.settings.update(|s| s.mic.auto_gain = enabled);
+    sync_mic(&app);
+    mic_view(&state)
+}
+
+#[tauri::command]
+fn set_mic_monitor(app: AppHandle, enabled: bool) -> MicView {
+    let state = app.state::<AppState>();
+    state.mic_monitor.store(enabled, Ordering::Relaxed);
+    sync_mic(&app);
+    mic_view(&state)
+}
+
+#[tauri::command]
+fn set_mic_input(state: State<AppState>, source: Option<String>) {
+    let source = source.filter(|s| !s.is_empty());
+    state.settings.update(|s| s.mic.input = source.clone());
+    if let Some(service) = state.mic.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
+        service.set_input(source);
+    }
+}
+
+#[derive(serde::Serialize)]
+struct MicLevels {
+    input: f32,
+    output: f32,
+    voice: f32,
+}
+
+/// The meters. Cheap: three atomics, no audio-server request.
+#[tauri::command]
+fn get_mic_levels(state: State<AppState>) -> MicLevels {
+    let (input, output, voice) = state.voice_levels.read();
+    MicLevels {
+        input,
+        output,
+        voice,
+    }
 }
 
 /// Async so that the D-Bus and file checks stay off the GTK main thread.
@@ -503,10 +659,13 @@ async fn import_settings(
     let mut imported = imported;
     state.settings.update(|s| {
         let device = s.output_device.take();
+        let mic_input = s.mic.input.take();
         *s = imported.clone();
         s.output_device = device;
+        s.mic.input = mic_input;
         imported = s.clone();
     });
+    sync_mic(&app);
     // Power and language also show in the tray menu.
     apply_power(&app, imported.powered);
     if let Some(tray) = state.tray.get() {
@@ -754,7 +913,12 @@ pub fn run() {
                 tray: OnceLock::new(),
                 paints: Arc::new(AtomicU64::new(0)),
                 paints_counted: Arc::new(AtomicBool::new(false)),
+                mic: Mutex::new(None),
+                voice_levels: Arc::new(voice::VoiceLevels::default()),
+                mic_monitor: AtomicBool::new(false),
             });
+            // The microphone comes back on if it was on last time.
+            sync_mic(app.handle());
 
             if let Some(tray) = tray::Tray::create(app.handle(), powered, &language, on_tray_action)
             {
@@ -805,6 +969,13 @@ pub fn run() {
             delete_preset,
             import_preset,
             export_preset,
+            get_mic,
+            set_mic_enabled,
+            set_mic_mode,
+            set_mic_auto_gain,
+            set_mic_monitor,
+            set_mic_input,
+            get_mic_levels,
             quit,
         ])
         .build(tauri::generate_context!())
@@ -826,6 +997,11 @@ pub fn run() {
         }
         RunEvent::Exit => {
             if let Some(state) = handle.try_state::<AppState>() {
+                // The microphone first: give apps their real microphone back.
+                let mic = state.mic.lock().unwrap_or_else(|e| e.into_inner()).take();
+                if let Some(mic) = mic {
+                    mic.shutdown(Duration::from_secs(3));
+                }
                 state.audio.shutdown(Duration::from_secs(3));
                 state.settings.flush();
             }

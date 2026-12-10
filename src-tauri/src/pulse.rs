@@ -52,7 +52,7 @@ pub const VIRTUAL_SINK: &str = "fxsound_sink";
 /// What desktop sound settings show for it.
 const VIRTUAL_SINK_DESCRIPTION: &str = "FXSound";
 /// Application name on the PulseAudio connection and both streams.
-const APP_NAME: &str = "FXSound";
+pub(crate) const APP_NAME: &str = "FXSound";
 
 /// How long to wait for the server to accept the connection.
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
@@ -1065,7 +1065,7 @@ impl Session {
 
         match server.default_sink.as_deref() {
             Some(VIRTUAL_SINK) => {}
-            Some(other) if sinks.iter().any(|s| s.name == other) => {
+            Some(other) if is_output_candidate(other) && sinks.iter().any(|s| s.name == other) => {
                 // Someone chose a real device as the default — most likely the
                 // user in the system sound settings, or a headset that just
                 // connected. Follow them: play to that device, and put FXSound
@@ -1159,7 +1159,9 @@ impl Session {
 /// "Dummy Output" placeholder servers list when there is no real device
 /// (pipewire-pulse refuses streams to it, and it would play nowhere anyway).
 fn is_output_candidate(name: &str) -> bool {
-    name != VIRTUAL_SINK && name != "auto_null"
+    // The microphone's internal sink (mic.rs) is never an output: playing
+    // the system's sound into it would send it down the user's microphone.
+    name != VIRTUAL_SINK && name != "auto_null" && name != crate::mic::MIC_SINK
 }
 
 /// Why the snap cannot work under Ubuntu's PulseAudio (see
@@ -1167,7 +1169,7 @@ fn is_output_candidate(name: &str) -> bool {
 const SNAP_PULSEAUDIO_DENIED: &str = "PulseAudio's snap policy does not let snaps create audio \
      devices, so the snap cannot add the FXSound device";
 
-fn in_snap() -> bool {
+pub(crate) fn in_snap() -> bool {
     std::env::var_os("SNAP").is_some()
 }
 
@@ -1175,7 +1177,7 @@ fn in_snap() -> bool {
 /// `Context::errno` hands back libpulse's positive error number, while
 /// `PAErr::from(Code)` produces the negative form, so the two never compare
 /// equal; compare magnitudes instead.
-fn is_access_denied(err: pulse::error::PAErr) -> bool {
+pub(crate) fn is_access_denied(err: pulse::error::PAErr) -> bool {
     err.0.abs() == pulse::error::Code::Access as i32
 }
 
@@ -1314,6 +1316,18 @@ mod tests {
             choose_output(&sinks, None, None, None).as_deref(),
             Some("speakers")
         );
+    }
+
+    #[test]
+    fn never_plays_into_the_microphone_feed() {
+        let sinks = vec![sink(crate::mic::MIC_SINK, 9000), sink("speakers", 1)];
+        assert_eq!(
+            choose_output(&sinks, Some(crate::mic::MIC_SINK), None, None).as_deref(),
+            Some("speakers")
+        );
+        assert!(hardware_sinks(&sinks)
+            .iter()
+            .all(|s| s.name != crate::mic::MIC_SINK));
     }
 
     #[test]

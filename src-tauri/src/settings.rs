@@ -69,6 +69,30 @@ pub struct Settings {
     pub language: String,
     /// Presets the user saved or imported, shown under the built-in ones.
     pub custom_presets: Vec<CustomPreset>,
+    /// The microphone (mic.rs, voice.rs): off until the user turns it on.
+    pub mic: MicSettings,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct MicSettings {
+    pub enabled: bool,
+    pub mode: crate::voice::NoiseMode,
+    pub auto_gain: bool,
+    /// The microphone the user chose; `None` lets FXSound decide. Belongs to
+    /// this machine, so it is never exported.
+    pub input: Option<String>,
+}
+
+impl Default for MicSettings {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            mode: crate::voice::NoiseMode::Standard,
+            auto_gain: true,
+            input: None,
+        }
+    }
 }
 
 /// A preset the user saved or imported: a name, ten EQ gains and the five
@@ -134,6 +158,7 @@ impl Default for Settings {
             run_in_background: None,
             language: "en".into(),
             custom_presets: Vec::new(),
+            mic: MicSettings::default(),
         }
     }
 }
@@ -157,6 +182,7 @@ impl Settings {
         }
         self.custom_presets = kept;
         self.output_device = self.output_device.filter(|d| !d.is_empty());
+        self.mic.input = self.mic.input.take().filter(|d| !d.is_empty());
         if !crate::tray::is_language(&self.language) {
             self.language = "en".into();
         }
@@ -371,9 +397,11 @@ pub fn export_json(settings: &Settings) -> String {
     let file = ExportFile {
         format: EXPORT_FORMAT.into(),
         version: EXPORT_VERSION,
-        settings: Settings {
-            output_device: None,
-            ..settings.clone()
+        settings: {
+            let mut s = settings.clone();
+            s.output_device = None;
+            s.mic.input = None;
+            s
         },
     };
     serde_json::to_string_pretty(&file).expect("settings always serialize")
@@ -389,10 +417,10 @@ pub fn import_json(text: &str) -> Result<Settings, String> {
     if file.version > EXPORT_VERSION {
         return Err(ERR_NEWER.into());
     }
-    Ok(Settings {
-        output_device: None,
-        ..file.settings.sanitized()
-    })
+    let mut settings = file.settings.sanitized();
+    settings.output_device = None;
+    settings.mic.input = None;
+    Ok(settings)
 }
 
 /// Write an exported file without ever leaving a half-written one: the text
@@ -884,6 +912,27 @@ mod tests {
             import_json(&text).unwrap().custom_presets.len(),
             MAX_CUSTOM_PRESETS
         );
+    }
+
+    #[test]
+    fn microphone_settings_default_off_and_never_export_the_device() {
+        let s = Settings::default();
+        assert!(!s.mic.enabled);
+        assert_eq!(s.mic.mode, crate::voice::NoiseMode::Standard);
+        let mut s = sample();
+        s.mic = MicSettings {
+            enabled: true,
+            mode: crate::voice::NoiseMode::Isolation,
+            auto_gain: false,
+            input: Some("alsa_input.usb-headset".into()),
+        };
+        let back = import_json(&export_json(&s)).unwrap();
+        assert!(back.mic.enabled && !back.mic.auto_gain);
+        assert_eq!(back.mic.mode, crate::voice::NoiseMode::Isolation);
+        assert_eq!(back.mic.input, None);
+        // An older settings file without "mic" reads as off.
+        let old: Settings = serde_json::from_str(r#"{"preset":"Music"}"#).unwrap();
+        assert!(!old.mic.enabled);
     }
 
     #[test]
