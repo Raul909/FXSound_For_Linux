@@ -44,9 +44,21 @@
     fill.style.width = Math.max(0, Math.min(100, (db + 60) / 60 * 100)) + "%";
   }
 
+  // Each start gets a number; stop() moves it on, so a start that finishes
+  // late (permission, download) knows it was cancelled and lets go of what
+  // it holds. Only a start that completes takes over ctx/node/stream.
+  var run = 0, starting = false, CANCELLED = {};
+
+  function release(own) {
+    if (own.stream) own.stream.getTracks().forEach(function (t) { t.stop(); });
+    if (own.ctx && own.ctx.state !== "closed") own.ctx.close();
+    own.stream = own.ctx = null;
+  }
+
   function stop() {
-    if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
-    if (ctx) ctx.close();
+    run++;
+    starting = false;
+    release({ stream: stream, ctx: ctx });
     ctx = node = stream = sourceNode = null;
     startBtn.textContent = "Start my microphone";
     startBtn.setAttribute("aria-pressed", "false");
@@ -59,42 +71,61 @@
       say("This browser can’t run the demo. Try a current Chrome, Edge or Firefox.", "error");
       return;
     }
+    var me = ++run, own = { stream: null, ctx: null };
+    var current = function () { return me === run; };
+    starting = true;
+    startBtn.textContent = "Cancel";
+    startBtn.setAttribute("aria-pressed", "true");
     say("Asking for your microphone…");
-    wasm = wasm || fetch("/assets/engine.wasm").then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); });
+    if (!wasm) {
+      wasm = fetch("/assets/engine.wasm").then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); });
+      wasm.catch(function () { wasm = null; }); // a failed download is tried again next time
+    }
     // The browser's own clean-up would hide the difference: turn it off.
     var mic = navigator.mediaDevices.getUserMedia({
       audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 }
+    }).then(function (s) {
+      // Owned from the moment it is granted, even if the start already
+      // failed or was cancelled: then it is let go of at once.
+      own.stream = s;
+      if (!current()) release(own);
+      return s;
     });
     Promise.all([mic, wasm]).then(function (r) {
-      stream = r[0];
+      if (!current()) throw CANCELLED;
       var AC = window.AudioContext || window.webkitAudioContext;
-      try { ctx = new AC({ sampleRate: 48000, latencyHint: "interactive" }); } catch (e) { ctx = new AC(); }
-      if (ctx.sampleRate !== 48000) throw new Error("rate");
-      return ctx.audioWorklet.addModule("/assets/voice-worklet.js").then(function () {
-        node = new AudioWorkletNode(ctx, "fxsound-voice", {
+      try { own.ctx = new AC({ sampleRate: 48000, latencyHint: "interactive" }); } catch (e) { own.ctx = new AC(); }
+      if (own.ctx.sampleRate !== 48000) throw new Error("rate");
+      return own.ctx.audioWorklet.addModule("/assets/voice-worklet.js").then(function () {
+        if (!current()) throw CANCELLED;
+        var n = new AudioWorkletNode(own.ctx, "fxsound-voice", {
           numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2],
           channelCount: 1, channelCountMode: "explicit",
           processorOptions: { bytes: r[1].slice(0), mode: state.mode, autoGain: state.autoGain }
         });
-        node.port.onmessage = function (e) {
+        n.port.onmessage = function (e) {
           var m = e.data;
           if (m.type === "levels") {
             meter(inFill, m.input); meter(outFill, m.output);
             voiceDot.classList.toggle("voice__voice--on", m.voice > 0.5);
           } else if (m.type === "error") {
+            stop();
             say("The demo couldn’t start in this browser.", "error");
           }
         };
-        sourceNode = ctx.createMediaStreamSource(stream);
-        sourceNode.connect(node);
-        node.connect(ctx.destination);
-        if (ctx.state === "suspended") ctx.resume();
+        var src = own.ctx.createMediaStreamSource(own.stream);
+        src.connect(n);
+        n.connect(own.ctx.destination);
+        if (own.ctx.state === "suspended") own.ctx.resume();
+        stream = own.stream; ctx = own.ctx; node = n; sourceNode = src;
+        starting = false;
         startBtn.textContent = "Stop";
-        startBtn.setAttribute("aria-pressed", "true");
         say("Listening. Talk, then switch modes.", "ok");
         track("voice_demo_start");
       });
     }).catch(function (err) {
+      release(own);
+      if (err === CANCELLED || !current()) return; // stop() already reset the page
       stop();
       var denied = err && (err.name === "NotAllowedError" || err.name === "SecurityError");
       say(denied ? "Microphone access was refused. Allow it in the address bar and try again."
@@ -102,7 +133,10 @@
     });
   }
 
-  startBtn.addEventListener("click", function () { if (ctx) stop(); else start(); });
+  // A click while starting cancels that start; it never starts a second one.
+  startBtn.addEventListener("click", function () {
+    if (ctx || starting) { stop(); say("Stopped."); } else start();
+  });
   root.querySelectorAll("[data-mode]").forEach(function (b) {
     b.addEventListener("click", function () {
       state.mode = +b.dataset.mode;
