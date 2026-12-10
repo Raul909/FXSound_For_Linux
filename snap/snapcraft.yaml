@@ -1,8 +1,8 @@
 name: fxsound-linux
 base: core22
-version: '1.4.0'
+version: '1.5.0'
 title: FXSound for Linux
-summary: System-wide equalizer, bass boost and sound enhancer for Linux
+summary: Equalizer, bass boost and microphone noise suppression for Linux
 description: |
   FXSound is a free, open-source equalizer and sound enhancer for the whole
   Linux desktop. Pick a preset and everything you play sounds fuller and
@@ -18,6 +18,10 @@ description: |
   * Save your own presets, and share them as a file or a link. Design one in
     the browser and hear it first in the EQ Lab:
     https://fxsound-linux.pages.dev/eq/
+  * Microphone noise suppression for calls: one switch adds an "FXSound
+    Microphone" with the background noise removed (RNNoise), in four modes
+    from Light to Voice isolation, with Auto volume. Discord, Zoom, Meet and
+    your browser use it without setup.
   * Follows your speakers and headphones; volume keys keep working
   * Runs from the system tray with its window closed, and can start at login
   * English, Deutsch, Español, Français, Italiano, Polski, Português

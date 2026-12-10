@@ -12,6 +12,7 @@
 - **Power Toggle** — instant bypass: audio keeps playing, unprocessed
 - **Your own presets** — save the current sound under a name (⋯ beside Preset → Save as preset), import and export preset files, and copy a share link that opens in the [EQ Lab](https://fxsound-linux.pages.dev/eq/)
 - **Configuration file** — Settings → Configuration file exports the EQ, effects, your presets and the app's options, and imports them on another computer
+- **Microphone noise suppression** — Microphone tab → Process my microphone adds an "FXSound Microphone" with the background noise removed: Off, Light, Standard (RNNoise) or Voice isolation, plus Auto volume and Hear yourself
 - **Runs in the background** — close the window and processing continues; the tray icon reopens it, toggles processing or quits
 - **Start at login** — in the background, without the window (`fxsound-linux --background`)
 - **12 languages** — English (default), Deutsch, Español, Français, Italiano, Polski, Português (Brasil), Türkçe, Русский, Українська, 日本語, 简体中文
@@ -38,15 +39,15 @@
 ### Debian / Ubuntu / Pop!_OS / Mint
 
 ```bash
-wget https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux_1.4.0_amd64.deb
-sudo apt install ./fxsound-linux_1.4.0_amd64.deb
+wget https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux_1.5.0_amd64.deb
+sudo apt install ./fxsound-linux_1.5.0_amd64.deb
 ```
 
 ### Fedora / RHEL / openSUSE
 
 ```bash
-wget https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux-1.4.0-1.x86_64.rpm
-sudo dnf install ./fxsound-linux-1.4.0-1.x86_64.rpm   # openSUSE: sudo zypper install ./fxsound-linux-1.4.0-1.x86_64.rpm
+wget https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux-1.5.0-1.x86_64.rpm
+sudo dnf install ./fxsound-linux-1.5.0-1.x86_64.rpm   # openSUSE: sudo zypper install ./fxsound-linux-1.5.0-1.x86_64.rpm
 ```
 
 ### Snap (systems running PipeWire)
@@ -65,9 +66,9 @@ device (the app says so in its window); use the AppImage or `.deb` instead.
 ### AppImage (any distro, including Arch, Manjaro and CachyOS)
 
 ```bash
-wget https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux_1.4.0_amd64.AppImage
-chmod +x fxsound-linux_1.4.0_amd64.AppImage
-./fxsound-linux_1.4.0_amd64.AppImage
+wget https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux_1.5.0_amd64.AppImage
+chmod +x fxsound-linux_1.5.0_amd64.AppImage
+./fxsound-linux_1.5.0_amd64.AppImage
 ```
 
 There is no AUR package yet; on Arch use the AppImage or build from source.
@@ -278,6 +279,9 @@ Choose ⋯ beside Preset. **Export preset…** writes a small `.fxsound-preset.j
   "eq": [2, 2, 1, 0, -2, -2, -1, 0, 1, 2],
   "effects": { "fidelity": 55, "ambiance": 60, "dynamic": 35, "surround": 40, "bass": 30 } }
 ```
+
+**How does the microphone processing work?**
+Microphone tab → **Process my microphone**. FXSound records your real microphone, removes the noise, and plays the result into an internal sink whose monitor becomes the **FXSound Microphone**, which it makes the default input. Discord, Zoom and browsers then use it automatically; in apps that let you pick, choose "FXSound Microphone" or "Default", and turn off the app's own noise suppression so your voice isn't processed twice. Switching it off, or quitting, gives the system its microphone back. In the Snap, recording may need `sudo snap connect fxsound-linux:audio-record` once.
 
 **Can I change the language?**
 **Settings → Language.** English is the default. Translations live in `src/i18n.js` (window) and `src-tauri/src/tray.rs` (tray menu); corrections are welcome.

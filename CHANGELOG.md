@@ -6,6 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [1.5.0] - 2026-12-10
+
+### Added
+- **Microphone noise suppression.** A new Microphone tab: **Process my microphone** adds an "FXSound Microphone", your real microphone with the background noise taken out, and makes it the default input, so Discord, Zoom, Meet, OBS and your browser use it with no setup. Switching it off, or quitting, removes it and gives you your own microphone back; a crash is cleaned up on the next launch. It is off until you switch it on.
+- **Four modes, as in voice-chat apps:** Off (only a rumble filter), Light (about 14 dB less steady noise, the room still natural), Standard (RNNoise, Xiph's speech-trained network) and **Voice isolation** (Standard plus a voice gate: silence between words, no keyboard clicks). Measured on a person reading aloud over fan noise, the pauses get 13.5, 34 and 67 dB quieter, and the voice stays within 0.2 dB of its level. About 20 ms of processing delay.
+- **Auto volume** keeps your voice at an even level, adjusting only while you speak; **Hear yourself** plays the processed voice back so you can compare the modes. Live input and output meters show the noise go.
+- FXSound follows the microphone you pick in the system settings or in the tab, as it does for outputs, and remembers it.
+- **Try it in your browser** at [fxsound-linux.pages.dev/voice](https://fxsound-linux.pages.dev/voice/): the same microphone processing (voice.rs, built for WebAssembly) on your own voice, before installing.
+
+### Tests
+- `voice.rs` is tested on real speech (a public-domain LibriVox recording) mixed with noise: noise removed in the pauses for each mode, the voice's level and waveform kept, auto volume, the limiter, glitch-free mode changes and constant latency.
+- The routing suite gains a microphone section, run against real PipeWire and PulseAudio servers: the FXSound Microphone appears and becomes the default, noise drops in Standard and Voice isolation on real speech, FXSound follows a microphone change, and quitting or a crash gives the system its microphone back.
+
 ## [1.4.0] - 2026-12-10
 
 ### Added
