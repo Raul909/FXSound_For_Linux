@@ -85,7 +85,7 @@ const STRINGS = {
         quitDesc: "Stops processing and restores your usual output.",
         changeFailed: "Could not change this: {error}",
         configFile: "Configuration file",
-        configFileDesc: "Save your EQ, effects and options to a file, or load them back.",
+        configFileDesc: "Back up your EQ, effects, presets and options.",
         exportConfig: "Export…",
         importConfig: "Import…",
         exportTitle: "Export FXSound configuration",

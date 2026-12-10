@@ -547,10 +547,13 @@ select option {
    they no longer fit under the visualizer, they scroll inside the tab, so the
    status bar stays in view. 386px is everything above and below this box;
    the floor only matters on screens too short for the header anyway. */
+/* The same height as the other tabs, so the window keeps its size when
+   switching tabs; English fits without scrolling. */
 .content--settings {
-  padding-top: 8px;
-  padding-bottom: 10px;
+  padding-top: 4px;
+  padding-bottom: 6px;
   min-height: 0;
+  height: 280px;
   max-height: max(120px, calc(100vh - 386px));
   overflow-y: auto;
   scrollbar-width: thin;
@@ -561,7 +564,7 @@ select option {
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 8px 0;
+  padding: 5px 0;
   border-bottom: 1px solid var(--bg-elevated);
 }
 
@@ -639,7 +642,7 @@ select option {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding-top: 10px;
+  padding-top: 6px;
 }
 
 .quit-btn,
