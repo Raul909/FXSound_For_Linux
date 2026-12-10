@@ -36,6 +36,9 @@ if ls squashfs-root/usr/lib/libwayland-* >/dev/null 2>&1; then
     exit 1
 fi
 cp -r "$HERE" /home/tester/tests && chown -R tester: /home/tester/tests
+# The microphone tests speak a real recording (tests/audio-routing/mic_analyze.py).
+install -D -m 644 "$HERE/../src-tauri/tests/fixtures/speech-48k.wav" \
+    /home/tester/src-tauri/tests/fixtures/speech-48k.wav
 
 echo "=== window renders"
 su tester -c '

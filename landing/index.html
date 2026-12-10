@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>FXSound for Linux: free system-wide equalizer and sound enhancer</title>
-  <meta name="description" content="Free, open-source equalizer and sound enhancer for Linux. A 10-band EQ, bass boost, 3D surround and ten presets for every app, on PipeWire and PulseAudio. Snap, .deb, .rpm and AppImage.">
+  <title>FXSound for Linux: free equalizer, sound enhancer and microphone noise suppression</title>
+  <meta name="description" content="Free, open-source equalizer and sound enhancer for Linux, with microphone noise suppression for calls. A 10-band EQ, bass boost, 3D surround and ten presets for every app, on PipeWire and PulseAudio.">
   <link rel="canonical" href="https://fxsound-linux.pages.dev/">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -28,7 +28,7 @@
     "applicationCategory": "MultimediaApplication",
     "applicationSubCategory": "Audio equalizer",
     "operatingSystem": "Linux",
-    "softwareVersion": "1.4.0",
+    "softwareVersion": "1.5.0",
     "license": "https://opensource.org/licenses/MIT",
     "url": "https://fxsound-linux.pages.dev/",
     "downloadUrl": "https://fxsound-linux.pages.dev/download/",
@@ -74,11 +74,11 @@
     <section class="hero">
       <div class="wrap grid hero__grid">
         <div class="hero__title">
-          <p class="label"><a href="/changelog/">Version 1.4.0</a> · Free and open source · MIT</p>
+          <p class="label"><a href="/changelog/">Version 1.5.0</a> · Free and open source · MIT</p>
           <h1>Better sound for everything you play on Linux.</h1>
         </div>
         <div class="hero__text">
-          <p class="lead">FXSound is an equalizer and sound enhancer for the whole desktop. Pick a preset, and your browser, music player, games and calls all go through it, on PipeWire or PulseAudio.</p>
+          <p class="lead">FXSound is an equalizer and sound enhancer for the whole desktop. Pick a preset, and your browser, music player, games and calls all sound better. Switch on the microphone, and people on your calls hear your voice without the noise around you.</p>
           <div class="actions">
             <a class="btn" href="https://snapcraft.io/fxsound-linux">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 20h16"/></svg>
@@ -91,7 +91,7 @@
         </div>
         <figure class="hero__shot">
           <img class="shot" src="/screenshot-eq.png" width="958" height="1228" alt="FXSound for Linux: the equalizer on the Music preset, under a live spectrum of the audio playing">
-          <figcaption class="label">FXSound 1.4.0, Music preset, audio playing</figcaption>
+          <figcaption class="label">FXSound 1.5.0, Music preset, audio playing</figcaption>
         </figure>
       </div>
     </section>
@@ -102,7 +102,7 @@
         <div class="spec" role="listitem"><span class="spec__n">5</span><span class="label">effects, one slider each</span></div>
         <div class="spec" role="listitem"><span class="spec__n">10</span><span class="label">presets, or your own</span></div>
         <div class="spec" role="listitem"><span class="spec__n">12</span><span class="label">interface languages</span></div>
-        <div class="spec" role="listitem"><span class="spec__n">2</span><span class="label">audio servers: PipeWire and PulseAudio</span></div>
+        <div class="spec" role="listitem"><span class="spec__n">4</span><span class="label">microphone noise-suppression modes</span></div>
         <div class="spec" role="listitem"><span class="spec__n">0</span><span class="label">accounts, ads or telemetry in the app</span></div>
       </div>
     </div>
@@ -173,7 +173,7 @@
           <p class="label"><span class="idx">03</span> The app</p>
           <div>
             <h2>One small window. Close it and the sound stays.</h2>
-            <p class="lead" style="color:inherit">Real captures of FXSound 1.4.0 on PipeWire, with audio playing. Nothing is mocked up.</p>
+            <p class="lead" style="color:inherit">Real captures of FXSound 1.5.0 on PipeWire, with audio playing. Nothing is mocked up.</p>
           </div>
         </div>
         <div class="shots">
@@ -193,10 +193,39 @@
       </div>
     </section>
 
+
+    <section class="section" id="microphone">
+      <div class="wrap">
+        <div class="grid section__head">
+          <p class="label"><span class="idx">04</span> Microphone</p>
+          <div>
+            <h2>Your voice, without the noise.</h2>
+            <p class="lead">One switch adds an “FXSound Microphone”: your real microphone with the fan, the keyboard and the street taken out. Discord, Zoom, Meet and your browser use it without any setup.</p>
+          </div>
+        </div>
+        <div class="grid" style="row-gap:40px">
+          <div style="grid-column:1 / span 5">
+            <img class="shot" src="/screenshot-mic.png" width="958" height="1228" loading="lazy" alt="The Microphone tab: Process my microphone on, Voice isolation selected, with live meters showing a voice" style="max-width:380px">
+          </div>
+          <div style="grid-column:7 / span 6">
+            <div class="rows">
+              <div class="row"><h3>Light</h3><p>Softens fans and hum by about 14 dB. The room still sounds natural.</p></div>
+              <div class="row"><h3>Standard</h3><p>RNNoise, the neural network from Xiph, removes the noise around your voice.</p></div>
+              <div class="row"><h3>Voice isolation</h3><p>Silence between words: no keyboard, no dog, no TV next door.</p></div>
+              <div class="row"><h3>Auto volume</h3><p>An even level whether you lean in or sit back.</p></div>
+            </div>
+            <p class="note">Measured on a real voice over fan noise: pauses 34 dB quieter in Standard and 67 dB in Voice isolation, with the voice within 0.2 dB of its level. About 20 ms of delay, all on your computer.</p>
+            <p class="more"><a href="/voice/">Hear it on your own voice, in your browser →</a></p>
+            <p class="more" style="margin-top:10px"><a href="/features/#microphone">How the microphone works →</a></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section class="section" id="features">
       <div class="wrap">
         <div class="grid section__head">
-          <p class="label"><span class="idx">04</span> Features</p>
+          <p class="label"><span class="idx">05</span> Features</p>
           <div><h2>What it does</h2></div>
         </div>
         <div class="grid">
@@ -218,7 +247,7 @@
     <section class="section" id="compare">
       <div class="wrap">
         <div class="grid section__head">
-          <p class="label"><span class="idx">05</span> Compare</p>
+          <p class="label"><span class="idx">06</span> Compare</p>
           <div>
             <h2>How it compares</h2>
             <p class="lead">Linux has several ways to equalize sound. Most are built for people who want to engineer a signal chain or edit config files. FXSound is built for everyone else.</p>
@@ -234,6 +263,7 @@
                   <tr><th scope="row">Whole system</th><td>Yes</td><td>Yes</td><td>Yes</td><td>One app only</td></tr>
                   <tr><th scope="row">PulseAudio</th><td>Yes</td><td>EasyEffects: no; JamesDSP: separate build</td><td>No</td><td>Yes</td></tr>
                   <tr><th scope="row">Share a preset</th><td>File or link, try it in a browser</td><td>Preset files</td><td>Config snippets</td><td>No</td></tr>
+                  <tr><th scope="row">Mic noise suppression</th><td>One switch, four modes</td><td>EasyEffects: yes; JamesDSP: no</td><td>If you configure it</td><td>No</td></tr>
                 </tbody>
               </table>
             </div>
@@ -246,17 +276,17 @@
     <section class="section" id="download">
       <div class="wrap">
         <div class="grid section__head">
-          <p class="label"><span class="idx">06</span> Download</p>
+          <p class="label"><span class="idx">07</span> Download</p>
           <div>
-            <h2>Install FXSound 1.4.0</h2>
+            <h2>Install FXSound 1.5.0</h2>
             <p class="lead">For 64-bit (x86_64) Linux with PipeWire or PulseAudio.</p>
           </div>
         </div>
         <div class="dls">
           <a class="dl dl--rec" href="https://snapcraft.io/fxsound-linux"><span class="tag">Recommended · updates itself</span><strong>Snap</strong><span>Ubuntu, Fedora, Mint 22 and any distro with PipeWire</span><span class="label">sudo snap install fxsound-linux</span></a>
-          <a class="dl" href="https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux_1.4.0_amd64.deb"><span class="tag">Debian family</span><strong>.deb</strong><span>Ubuntu, Debian, Linux Mint, Pop!_OS</span><span class="label">fxsound-linux_1.4.0_amd64.deb</span></a>
-          <a class="dl" href="https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux-1.4.0-1.x86_64.rpm"><span class="tag">Fedora family</span><strong>.rpm</strong><span>Fedora, RHEL, openSUSE</span><span class="label">fxsound-linux-1.4.0-1.x86_64.rpm</span></a>
-          <a class="dl" href="https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux_1.4.0_amd64.AppImage"><span class="tag">Any distro</span><strong>AppImage</strong><span>Arch, Manjaro, CachyOS and the rest</span><span class="label">fxsound-linux_1.4.0_amd64.AppImage</span></a>
+          <a class="dl" href="https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux_1.5.0_amd64.deb"><span class="tag">Debian family</span><strong>.deb</strong><span>Ubuntu, Debian, Linux Mint, Pop!_OS</span><span class="label">fxsound-linux_1.5.0_amd64.deb</span></a>
+          <a class="dl" href="https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux-1.5.0-1.x86_64.rpm"><span class="tag">Fedora family</span><strong>.rpm</strong><span>Fedora, RHEL, openSUSE</span><span class="label">fxsound-linux-1.5.0-1.x86_64.rpm</span></a>
+          <a class="dl" href="https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux_1.5.0_amd64.AppImage"><span class="tag">Any distro</span><strong>AppImage</strong><span>Arch, Manjaro, CachyOS and the rest</span><span class="label">fxsound-linux_1.5.0_amd64.AppImage</span></a>
         </div>
         <p class="more"><a href="/download/">Step-by-step instructions for your distro →</a></p>
       </div>
@@ -265,7 +295,7 @@
     <section class="section" id="faq">
       <div class="wrap">
         <div class="grid section__head">
-          <p class="label"><span class="idx">07</span> Questions</p>
+          <p class="label"><span class="idx">08</span> Questions</p>
           <div><h2>Before you install</h2></div>
         </div>
         <div class="grid">
@@ -306,7 +336,7 @@
     <div class="wrap">
       <div class="grid foot__cols">
         <div class="foot__about">
-          <p class="label">FXSound for Linux 1.4.0</p>
+          <p class="label">FXSound for Linux 1.5.0</p>
           <p style="margin-top:10px">A free, open-source equalizer and sound enhancer for the Linux desktop. An independent project inspired by FXSound for Windows, not affiliated with FXSound Ltd.</p>
         </div>
         <div class="foot__col">

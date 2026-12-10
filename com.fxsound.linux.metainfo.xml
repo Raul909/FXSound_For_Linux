@@ -4,7 +4,7 @@
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>MIT</project_license>
   <name>FXSound for Linux</name>
-  <summary>System-wide equalizer, bass boost and sound enhancer</summary>
+  <summary>Equalizer, sound enhancer and microphone noise suppression</summary>
   <description>
     <p>
       An equalizer and effects processor for everything your desktop plays: the browser, your music player, games and calls.
@@ -17,6 +17,7 @@
       <li>Follows your speakers and headphones, and remembers your settings</li>
       <li>Keeps running from the system tray with its window closed, and can start at login</li>
       <li>Save your own presets and share them as a file or a link</li>
+      <li>Microphone noise suppression for calls, from Light to Voice isolation, with Auto volume</li>
       <li>In English, German, Spanish, French, Italian, Polish, Brazilian Portuguese, Turkish, Russian, Ukrainian, Japanese and Simplified Chinese</li>
     </ul>
     <p>
@@ -45,6 +46,11 @@
   <developer_name>FXSound Linux Contributors</developer_name>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.5.0" date="2026-12-10">
+      <description>
+        <p>Microphone noise suppression: one switch adds an "FXSound Microphone" with the background noise removed, for calls and recordings. Choose Light, Standard or Voice isolation, which silences everything between words, and turn on Auto volume for an even level.</p>
+      </description>
+    </release>
     <release version="1.4.0" date="2026-12-10">
       <description>
         <p>Save your own presets from the new menu beside the preset selector, and share them as a small file or a link. The link opens the EQ Lab on the website, where anyone can hear the preset in the browser before installing.</p>

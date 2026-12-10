@@ -9,7 +9,7 @@ as it was first set up. This replaces all of it from the repo:
   links   website, contact (+ source, issues)   <- snap/snapcraft.yaml
   search  categories, keywords                   <- CATEGORIES, KEYWORDS below
   images  icon                                   <- snap/gui/fxsound-linux.png
-          screenshots (in this order)            <- docs/screenshots/{overview,equalizer,effects,settings}.png
+          screenshots (in this order)            <- docs/screenshots/{overview,equalizer,effects,microphone,settings}.png
           banner (1920x640)                      <- docs/snap-store-banner.png
 
 It talks to the same dashboard endpoints as `snapcraft upload-metadata`
@@ -33,6 +33,7 @@ MEDIA = [  # (type, key, file)
     ("screenshot", "screenshot-overview", "docs/screenshots/overview.png"),
     ("screenshot", "screenshot-equalizer", "docs/screenshots/equalizer.png"),
     ("screenshot", "screenshot-effects", "docs/screenshots/effects.png"),
+    ("screenshot", "screenshot-microphone", "docs/screenshots/microphone.png"),
     ("screenshot", "screenshot-settings", "docs/screenshots/settings.png"),
     ("banner", "banner", "docs/snap-store-banner.png"),
 ]
@@ -42,7 +43,8 @@ CATEGORIES = ["music-and-audio", "utilities"]
 # "Proposed keywords to facilitate search" (dashboard API). Only words that
 # describe the app; no other products' names.
 KEYWORDS = ["equalizer", "eq", "bass boost", "bass booster", "sound enhancer",
-            "audio enhancer", "audio effects", "3d surround", "pipewire", "fxsound"]
+            "audio enhancer", "audio effects", "3d surround", "pipewire", "fxsound",
+            "noise suppression", "noise cancellation", "microphone", "voice"]
 JSON = {"Content-Type": "application/json", "Accept": "application/json"}
 
 

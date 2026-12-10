@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Build the README, store and social images from real app captures.
 
-  1. Capture:  tests/audio-routing/screenshots.sh   (raw-{eq,effects,settings}.png)
+  1. Capture:  tests/audio-routing/screenshots.sh   (raw-{eq,effects,mic,settings}.png)
   2. Compose:  scripts/compose-screenshots.py <dir with the raw captures>
 
-Writes docs/screenshots/{equalizer,effects,settings,overview}.png, docs/social-preview.png
+Writes docs/screenshots/{equalizer,effects,microphone,settings,overview}.png, docs/social-preview.png
 (GitHub, 1280x640; also the website's og-image.png), docs/snap-store-banner.png
 (1920x640) and the website screenshots. Needs ImageMagick (`magick`), rsvg-convert, oxipng (optional) and
 the Inter font.
@@ -68,7 +68,7 @@ def overview():
     return (
         SVG_OPEN.format(w=w, h=h) + BG + f'<rect width="{w}" height="{h}" fill="url(#bg)"/>'
         f'<image x="{x0}" y="{y0}" width="{PW}" height="{PH}" xlink:href="eq.png" filter="url(#sh)"/>'
-        f'<image x="{x0 + PW + gap}" y="{y0}" width="{PW}" height="{PH}" xlink:href="effects.png" filter="url(#sh)"/>'
+        f'<image x="{x0 + PW + gap}" y="{y0}" width="{PW}" height="{PH}" xlink:href="mic.png" filter="url(#sh)"/>'
         "</svg>"
     )
 
@@ -80,16 +80,17 @@ def main():
         panel("eq", os.path.join(tmp, "eq.png"))
         panel("effects", os.path.join(tmp, "effects.png"))
         panel("settings", os.path.join(tmp, "settings.png"))
+        panel("mic", os.path.join(tmp, "mic.png"))
         layouts = {
             "overview": overview(),
             # GitHub covers every package, PulseAudio included.
             "social": headline(1280, 640, 80, 150, 100, 322, 60, 376, 23, 36, 450, 70, 96,
-                               ("Equalizer and effects for everything your PC plays.",
-                                "Free and open source, for PipeWire and PulseAudio.")),
+                               ("Equalizer and effects for everything your PC plays,",
+                                "and noise suppression for your microphone.")),
             # The Snap Store banner: the snap itself needs PipeWire.
             "banner": headline(1920, 640, 200, 118, 116, 330, 76, 392, 30, 46, 600, 200, 64,
-                               ("System-wide equalizer, bass boost and effects.",
-                                "Free and open source. No account, no ads.")),
+                               ("Equalizer, bass boost and effects for every app.",
+                                "Noise suppression for your microphone. Free and open source.")),
         }
         for name, svg in layouts.items():
             with open(os.path.join(tmp, f"{name}.svg"), "w") as f:
@@ -99,6 +100,7 @@ def main():
             "eq.png": [f"{shots}/equalizer.png", f"{ROOT}/landing/screenshot-eq.png"],
             "effects.png": [f"{shots}/effects.png", f"{ROOT}/landing/screenshot-effects.png"],
             "settings.png": [f"{shots}/settings.png", f"{ROOT}/landing/screenshot-settings.png"],
+            "mic.png": [f"{shots}/microphone.png", f"{ROOT}/landing/screenshot-mic.png"],
             "overview.png": [f"{shots}/overview.png"],
             "social.png": [f"{ROOT}/docs/social-preview.png", f"{ROOT}/landing/og-image.png"],
             "banner.png": [f"{ROOT}/docs/snap-store-banner.png"],

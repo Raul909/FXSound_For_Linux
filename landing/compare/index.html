@@ -97,12 +97,12 @@
                 <tr><th scope="row">Audio server</th><td>PipeWire, PulseAudio</td><td>PipeWire</td><td>PipeWire or PulseAudio (separate builds)</td><td>PipeWire</td><td>Any</td></tr>
                 <tr><th scope="row">Set-up</th><td>Install, pick a preset</td><td>Build an effect chain</td><td>Tune DSP pages</td><td>Edit a config file</td><td>None</td></tr>
                 <tr><th scope="row">Presets</th><td>10 built in, your own, shareable</td><td>Your own, community packs</td><td>Your own</td><td>None</td><td>Built in, per player</td></tr>
-                <tr><th scope="row">Effects on your microphone</th><td>No, sound you hear only</td><td>Yes</td><td>No</td><td>Yes</td><td>No</td></tr>
+                <tr><th scope="row">Microphone noise suppression</th><td>Yes, four modes</td><td>Yes, in an effect chain</td><td>No</td><td>If you configure it</td><td>No</td></tr>
                 <tr><th scope="row">Packages</th><td>Snap, .deb, .rpm, AppImage</td><td>Flatpak, distro</td><td>Flatpak, distro</td><td>Part of PipeWire</td><td>With the player</td></tr>
                 <tr><th scope="row">License</th><td>MIT</td><td>GPL-3.0</td><td>GPL-3.0</td><td>MIT</td><td>Varies</td></tr>
               </tbody>
             </table></div>
-            <p class="note">“Effects on your microphone” means processing your own voice, such as noise reduction for calls. Your microphone keeps working normally with FXSound running; FXSound enhances what you hear, not what you send.</p>
+            <p class="note">Microphone processing cleans up your own voice for calls and recordings. In FXSound it stays off until you switch it on.</p>
           </div>
         </div>
       </div>
@@ -122,8 +122,8 @@
               <div class="row">
                 <div><p class="label" style="color:var(--accent-ink)">This project</p><h3>FXSound for Linux</h3></div>
                 <div class="split" style="gap:28px">
-                  <div class="prose"><p class="label" style="margin-bottom:8px">Good at</p><ul><li>One screen: a 10-band EQ, five effects and ten presets that work out of the box.</li><li>PipeWire and PulseAudio with the same packages (.deb, .rpm, AppImage), and a Snap for PipeWire.</li><li>Your own presets, shareable as a file or a link, and the EQ Lab to try them in a browser.</li><li>Runs from the tray, starts at login, and stays light on the battery.</li></ul></div>
-                  <div class="prose"><p class="label" style="margin-bottom:8px">Drawbacks</p><ul><li>It enhances what you hear, not your microphone: no noise reduction for calls yet.</li><li>A fixed set of effects, not a chain of plugins you assemble.</li><li>64-bit x86 only for now, and the Snap needs PipeWire.</li><li>No automatic preset per device or per app yet.</li></ul></div>
+                  <div class="prose"><p class="label" style="margin-bottom:8px">Good at</p><ul><li>One screen: a 10-band EQ, five effects and ten presets that work out of the box.</li><li>PipeWire and PulseAudio with the same packages (.deb, .rpm, AppImage), and a Snap for PipeWire.</li><li>Your own presets, shareable as a file or a link, and the EQ Lab to try them in a browser.</li><li>Runs from the tray, starts at login, and stays light on the battery.</li><li>Microphone noise suppression in four modes, from Light to Voice isolation, with Auto volume.</li></ul></div>
+                  <div class="prose"><p class="label" style="margin-bottom:8px">Drawbacks</p><ul><li>For the microphone, noise suppression and volume, not a full chain of effects.</li><li>A fixed set of effects, not a chain of plugins you assemble.</li><li>64-bit x86 only for now, and the Snap needs PipeWire.</li><li>No automatic preset per device or per app yet.</li></ul></div>
                 </div>
               </div>
               <div class="row">
@@ -171,8 +171,8 @@
         <div class="grid">
           <div class="body-col">
             <div class="rows">
-              <div class="row"><h3>You want better sound now</h3><p>FXSound: install it, pick a preset, close the window. Also the simplest choice on PulseAudio systems such as Ubuntu 22.04 and Linux Mint 21.</p></div>
-              <div class="row"><h3>You want to engineer the signal</h3><p>EasyEffects or JamesDSP, if you enjoy building and tuning chains or need convolution. For effects on your microphone, EasyEffects.</p></div>
+              <div class="row"><h3>You want better sound now</h3><p>FXSound: install it, pick a preset, close the window. Switch on the microphone for a cleaner voice on calls. Also the simplest choice on PulseAudio systems such as Ubuntu 22.04 and Linux Mint 21.</p></div>
+              <div class="row"><h3>You want to engineer the signal</h3><p>EasyEffects or JamesDSP, if you enjoy building and tuning chains or need convolution. For a whole chain of effects on your microphone, EasyEffects.</p></div>
               <div class="row"><h3>You want nothing running</h3><p>PipeWire’s filter-chain, if you are comfortable writing a configuration file.</p></div>
               <div class="row"><h3>Coming from Windows</h3><p>FXSound for Windows, Equalizer APO and Peace don’t run on Linux. FXSound for Linux brings the same one-screen idea, with its own audio engine.</p></div>
             </div>
@@ -186,7 +186,7 @@
     <div class="wrap">
       <div class="grid foot__cols">
         <div class="foot__about">
-          <p class="label">FXSound for Linux 1.4.0</p>
+          <p class="label">FXSound for Linux 1.5.0</p>
           <p style="margin-top:10px">A free, open-source equalizer and sound enhancer for the Linux desktop. An independent project inspired by FXSound for Windows, not affiliated with FXSound Ltd.</p>
         </div>
         <div class="foot__col">

@@ -959,3 +959,137 @@ select option {
   line-height: 1.4;
   color: var(--text-muted);
 }
+
+
+/* ---- Microphone tab ---- */
+
+.mic-panel__error {
+  margin: 2px 0 4px;
+  font-size: 10.5px;
+  line-height: 1.4;
+  color: var(--accent-light);
+}
+
+.mic-panel__body--off {
+  opacity: 0.45;
+}
+
+.option--stack {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+}
+
+.option__select--wide {
+  width: 220px;
+}
+
+/* Four modes side by side, like a voice app's picker. */
+.segmented {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border: 1px solid var(--border-hover);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.segmented__btn {
+  padding: 6px 4px;
+  background: var(--bg-deep);
+  border: 0;
+  border-left: 1px solid var(--border-hover);
+  color: var(--text-muted);
+  font: 500 11px var(--font-ui);
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.segmented__btn:first-child {
+  border-left: 0;
+}
+
+.segmented__btn:hover:not(:disabled) {
+  color: var(--text-bright);
+}
+
+.segmented__btn--on {
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+
+.segmented__btn--on:hover:not(:disabled) {
+  color: #fff;
+}
+
+.segmented__btn:disabled {
+  cursor: default;
+}
+
+.segmented__btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.meters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: center;
+  padding-top: 8px;
+}
+
+.meter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.meter__label {
+  font-size: 10px;
+  color: var(--text-muted);
+  width: 22px;
+}
+
+.meter__track {
+  flex: 1;
+  height: 6px;
+  background: var(--bg-deep);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.meter__fill {
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.08s linear;
+}
+
+.meters__voice {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-dim);
+}
+
+.meters__voice::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: var(--text-dim);
+  vertical-align: 1px;
+}
+
+.meters__voice--on {
+  color: var(--green);
+}
+
+.meters__voice--on::before {
+  background: var(--green);
+}

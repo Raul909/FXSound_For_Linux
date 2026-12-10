@@ -4,8 +4,8 @@
 
 # FXSound for Linux
 
-System-wide equalizer and sound enhancer for the Linux desktop.<br>
-A 10-band EQ, bass boost, surround and presets for every app, on PipeWire and PulseAudio.
+System-wide equalizer and sound enhancer for the Linux desktop, with microphone noise suppression.<br>
+A 10-band EQ, bass boost, surround and presets for every app, and a cleaner voice on calls.
 
 <a href="https://snapcraft.io/fxsound-linux"><img alt="Get it from the Snap Store" src="https://snapcraft.io/static/images/badges/en/snap-store-black.svg" height="48"></a>
 
@@ -21,10 +21,10 @@ A 10-band EQ, bass boost, surround and presets for every app, on PipeWire and Pu
 <p align="center">
   <img src="docs/screenshots/equalizer.png" width="32%" alt="The Equalizer tab: ten faders on the Music preset under a live spectrum">
   <img src="docs/screenshots/effects.png" width="32%" alt="The Effects tab: Fidelity, Ambiance, Dynamic Boost, 3D Surround and HyperBass">
-  <img src="docs/screenshots/settings.png" width="32%" alt="The Settings tab: language, visualizer, keep running when closed, start at login">
+  <img src="docs/screenshots/microphone.png" width="32%" alt="The Microphone tab: noise suppression modes from Off to Voice isolation, with live meters">
 </p>
 
-FXSound adds an output device called **FXSound** and makes it the default, so everything your desktop plays (the browser, your music player, games, calls) goes through its equalizer and effects on the way to your speakers or headphones. Quit it and your audio is back exactly as it was.
+FXSound adds an output device called **FXSound** and makes it the default, so everything your desktop plays (the browser, your music player, games, calls) goes through its equalizer and effects on the way to your speakers or headphones. Switch on the microphone and it also adds an **FXSound Microphone**: your voice with the background noise taken out, for Discord, Zoom, Meet and every other app. Quit it and your audio is back exactly as it was.
 
 ## Install
 
@@ -46,6 +46,7 @@ Exact commands for each distro are on the [download page](https://fxsound-linux.
 - Ten presets: Music, Movies, Gaming, Podcast, Bass Boost, Vocal Boost, Deep Bass, Treble Boost, Night Mode and Flat.
 - A bypass button for quick before-and-after comparisons.
 - Your own presets: save them, and share them as a file or a link.
+- Microphone noise suppression for calls, in four modes like Discord's: Off, Light, Standard (RNNoise) and Voice isolation, plus Auto volume and Hear yourself.
 - Follows your output device and hot-plugged headphones. Volume keys keep working.
 - Keeps running from the tray with its window closed, and can start at login.
 - English, Deutsch, Español, Français, Italiano, Polski, Português (Brasil), Türkçe, Русский, Українська, 日本語 and 简体中文.

@@ -2,7 +2,9 @@
 # End-to-end checks of FXSound's audio routing against a real audio server:
 # no doubling, no feedback, volume and mute, the power button, device changes,
 # unplugging, a second launch, clean exit, music already playing, crash
-# recovery, server restarts, a frozen server, and running in the background.
+# recovery, server restarts, a frozen server, running in the background, and
+# the microphone: noise suppression on real speech, following the system's
+# microphone, and giving it back on quit or after a crash.
 #
 # Usage: verify.sh pw|pa     (APP_BIN overrides the binary under test)
 # See README.md; run it in a container or CI, never on your desktop session.
@@ -91,6 +93,7 @@ expect "FXSound routes system audio within 20 s" wait_for 20 sh -c '[ "$(grep -c
 sleep 1
 expect "UI main thread is free (not blocked on the audio server)" main_thread_free
 expect "FXSound device is the system default" default_is fxsound_sink
+expect "no FXSound Microphone until it is switched on" [ "$(pactl list short sources | awk '{print $2}' | grep -cx fxsound_mic)" -eq 0 ]
 expect "exactly one FXSound device exists" [ "$(sink_count fxsound_sink)" -eq 1 ]
 expect "FXSound records its own device's monitor" [ "$(fx_capture)" = "fxsound_sink.monitor" ]
 expect "FXSound plays to the speakers" output_is hw_speakers
@@ -193,7 +196,9 @@ sox -n -r 48000 -c 2 /tmp/music.wav synth 60 pinknoise vol 0.05 2>/dev/null
 paplay /tmp/music.wav & MUSIC=$!
 music_on() { # the paplay stream is playing into sink $1
     local idx
-    idx=$(pactl list sink-inputs | awk '/^Sink Input #/{s=""} /^\tSink: /{s=$2} /application.name = "paplay"/{print s; exit}')
+    # By the player's process: another paplay (a voice into a fake
+    # microphone) may be playing at the same time.
+    idx=$(pactl list sink-inputs | awk -v pid="\"$MUSIC\"" '/^Sink Input #/{s=""} /^\tSink: /{s=$2} $1 == "application.process.id" && $3 == pid {print s; exit}')
     kill -0 "$MUSIC" 2>/dev/null && [ "$(pactl list short sinks | awk -v i="$idx" '$1==i{print $2}')" = "$1" ]
 }
 expect "(the music starts on the headphones)" wait_for 5 music_on hw_headphones
@@ -204,7 +209,13 @@ expect "the playing music moves into FXSound" wait_for 5 music_on fxsound_sink
 expect "FXSound plays it on the device it was playing on" output_is hw_headphones
 kill -TERM "$APP"
 expect "FXSound exits within 5 s" wait_for 5 sh -c "! kill -0 $APP 2>/dev/null"
-expect "the music moves back to the headphones and keeps playing" wait_for 3 music_on hw_headphones
+if wait_for 3 music_on hw_headphones; then
+    pass "the music moves back to the headphones and keeps playing"
+else
+    fail "the music moves back to the headphones and keeps playing"
+    IDX=$(pactl list sink-inputs | awk '/^Sink Input #/{s=""} /^\tSink: /{s=$2} /application.name = "paplay"/{print s; exit}')
+    echo "    (the music is on sink '$IDX' $(pactl list short sinks | awk -v i="$IDX" '$1==i{print $2}'); player $(kill -0 "$MUSIC" 2>/dev/null && echo running || echo gone); default output $(pactl get-default-sink))"
+fi
 kill "$MUSIC" 2>/dev/null; wait "$MUSIC" 2>/dev/null
 
 echo; echo "=== 7. Crash, then relaunch"
@@ -224,6 +235,9 @@ probe_report "$OUT"
 expect "audio flows again ($OUT), exactly one copy" [ "$N" -eq 1 ]
 
 echo; echo "=== 8. Audio server restarts underneath FXSound"
+# Sections 8 and 9 break the server on purpose; errors logged there are
+# expected. Everywhere else the app must log none (checked at the end).
+LOG_BREAK_FROM=$(wc -l < /tmp/app.log)
 BEFORE=$(routing_count)
 if [ "$MODE" = "pw" ]; then
     pkill -x pipewire-pulse; sleep 0.5; pipewire-pulse >>/tmp/pipewire-pulse.log 2>&1 &
@@ -258,6 +272,7 @@ kill -TERM "$APP"; wait_for 5 sh -c "! kill -0 $APP 2>/dev/null"
 expect "clean exit leaves no FXSound device" no_sink fxsound_sink
 
 echo; echo "=== 10. Power use and running in the background (#518)"
+LOG_BREAK_TO=$(wc -l < /tmp/app.log)
 window() { xdotool search --name "FXSound for Linux" 2>/dev/null | head -1; }
 no_window() { [ -z "$(window)" ]; }
 no_web_process() { ! pgrep -x WebKitWebProces >/dev/null; }
@@ -323,7 +338,258 @@ kill -TERM "$APP"
 expect "quits on SIGTERM" wait_for 5 sh -c "! kill -0 $APP 2>/dev/null"
 expect "clean exit leaves no FXSound device" no_sink fxsound_sink
 
+
+echo; echo "=== 11. Microphone: the FXSound Microphone, with noise suppression"
+# Fake microphones that play a recording: a null sink, and its monitor
+# remapped into a real source (FXSound's own microphone is built the same
+# way, so this also proves module-remap-source works on this server).
+# Quoted as FXSound quotes its own (mic.rs): PulseAudio's argument parser
+# ends an unquoted value at the first space, so a description with spaces
+# must reach it as 'device.description="…"'.
+add_mic() { # <name> <description>
+    pactl load-module module-null-sink sink_name="${1}_feed" "sink_properties='device.description=\"$2 feed\"'" \
+        rate=48000 channels=1 channel_map=mono >/dev/null
+    pactl load-module module-remap-source master="${1}_feed.monitor" source_name="$1" \
+        "source_properties='device.description=\"$2\"'" channels=1 channel_map=mono >/dev/null
+    for _ in $(seq 1 30); do pactl list short sources | awk '{print $2}' | grep -qx "$1" && return 0; sleep 0.1; done
+}
+remove_mic() { # <name>: unplug a fake microphone
+    local m
+    for m in $(pactl list short modules | awk -v a="source_name=$1 " -v b="sink_name=${1}_feed " \
+        'index($0 " ", a) || index($0 " ", b) {print $1}'); do
+        pactl unload-module "$m"
+    done
+}
+source_count() { pactl list short sources | awk '{print $2}' | grep -cx "$1"; }
+no_source() { [ "$(source_count "$1")" -eq 0 ]; }
+app_cpu() { # <pid> <seconds>: the whole process's CPU time, in ms per second
+    python3 - "$@" <<'EOF'
+import os, sys, time
+pid, secs = sys.argv[1], float(sys.argv[2])
+def ticks():
+    f = open(f"/proc/{pid}/stat").read().rsplit(")", 1)[1].split()
+    return int(f[11]) + int(f[12])
+a = ticks(); time.sleep(secs); b = ticks()
+print(round((b - a) * 1000 / os.sysconf("SC_CLK_TCK") / secs, 1))
+EOF
+}
+below() { python3 -c "import sys; v=sys.argv[1]; sys.exit(0 if v not in ('', 'None') and float(v) < float(sys.argv[2]) else 1)" "$1" "$2"; }
+thread_cpu() { # <pid> <thread name> <seconds>: its CPU time, in ms per second
+    python3 - "$@" <<'EOF'
+import os, sys, time
+pid, name, secs = sys.argv[1], sys.argv[2], float(sys.argv[3])
+task = f"/proc/{pid}/task"
+tid = next(t for t in os.listdir(task) if open(f"{task}/{t}/comm").read().strip() == name)
+def ticks():
+    f = open(f"{task}/{tid}/stat").read().rsplit(")", 1)[1].split()
+    return int(f[11]) + int(f[12])  # utime + stime
+a = ticks(); time.sleep(secs); b = ticks()
+print(round((b - a) * 1000 / os.sysconf("SC_CLK_TCK") / secs, 1))
+EOF
+}
+default_source_is() { [ "$(pactl get-default-source)" = "$1" ]; }
+mic_records() { # the source FXSound's microphone capture records
+    local idx
+    idx=$(pactl list source-outputs | awk '/^Source Output #/{s=""} /^\tSource: /{s=$2} /media.name = "FXSound Microphone capture"/{print s; exit}')
+    pactl list short sources | awk -v i="$idx" '$1==i{print $2}'
+}
+mic_records_is() { [ "$(mic_records)" = "$1" ]; }
+mic_running() { grep -c "Processing the microphone" /tmp/app.log; }
+mic_started_after() { [ "$(mic_running)" -gt "$1" ]; }
+set_mic() { # <enabled> <mode> <auto_gain> [input]
+    python3 -c '
+import json, sys
+path, enabled, mode, agc = sys.argv[1:5]
+s = json.load(open(path))
+mic = s.get("mic", {})
+mic.update({"enabled": enabled == "true", "mode": mode, "auto_gain": agc == "true"})
+if len(sys.argv) > 5:
+    mic["input"] = sys.argv[5]
+s["mic"] = mic
+json.dump(s, open(path, "w"))
+' "$SETTINGS" "$@"
+}
+# Speak into the fake microphone and record what the FXSound Microphone
+# delivers; prints the measurement as JSON.
+talk() {
+    # The real microphone and the FXSound Microphone, recorded together: the
+    # offset between them is FXSound's delay.
+    local mic; mic=$(mic_records)
+    parecord --device="$mic" --channels=1 --rate=48000 --format=s16le --file-format=wav --latency-msec=10 /tmp/mic_raw.wav & local RAW=$!
+    parecord --device=fxsound_mic --channels=1 --rate=48000 --format=s16le --file-format=wav --latency-msec=10 /tmp/mic_out.wav & local REC=$!
+    # PulseAudio's null sinks hand a new recording its first block late
+    # (about 1.6 s, see settle_output); let both recordings get going first.
+    if [ "$MODE" = pa ]; then sleep 2.5; else sleep 0.5; fi
+    paplay --device="${mic}_feed" /tmp/mic_in.wav
+    sleep 0.8
+    kill -INT "$REC" "$RAW" 2>/dev/null; wait "$REC" "$RAW" 2>/dev/null
+    python3 mic_analyze.py measure /tmp/mic_in.wav /tmp/mic_out.wav /tmp/mic_raw.wav
+}
+field() { python3 -c "import json,sys; print(json.loads(sys.argv[1]).get(sys.argv[2], 'None'))" "$2" "$1"; }
+at_least() { python3 -c "import sys; v=sys.argv[1]; sys.exit(0 if v != 'None' and float(v) >= float(sys.argv[2]) else 1)" "$1" "$2"; }
+within() { python3 -c "import sys; v=sys.argv[1]; sys.exit(0 if v != 'None' and abs(float(v)) <= float(sys.argv[2]) else 1)" "$1" "$2"; }
+between() { python3 -c "import sys; v=sys.argv[1]; sys.exit(0 if v != 'None' and float(sys.argv[2]) <= float(v) <= float(sys.argv[3]) else 1)" "$1" "$2" "$3"; }
+
+add_mic mic_builtin "Built-in Microphone"
+add_mic mic_usb "USB Headset Microphone"
+pactl set-default-source mic_builtin
+python3 mic_analyze.py gen /tmp/mic_in.wav
+
+set_mic true standard false
+BEFORE=$(mic_running)
+start_app
+expect "the FXSound Microphone starts within 15 s" wait_for 15 mic_started_after "$BEFORE"
+sleep 1
+expect "exactly one FXSound Microphone exists" [ "$(source_count fxsound_mic)" -eq 1 ]
+expect "it is the default microphone" default_source_is fxsound_mic
+expect "FXSound records the real microphone" mic_records_is mic_builtin
+expect "the sound you hear is still routed through FXSound" default_is fxsound_sink
+OUT=$(fx_output)
+probe_report "$OUT"
+expect "and processed: exactly one copy on $OUT" [ "$N" -eq 1 ]
+
+M=$(talk); echo "    standard: $M"
+expect "Standard: noise in the pauses at least 15 dB quieter" at_least "$(field pause_reduction_db "$M")" 15
+expect "Standard: the voice keeps its level (within 4 dB)" within "$(field voice_change_db "$M")" 4
+expect "FXSound adds under 100 ms of delay" between "$(field delay_ms "$M")" 0 100
+
+# What the microphone costs. The noise removal itself is under 1% of a core
+# (voice.rs cost_of_processing); the rest is waking up every 10 ms to keep
+# the voice's delay low, about 3.5% of a core in all in a release build.
+# Debug builds (the routing CI jobs) run FXSound's own code unoptimized, so
+# they get more room; either limit still catches a busy loop.
+case "$APP_BIN" in */debug/*) CPU_LIMIT=150 ;; *) CPU_LIMIT=60 ;; esac
+paplay --device="$(mic_records)_feed" /tmp/mic_in.wav & SPEAK=$!
+sleep 1
+MIC_CPU=$(thread_cpu "$APP" fxsound-mic 4)
+kill "$SPEAK" 2>/dev/null; wait "$SPEAK" 2>/dev/null
+echo "    microphone thread while processing a voice: $MIC_CPU ms of CPU per second"
+expect "the microphone costs under $((CPU_LIMIT / 10))% of a core" below "$MIC_CPU" "$CPU_LIMIT"
+paplay /tmp/music.wav & MUSIC=$!
+paplay --device="$(mic_records)_feed" /tmp/mic_in.wav & SPEAK=$!
+sleep 1
+BOTH_CPU=$(app_cpu "$APP" 4)
+expect "music and the microphone together: the music plays through FXSound" music_on fxsound_sink
+expect "and keeps playing" kill -0 "$MUSIC"
+kill "$SPEAK" "$MUSIC" 2>/dev/null; wait "$SPEAK" "$MUSIC" 2>/dev/null
+echo "    FXSound with music playing and the microphone on: $BOTH_CPU ms of CPU per second"
+
+# The system settings pick another microphone: FXSound follows it and stays
+# the default.
+pactl set-default-source mic_usb
+expect "FXSound follows to the newly chosen microphone" wait_for 5 mic_records_is mic_usb
+expect "and puts itself back as the default microphone" wait_for 5 default_source_is fxsound_mic
+
+kill -TERM "$APP"
+expect "FXSound exits within 5 s" wait_for 5 sh -c "! kill -0 $APP 2>/dev/null"
+expect "the FXSound Microphone is removed" [ "$(source_count fxsound_mic)" -eq 0 ]
+expect "and its internal feed too" no_sink fxsound_mic_sink
+expect "the default microphone is the real one in use again" default_source_is mic_usb
+expect "the microphone choice was remembered" grep -q '"input": "mic_usb"' "$SETTINGS"
+
+# Voice isolation: the gate silences the pauses entirely.
+set_mic true isolation false mic_builtin
+pactl set-default-source mic_builtin
+BEFORE=$(mic_running)
+start_app
+wait_for 15 mic_started_after "$BEFORE"
+sleep 1
+expect "the chosen microphone is used" mic_records_is mic_builtin
+M=$(talk); echo "    voice isolation: $M"
+expect "Voice isolation: pauses at least 35 dB quieter" at_least "$(field pause_reduction_db "$M")" 35
+expect "Voice isolation: the voice keeps its level (within 4 dB)" within "$(field voice_change_db "$M")" 4
+
+# A crash leaves the microphone behind; the next launch cleans it up.
+kill -KILL "$APP"; sleep 1
+expect "(after SIGKILL the FXSound Microphone is still there, as expected)" [ "$(source_count fxsound_mic)" -eq 1 ]
+BEFORE=$(mic_running)
+start_app
+expect "the relaunch sets the microphone up again" wait_for 15 mic_started_after "$BEFORE"
+sleep 1
+expect "exactly one FXSound Microphone after recovery" [ "$(source_count fxsound_mic)" -eq 1 ]
+expect "and one internal feed" [ "$(sink_count fxsound_mic_sink)" -eq 1 ]
+M=$(talk); echo "    after recovery: $M"
+expect "the voice still comes through after recovery" within "$(field voice_change_db "$M")" 4
+
+# Every microphone unplugged: FXSound says so, keeps the FXSound Microphone
+# (silent) so calls keep their input, and waits without busy-polling the
+# server (it looked twice per 10 ms poll before 1.5.0 shipped).
+NOMIC=$(log_count "No microphone left to record")
+remove_mic mic_builtin
+remove_mic mic_usb
+expect "with no microphone left, FXSound reports it" wait_for 5 sh -c "[ \$(grep -c 'No microphone left to record' /tmp/app.log) -gt $NOMIC ]"
+expect "the FXSound Microphone stays, so calls keep their input" [ "$(source_count fxsound_mic)" -eq 1 ]
+sleep 1
+CPU=$(thread_cpu "$APP" fxsound-mic 4)
+echo "    microphone thread with no microphone: $CPU ms of CPU per second"
+expect "and it waits quietly (under 20 ms of CPU a second)" python3 -c "import sys; sys.exit(0 if float(sys.argv[1]) < 20 else 1)" "${CPU:-999}"
+add_mic mic_builtin "Built-in Microphone"
+expect "a microphone plugged back in is processed at once" wait_for 5 mic_records_is mic_builtin
+M=$(talk); echo "    plugged back in: $M"
+expect "the voice comes through again" within "$(field voice_change_db "$M")" 4
+add_mic mic_usb "USB Headset Microphone"
+
+# Chosen only in FXSound: that microphone is recorded, but quitting gives
+# back the system's own default from before, not FXSound's choice.
+kill -TERM "$APP"; wait_for 5 sh -c "! kill -0 $APP 2>/dev/null"
+set_mic true standard false mic_usb
+pactl set-default-source mic_builtin
+BEFORE=$(mic_running)
+start_app
+expect "the microphone starts" wait_for 15 mic_started_after "$BEFORE"
+sleep 1
+expect "the microphone chosen in FXSound is recorded" mic_records_is mic_usb
+expect "while the system's default is the FXSound Microphone" default_source_is fxsound_mic
+kill -TERM "$APP"; wait_for 5 sh -c "! kill -0 $APP 2>/dev/null"
+expect "quitting gives back the default from before FXSound" default_source_is mic_builtin
+
+# A crash, then the microphone switched off before the next launch: the
+# leftover FXSound Microphone is removed anyway.
+set_mic true standard false mic_builtin
+BEFORE=$(mic_running)
+start_app
+wait_for 15 mic_started_after "$BEFORE"
+sleep 1
+kill -KILL "$APP"; sleep 1
+expect "(after SIGKILL the FXSound Microphone is still there, as expected)" [ "$(source_count fxsound_mic)" -eq 1 ]
+set_mic false standard true
+BEFORE=$(mic_running)
+start_app
+expect "switched off, a crash's leftover FXSound Microphone is removed" wait_for 10 no_source fxsound_mic
+expect "and its internal feed" wait_for 5 no_sink fxsound_mic_sink
+sleep 1
+expect "and nothing is recorded" [ "$(mic_running)" -eq "$BEFORE" ]
+
+# Switched off: FXSound starts without touching the microphone at all.
+kill -TERM "$APP"; wait_for 5 sh -c "! kill -0 $APP 2>/dev/null"
+set_mic false standard true
+pactl set-default-source mic_builtin
+BEFORE=$(routing_count)
+start_app
+wait_for 20 sh -c "[ \$(grep -c 'Routing system audio through FXSound' /tmp/app.log) -gt $BEFORE ]"
+sleep 2
+expect "switched off, no FXSound Microphone is created" [ "$(source_count fxsound_mic)" -eq 0 ]
+expect "and the default microphone is left alone" default_source_is mic_builtin
+expect "and no microphone thread runs (it costs nothing)" sh -c "! grep -qx fxsound-mic /proc/$APP/task/*/comm"
+expect "the check for a crash's leftovers has ended too" wait_for 5 sh -c "! grep -qx fxsound-mic-cle /proc/$APP/task/*/comm"
+paplay /tmp/music.wav & MUSIC=$!
+sleep 1
+MUSIC_CPU=$(app_cpu "$APP" 4)
+kill "$MUSIC" 2>/dev/null; wait "$MUSIC" 2>/dev/null
+echo "    FXSound with music playing, microphone off: $MUSIC_CPU ms of CPU per second"
+ADDED=$(python3 -c "import sys; print(round(float(sys.argv[1]) - float(sys.argv[2]), 1))" "${BOTH_CPU:-999}" "${MUSIC_CPU:-0}")
+echo "    so the microphone adds $ADDED ms of CPU per second"
+expect "the microphone adds under $((CPU_LIMIT / 10))% of a core to FXSound" below "$ADDED" "$CPU_LIMIT"
+kill -TERM "$APP"; wait_for 5 sh -c "! kill -0 $APP 2>/dev/null"
+
+echo; echo "=== 12. No errors"
+log_errors() { awk -v a="$LOG_BREAK_FROM" -v b="$LOG_BREAK_TO" '(NR <= a || NR > b) && /\]\[ERROR\]|panicked/' /tmp/app.log; }
+ERRORS=$(log_errors)
+[ -n "$ERRORS" ] && echo "$ERRORS" | sed 's/^/    /' | head -20
+expect "FXSound logged no errors (outside the deliberate server failures)" [ -z "$ERRORS" ]
+expect "and never crashed (no panic anywhere in the run)" sh -c "! grep -q panicked /tmp/app.log"
+
 echo; echo "=== app log (warnings and routing events)"
-grep -E "WARN|ERROR|Routing|Playing to|Removing leftover|default changed|Received signal|skipping" /tmp/app.log | sed 's/^/  /' | tail -40
+grep -E "WARN|ERROR|Routing|Playing to|Removing leftover|default changed|Received signal|skipping|icrophone" /tmp/app.log | sed 's/^/  /' | tail -40
 echo; echo "RESULT ($MODE): $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]

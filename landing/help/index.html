@@ -106,7 +106,23 @@
       "name": "Does FXSound change my microphone?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "No. FXSound enhances what you hear: music, videos, games and the other side of a call. Your microphone isn’t touched and works as usual while FXSound runs. Effects for your own voice, such as noise reduction for calls, aren’t part of FXSound yet."
+        "text": "Only if you ask it to. In the Microphone tab, Process my microphone adds an “FXSound Microphone” with the background noise taken out and makes it the default microphone. Switch it off, or quit FXSound, and your own microphone is the default again."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Which noise suppression mode should I use?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Standard suits most rooms. Light keeps more of the room’s sound if Standard feels too dry. Voice isolation is for noisy places and loud keyboards: it silences everything between words. Turn on Hear yourself , with headphones, to compare them on your own voice."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Discord or Zoom doesn’t use the FXSound Microphone",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Set the app’s input device to FXSound Microphone or to Default . Then turn off the app’s own noise suppression (Krisp in Discord, “Suppress background noise” in Zoom), so your voice isn’t processed twice."
       }
     },
     {
@@ -147,6 +163,14 @@
       "acceptedAnswer": {
         "@type": "Answer",
         "text": "FXSound can’t reach PipeWire or PulseAudio and keeps retrying. Check that pactl info works. On PipeWire, restart it with: systemctl --user restart pipewire pipewire-pulse wireplumber In the Snap, also allow recording: sudo snap connect fxsound-linux:audio-record ."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "The FXSound Microphone is silent in the Snap",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "On some systems a snap may only record once allowed: run sudo snap connect fxsound-linux:audio-record and switch the microphone off and on again."
       }
     },
     {
@@ -265,7 +289,15 @@
               </details>
               <details>
                 <summary>Does FXSound change my microphone?</summary>
-                <div class="prose"><p>No. FXSound enhances what you hear: music, videos, games and the other side of a call. Your microphone isn’t touched and works as usual while FXSound runs. Effects for your own voice, such as noise reduction for calls, aren’t part of FXSound yet.</p></div>
+                <div class="prose"><p>Only if you ask it to. In the Microphone tab, <strong>Process my microphone</strong> adds an “FXSound Microphone” with the background noise taken out and makes it the default microphone. Switch it off, or quit FXSound, and your own microphone is the default again.</p></div>
+              </details>
+              <details>
+                <summary>Which noise suppression mode should I use?</summary>
+                <div class="prose"><p><strong>Standard</strong> suits most rooms. <strong>Light</strong> keeps more of the room’s sound if Standard feels too dry. <strong>Voice isolation</strong> is for noisy places and loud keyboards: it silences everything between words. Turn on <strong>Hear yourself</strong>, with headphones, to compare them on your own voice.</p></div>
+              </details>
+              <details>
+                <summary>Discord or Zoom doesn’t use the FXSound Microphone</summary>
+                <div class="prose"><p>Set the app’s input device to <strong>FXSound Microphone</strong> or to <strong>Default</strong>. Then turn off the app’s own noise suppression (Krisp in Discord, “Suppress background noise” in Zoom), so your voice isn’t processed twice.</p></div>
               </details>
               <details>
                 <summary>How do I back up my settings?</summary>
@@ -305,6 +337,10 @@
                 <div class="prose"><p>FXSound can’t reach PipeWire or PulseAudio and keeps retrying. Check that <code>pactl info</code> works. On PipeWire, restart it with:</p><div class="code-wrap"><pre class="code">systemctl --user restart pipewire pipewire-pulse wireplumber</pre></div><p>In the Snap, also allow recording: <code>sudo snap connect fxsound-linux:audio-record</code>.</p></div>
               </details>
               <details>
+                <summary>The FXSound Microphone is silent in the Snap</summary>
+                <div class="prose"><p>On some systems a snap may only record once allowed: run <code>sudo snap connect fxsound-linux:audio-record</code> and switch the microphone off and on again.</p></div>
+              </details>
+              <details>
                 <summary>The Snap says PulseAudio doesn’t allow this</summary>
                 <div class="prose"><p>Your system runs Ubuntu’s PulseAudio (Ubuntu 22.04, Linux Mint 21), which lets snaps play and record but not add audio devices, and no snap permission changes that. Install the <a href="/download/#ubuntu">.deb</a> or the AppImage instead.</p></div>
               </details>
@@ -332,7 +368,7 @@
     <div class="wrap">
       <div class="grid foot__cols">
         <div class="foot__about">
-          <p class="label">FXSound for Linux 1.4.0</p>
+          <p class="label">FXSound for Linux 1.5.0</p>
           <p style="margin-top:10px">A free, open-source equalizer and sound enhancer for the Linux desktop. An independent project inspired by FXSound for Windows, not affiliated with FXSound Ltd.</p>
         </div>
         <div class="foot__col">
