@@ -91,7 +91,9 @@
     var svg = root.querySelector("svg");
     var nameEl = root.querySelector(".eq__name");
     var bandsEl = root.querySelector(".eq__bands");
-    var buttons = Array.prototype.slice.call(root.querySelectorAll("[data-preset]"));
+    // The preset buttons sit under the graph, beside it in the markup.
+    var scope = root.closest("section") || document;
+    var buttons = Array.prototype.slice.call(scope.querySelectorAll("[data-preset]"));
     var NS = "http://www.w3.org/2000/svg";
     // Deep Bass peaks at +17.5 dB and no preset cuts below -4 dB.
     var W = 1000, H = 340, L = 46, R = 14, T = 18, B = 34, LO = -12, HI = 18;
