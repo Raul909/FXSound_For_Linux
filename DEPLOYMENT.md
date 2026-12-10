@@ -43,7 +43,7 @@ The tag runs `.github/workflows/release.yml`:
 |---|---|
 | `build` | AppImage, `.deb` and `.rpm`, and the GitHub Release with the CHANGELOG section as its notes |
 | `snap` | builds the Snap and releases it to `latest/stable` |
-| `deploy-landing` | deploys `landing/` to Cloudflare Pages production (`--branch=main`) |
+| `deploy-landing` | builds the EQ Lab's engine from `audio.rs` (`scripts/build-web-engine.sh`), then deploys `landing/` to Cloudflare Pages production (`--branch=main`) |
 | `store-listing` | pushes the Snap Store text, links, categories, icon, screenshots and banner (`scripts/snap-store-listing.py`) |
 
 Secrets it needs: `SNAPCRAFT_TOKEN` (from `snapcraft export-login`),
@@ -60,6 +60,10 @@ curl -sL https://fxsound-linux.pages.dev/download/ | grep -o "fxsound-linux_${V}
 curl -sIL -o /dev/null -w '%{http_code}\n' \
   https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux_${V}_amd64.deb
 ```
+
+## Website between releases
+
+`.github/workflows/site.yml` deploys `landing/` whenever it (or `web/`) changes on `main`, as long as `main`'s version is the latest release. Otherwise the pages would link to download files that don't exist yet, and the release deploys them instead.
 
 ## Screenshots
 

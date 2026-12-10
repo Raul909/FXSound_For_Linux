@@ -7,7 +7,7 @@ name: Website
 on:
   push:
     branches: [main]
-    paths: ['landing/**', '.github/workflows/site.yml']
+    paths: ['landing/**', 'web/**', 'scripts/build-web-engine.sh', '.github/workflows/site.yml']
   workflow_dispatch:
 
 concurrency:
@@ -35,6 +35,17 @@ jobs:
             echo "::notice::main is at $version, the latest release is $latest: the release will deploy the site."
             echo "ok=false" >> "$GITHUB_OUTPUT"
           fi
+
+      - if: steps.released.outputs.ok == 'true'
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      # The EQ Lab runs the app's audio engine; built here from audio.rs so
+      # the website always matches the code being deployed.
+      - if: steps.released.outputs.ok == 'true'
+        name: Build the audio engine for the EQ Lab
+        run: ./scripts/build-web-engine.sh
 
       - name: Deploy to Cloudflare Pages
         if: steps.released.outputs.ok == 'true'

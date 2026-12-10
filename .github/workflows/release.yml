@@ -103,6 +103,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      # The EQ Lab runs the app's audio engine; built here from audio.rs so
+      # the website always matches the code being deployed.
+      - name: Build the audio engine for the EQ Lab
+        run: ./scripts/build-web-engine.sh
+
       - name: Deploy to Cloudflare Pages
         uses: cloudflare/wrangler-action@v3
         with:

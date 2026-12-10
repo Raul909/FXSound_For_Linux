@@ -27,6 +27,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy, rustfmt
+          targets: wasm32-unknown-unknown
 
       - uses: Swatinem/rust-cache@v2
         with:
@@ -53,6 +54,10 @@ jobs:
 
       - name: Version consistency
         run: ./scripts/verify-version.sh
+
+      # The website's EQ Lab compiles audio.rs for WebAssembly; keep it building.
+      - name: Audio engine for the EQ Lab (WebAssembly)
+        run: ./scripts/build-web-engine.sh
 
   # ── End-to-end routing against real audio servers ────────────────────────
   # Catches what unit tests cannot: the 1.1.4 startup freeze (#510) and the

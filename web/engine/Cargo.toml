@@ -1,0 +1,23 @@
+# FXSound's audio engine (src-tauri/src/audio.rs, the very same file) built
+# for the browser, so the website's EQ Lab sounds exactly like the app.
+#   scripts/build-web-engine.sh  ->  landing/assets/engine.wasm
+[package]
+name = "fxsound-web-engine"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+path = "lib.rs"
+
+[dependencies]
+rustfft = "6.2"
+log = "0.4"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
