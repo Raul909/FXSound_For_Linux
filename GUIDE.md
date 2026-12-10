@@ -10,6 +10,8 @@
 - **Follows your devices** — pick an output in FXSound or in your sound settings, plug in headphones; FXSound plays wherever you choose
 - **Remembers your settings** — EQ, effects, preset, power state and output device
 - **Power Toggle** — instant bypass: audio keeps playing, unprocessed
+- **Your own presets** — save the current sound under a name (⋯ beside Preset → Save as preset), import and export preset files, and copy a share link that opens in the [EQ Lab](https://fxsound-linux.pages.dev/eq/)
+- **Configuration file** — Settings → Configuration file exports the EQ, effects, your presets and the app's options, and imports them on another computer
 - **Runs in the background** — close the window and processing continues; the tray icon reopens it, toggles processing or quits
 - **Start at login** — in the background, without the window (`fxsound-linux --background`)
 - **12 languages** — English (default), Deutsch, Español, Français, Italiano, Polski, Português (Brasil), Türkçe, Русский, Українська, 日本語, 简体中文
@@ -36,15 +38,15 @@
 ### Debian / Ubuntu / Pop!_OS / Mint
 
 ```bash
-wget https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux_1.3.1_amd64.deb
-sudo apt install ./fxsound-linux_1.3.1_amd64.deb
+wget https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux_1.4.0_amd64.deb
+sudo apt install ./fxsound-linux_1.4.0_amd64.deb
 ```
 
 ### Fedora / RHEL / openSUSE
 
 ```bash
-wget https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux-1.3.1-1.x86_64.rpm
-sudo dnf install ./fxsound-linux-1.3.1-1.x86_64.rpm   # openSUSE: sudo zypper install ./fxsound-linux-1.3.1-1.x86_64.rpm
+wget https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux-1.4.0-1.x86_64.rpm
+sudo dnf install ./fxsound-linux-1.4.0-1.x86_64.rpm   # openSUSE: sudo zypper install ./fxsound-linux-1.4.0-1.x86_64.rpm
 ```
 
 ### Snap (systems running PipeWire)
@@ -63,9 +65,9 @@ device (the app says so in its window); use the AppImage or `.deb` instead.
 ### AppImage (any distro, including Arch, Manjaro and CachyOS)
 
 ```bash
-wget https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux_1.3.1_amd64.AppImage
-chmod +x fxsound-linux_1.3.1_amd64.AppImage
-./fxsound-linux_1.3.1_amd64.AppImage
+wget https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux_1.4.0_amd64.AppImage
+chmod +x fxsound-linux_1.4.0_amd64.AppImage
+./fxsound-linux_1.4.0_amd64.AppImage
 ```
 
 There is no AUR package yet; on Arch use the AppImage or build from source.
@@ -267,6 +269,15 @@ Since version 1.3 the visualizer stops in silence, when bypassed and when the wi
 
 **How do I start FXSound when I log in?**
 **Settings → Start at login.** It adds `fxsound-linux.desktop` to `~/.config/autostart` (for the Snap, to `~/snap/fxsound-linux/current/.config/autostart`, from where snapd starts it) and starts in the background.
+
+**How do I share a preset?**
+Choose ⋯ beside Preset. **Export preset…** writes a small `.fxsound-preset.json` file; **Copy share link** gives a web address that opens the curve in the [EQ Lab](https://fxsound-linux.pages.dev/eq/), where it can be heard in a browser and downloaded. **Import preset…** adds someone else's file under "Your presets". A preset file is JSON:
+
+```json
+{ "format": "fxsound-linux-preset", "version": 1, "name": "Late night",
+  "eq": [2, 2, 1, 0, -2, -2, -1, 0, 1, 2],
+  "effects": { "fidelity": 55, "ambiance": 60, "dynamic": 35, "surround": 40, "bass": 30 } }
+```
 
 **Can I change the language?**
 **Settings → Language.** English is the default. Translations live in `src/i18n.js` (window) and `src-tauri/src/tray.rs` (tray menu); corrections are welcome.

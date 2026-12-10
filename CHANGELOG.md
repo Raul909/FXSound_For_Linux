@@ -6,6 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [1.4.0] - 2026-12-10
+
+### Added
+- **Your own presets.** A "⋯" menu beside the preset selector saves the current sound under a name you choose, and it appears under "Your presets" in the selector. The same menu imports and exports a preset as a small file, copies a share link, and deletes the preset in use. Up to 100 presets are kept with your settings. Files that aren't presets, or come from a newer FXSound, are refused, and names that clash with a built-in preset are adjusted.
+- **The EQ Lab** on the website ([fxsound-linux.pages.dev/eq](https://fxsound-linux.pages.dev/eq/)): drag a curve on the real frequency response and hear it, through the same EQ filters as the app, on a demo loop generated in the browser or on your own music, which is played locally and never uploaded. It suggests a starting point from what you listen on, what you play and what you'd like more of, and explains each change. Download the result for FXSound or share it as a link; a share link copied in FXSound opens there with the exact curve. Presets can be submitted to a community collection through a GitHub issue form.
+- **Configuration file** (Settings → Configuration file): export the EQ, effects, your presets and the app's options to one file, and import them on another computer. The output device is left out, and the one in use is kept. Contributed by @Davicjc in #520.
+
+### Changed
+- The Settings tab scrolls inside itself when its rows don't fit, so the status bar stays in view (#520).
+- The website's comparison now covers EasyEffects, JamesDSP, PipeWire's filter-chain and the equalizers built into players, with what each does well and its drawbacks, FXSound's included.
+- The website deploys by itself when it changes on `main` (once that version is released), so site fixes no longer wait for an app release.
+
+### Fixed
+- The preset buttons on the website's home and features pages switch the graph again.
+
 ## [1.3.1] - 2026-12-10
 
 ### Changed

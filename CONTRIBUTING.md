@@ -15,6 +15,19 @@ welcome, whatever their size.
 
 New here? Look for issues labelled **good first issue**.
 
+## Community presets
+
+People submit presets from the [EQ Lab](https://fxsound-linux.pages.dev/eq/) with "Submit to the community", which opens an issue from `.github/ISSUE_TEMPLATE/preset.yml` with the preset filled in. To accept one, listen to it (the issue has an EQ Lab link), then add an entry to `landing/presets/community.json`:
+
+```json
+{ "name": "Late night", "author": "github-login", "description": "One line on what it suits.",
+  "eq": [2, 2, 1, 0, -2, -2, -1, 0, 1, 2],
+  "effects": { "fidelity": 55, "ambiance": 60, "dynamic": 35, "surround": 40, "bass": 30 },
+  "issue": 123 }
+```
+
+Merging to `main` redeploys the website (`.github/workflows/site.yml`), and the preset appears in the EQ Lab's Community section. Names must not clash with built-in presets.
+
 ## Project layout
 
 | Path | What it is |
