@@ -233,11 +233,18 @@
     var base = name.trim().replace(/[^\p{L}\p{N} _()-]/gu, "-").trim();
     return (base || "preset") + ".fxsound-preset.json";
   }
+  // The same checks as the app: a known format, a version this page
+  // understands (1), and exactly ten numeric gains.
+  var tenGains = function (eq) {
+    return Array.isArray(eq) && eq.length === 10 && eq.every(function (g) { return typeof g === "number" && isFinite(g); });
+  };
   function readPresetText(text) {
     var d = JSON.parse(text);
-    if (d && d.format === "fxsound-linux-preset" && Array.isArray(d.eq) && d.eq.length === 10) return { name: d.name, eq: d.eq, fx: d.effects || {} };
+    if (!d || typeof d !== "object") throw new Error("not a preset");
+    if (typeof d.version !== "number" || d.version > 1) throw new Error("newer");
+    if (d.format === "fxsound-linux-preset" && tenGains(d.eq)) return { name: d.name, eq: d.eq, fx: d.effects || {} };
     // A configuration file exported from the app works too.
-    if (d && d.format === "fxsound-linux-config" && d.settings && Array.isArray(d.settings.eq)) {
+    if (d.format === "fxsound-linux-config" && d.settings && tenGains(d.settings.eq)) {
       return { name: d.settings.preset === "Custom" ? "" : d.settings.preset, eq: d.settings.eq, fx: d.settings.effects || {} };
     }
     throw new Error("not a preset");
@@ -285,12 +292,21 @@
   $("[data-act=open-preset]").addEventListener("click", function () { presetInput.click(); });
   presetInput.addEventListener("change", function () { if (presetInput.files[0]) openFile(presetInput.files[0]); presetInput.value = ""; });
 
+  // Only the most recently opened file may change the editor.
+  var openRequest = 0;
   function openFile(file) {
     if (/^audio\//.test(file.type) || /\.(mp3|flac|ogg|opus|wav|m4a|aac|webm)$/i.test(file.name)) { playFile(file); return; }
+    var request = ++openRequest;
     file.text().then(function (text) {
+      if (request !== openRequest) return;
       load(readPresetText(text), { scroll: false });
       say("Opened “" + displayName() + "”.", "ok");
-    }).catch(function () { say("That file isn’t an FXSound preset or an audio file.", "error"); });
+    }).catch(function (err) {
+      if (request !== openRequest) return;
+      say(err && err.message === "newer"
+        ? "That preset was saved by a newer FXSound. This page can’t open it yet."
+        : "That file isn’t an FXSound preset or an audio file.", "error");
+    });
   }
   // Drop a preset or an audio file anywhere on the lab.
   root.addEventListener("dragover", function (e) { e.preventDefault(); root.classList.add("lab--drop"); });
@@ -304,6 +320,9 @@
   /* ── Listening: the app's EQ filters and HyperBass shelf, in Web Audio ── */
   var ctx = null, nodes = null, demo = null, bufferSrc = null, media = null, mediaNode = null;
   var source = "demo", playing = false, bypassed = false;
+  // Each Play gets a number; a late render or a failed start only acts if
+  // it still belongs to the current one.
+  var playRequest = 0, demoRender = null;
   var playBtn = $("[data-act=play]"), abBtn = $("[data-act=ab]"), srcLabel = $(".lab__source");
 
   function audio() {
@@ -345,27 +364,47 @@
   }
 
   function stop() {
+    playRequest++;
     if (bufferSrc) { try { bufferSrc.stop(); } catch (e) { /* already stopped */ } bufferSrc.disconnect(); bufferSrc = null; }
     if (media) media.pause();
     playing = false;
     playBtn.textContent = "Play";
     playBtn.setAttribute("aria-pressed", "false");
   }
+  function failed(request, text) {
+    if (request !== playRequest) return;
+    stop();
+    say(text, "error");
+  }
   function play() {
     audio();
+    var request = ++playRequest;
     if (ctx.state === "suspended") ctx.resume();
     if (source === "file" && media) {
-      media.play();
+      var started = media.play();
+      if (started && started.catch) started.catch(function () { failed(request, "This browser can’t play that file. Try an MP3, OGG, FLAC or WAV."); });
     } else {
       source = "demo";
       var go = function (buf) {
+        if (request !== playRequest) return;
         bufferSrc = ctx.createBufferSource();
         bufferSrc.buffer = buf; bufferSrc.loop = true;
         bufferSrc.connect(nodes.input);
         bufferSrc.start();
       };
       if (demo) go(demo);
-      else { say("Rendering the demo loop…"); renderDemo(ctx.sampleRate).then(function (b) { demo = b; say(""); if (playing) go(b); }); }
+      else {
+        // One render, however many times Play is pressed while it runs.
+        if (!demoRender) {
+          say("Rendering the demo loop…");
+          demoRender = renderDemo(ctx.sampleRate).then(function (b) { demo = b; return b; });
+          demoRender.catch(function () { demoRender = null; });
+        }
+        demoRender.then(function (b) {
+          if (request === playRequest) say("");
+          go(b);
+        }, function () { failed(request, "The demo loop couldn’t be rendered in this browser. Try your own music."); });
+      }
       srcLabel.textContent = "Demo loop (generated in your browser)";
     }
     playing = true;
@@ -558,6 +597,16 @@
       $("[data-why-box]").hidden = false;
       say("Suggested a starting point. Adjust it by ear.", "ok");
       FX.track("lab_suggest", { content: pick("content"), device: pick("device"), taste: pick("taste") });
+    });
+  }
+
+  // "Skip to content" would replace the preset in the address with #main.
+  var skip = document.querySelector(".skip"), main = document.getElementById("main");
+  if (skip && main) {
+    skip.addEventListener("click", function (e) {
+      e.preventDefault();
+      main.tabIndex = -1;
+      main.focus();
     });
   }
 

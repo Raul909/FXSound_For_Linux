@@ -344,7 +344,7 @@ td.yes { color: var(--ink); }
 .lab__cap:hover, .lab__cap:focus { fill: var(--ink); outline: none; }
 .lab__cap:focus-visible { stroke: var(--accent); stroke-width: 3; }
 .lab__transport { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 12px 18px; border-top: 1px solid var(--rule); }
-.lab__source { margin-left: auto; }
+.lab__source { margin-left: auto; overflow-wrap: anywhere; min-width: 0; }
 .lab__why { padding: 14px 18px 16px; border-top: 1px solid var(--rule); background: var(--paper-2); }
 .lab__why ul { padding-left: 1.1em; font-size: 15px; }
 .lab__why li + li { margin-top: 4px; }

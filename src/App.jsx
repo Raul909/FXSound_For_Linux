@@ -9,6 +9,10 @@ import SettingsPanel from "./components/SettingsPanel";
 import PresetMenu from "./components/PresetMenu";
 import { DEFAULT_LANGUAGE, I18nContext, translator } from "./i18n";
 
+// A built-in preset name. Checked as an own key, so one of your presets
+// called "constructor" or "toString" is never mistaken for a built-in one.
+const isBuiltIn = (name) => Object.prototype.hasOwnProperty.call(PRESET_EQ, name);
+
 const TABS = [
   { id: "eq", label: "tabEq" },
   { id: "fx", label: "tabFx" },
@@ -58,7 +62,7 @@ export default function App() {
    */
   const showSettings = useCallback((saved) => {
     const mine = saved.custom_presets || [];
-    const known = saved.preset === "Custom" || PRESET_EQ[saved.preset] || mine.some((p) => p.name === saved.preset);
+    const known = saved.preset === "Custom" || isBuiltIn(saved.preset) || mine.some((p) => p.name === saved.preset);
     setCustomPresets(mine);
     setPowered(saved.powered);
     setPreset(known ? saved.preset : "Custom");
@@ -119,8 +123,8 @@ export default function App() {
    */
   const applyPreset = useCallback((name) => {
     const mine = customPresets.find((p) => p.name === name);
-    const eqBands = PRESET_EQ[name] ?? mine?.eq;
-    const effects = PRESET_FX[name] ?? (mine && { ...PRESET_FX.Flat, ...mine.effects });
+    const eqBands = isBuiltIn(name) ? PRESET_EQ[name] : mine?.eq;
+    const effects = isBuiltIn(name) ? PRESET_FX[name] : (mine && { ...PRESET_FX.Flat, ...mine.effects });
     if (!eqBands || !effects) return;
 
     setPreset(name);
@@ -421,7 +425,7 @@ export default function App() {
           <span className="status-bar__info" title={statusInfo}>{statusInfo}</span>
           <span className="status-bar__preset">
             {/* Built-in names are translated; your own presets keep theirs. */}
-            {PRESET_EQ[preset] || preset === "Custom" ? t(`preset.${preset}`) : preset}
+            {isBuiltIn(preset) || preset === "Custom" ? t(`preset.${preset}`) : preset}
             <span className="status-bar__version">v{APP_VERSION}</span>
           </span>
         </div>

@@ -233,6 +233,30 @@ pub fn upsert_preset(list: &mut Vec<CustomPreset>, preset: CustomPreset) -> Resu
     Ok(())
 }
 
+/// Where an imported preset goes in the list. A preset of the same name with
+/// the same sound is the same preset; one with a different sound is kept,
+/// and the import is named "Name (2)", "Name (3)"…, never overwriting yours.
+pub fn name_for_import(list: &[CustomPreset], preset: &CustomPreset) -> String {
+    let taken = |n: &str| list.iter().find(|p| same_name(&p.name, n));
+    match taken(&preset.name) {
+        None => return preset.name.clone(),
+        Some(p) if p.eq == preset.eq && p.effects == preset.effects => return p.name.clone(),
+        Some(_) => {}
+    }
+    for i in 2.. {
+        let suffix = format!(" ({i})");
+        let room = 64 - suffix.chars().count();
+        let base: String = preset.name.chars().take(room).collect();
+        let name = format!("{}{suffix}", base.trim_end());
+        match taken(&name) {
+            None => return name,
+            Some(p) if p.eq == preset.eq && p.effects == preset.effects => return p.name.clone(),
+            Some(_) => {}
+        }
+    }
+    unreachable!("the list is finite")
+}
+
 /// A name for an imported preset that can't be used as it is: a built-in
 /// name gets " (shared)" added, anything unusable becomes "Shared preset".
 pub fn importable_name(name: &str) -> String {
@@ -327,8 +351,12 @@ const EXPORT_VERSION: u32 = 1;
 pub const ERR_NOT_CONFIG: &str = "error.notConfig";
 pub const ERR_NEWER: &str = "error.newerConfig";
 
-/// A configuration file is well under 2 KB; anything much bigger is not one.
-pub const MAX_IMPORT_BYTES: u64 = 64 * 1024;
+/// A configuration with a hundred presets of 64 four-byte characters each
+/// stays under 200 KB; anything much bigger is not one of ours.
+pub const MAX_CONFIG_BYTES: u64 = 1024 * 1024;
+
+/// A preset file is well under 2 KB.
+pub const MAX_PRESET_BYTES: u64 = 64 * 1024;
 
 #[derive(Serialize, Deserialize)]
 struct ExportFile {
@@ -808,6 +836,54 @@ mod tests {
         assert_eq!(s.preset, name);
         assert_eq!(s.custom_presets.len(), 1);
         assert_eq!(clean_preset(Some("夜".repeat(65))), "Custom");
+    }
+
+    #[test]
+    fn importing_never_overwrites_one_of_yours() {
+        let mine = vec![preset("Night"), preset("Night (2)")];
+        let mut theirs = preset("night");
+        // Same sound: it's the same preset, nothing new.
+        assert_eq!(name_for_import(&mine, &theirs), "Night");
+        // A different sound under a taken name gets the next free one.
+        theirs.eq[0] = -6.0;
+        assert_eq!(name_for_import(&mine, &theirs), "night (3)");
+        assert_eq!(name_for_import(&mine, &preset("Day")), "Day");
+        // Long names are shortened to fit the suffix.
+        let long = preset(&"x".repeat(64));
+        let mut other = long.clone();
+        other.eq[0] = 1.0;
+        let name = name_for_import(&[long], &other);
+        assert_eq!(name.chars().count(), 64);
+        assert!(name.ends_with(" (2)") && preset_name_ok(&name));
+    }
+
+    #[test]
+    fn the_largest_configuration_imports() {
+        let name: String = "♪".repeat(63);
+        let mut s = sample();
+        s.custom_presets = (0..MAX_CUSTOM_PRESETS)
+            .map(|i| CustomPreset {
+                name: format!("{name}{}", char::from_u32(0x4E00 + i as u32).unwrap()),
+                eq: [-12.0; 10],
+                effects: Effects {
+                    fidelity: 100.0,
+                    ambiance: 100.0,
+                    dynamic: 100.0,
+                    surround: 100.0,
+                    bass: 100.0,
+                },
+            })
+            .collect();
+        let text = export_json(&s);
+        assert!(
+            (text.len() as u64) < MAX_CONFIG_BYTES,
+            "{} bytes",
+            text.len()
+        );
+        assert_eq!(
+            import_json(&text).unwrap().custom_presets.len(),
+            MAX_CUSTOM_PRESETS
+        );
     }
 
     #[test]

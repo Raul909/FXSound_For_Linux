@@ -387,15 +387,16 @@ async fn import_preset(
     };
     let path = path.into_path().map_err(|e| e.to_string())?;
     let size = std::fs::metadata(&path).map_err(|e| e.to_string())?.len();
-    if size > settings::MAX_IMPORT_BYTES {
+    if size > settings::MAX_PRESET_BYTES {
         return Err(settings::ERR_NOT_PRESET.into());
     }
     let text = std::fs::read_to_string(&path).map_err(|_| settings::ERR_NOT_PRESET.to_string())?;
-    let preset = settings::read_preset(&text)?;
+    let mut preset = settings::read_preset(&text)?;
 
     let state = app.state::<AppState>();
     let mut outcome = Err(settings::ERR_TOO_MANY_PRESETS.to_string());
     state.settings.update(|s| {
+        preset.name = settings::name_for_import(&s.custom_presets, &preset);
         outcome = settings::upsert_preset(&mut s.custom_presets, preset.clone()).map(|()| {
             s.preset = preset.name.clone();
             s.eq = preset.eq;
@@ -481,14 +482,13 @@ async fn import_settings(
     };
     let path = path.into_path().map_err(|e| e.to_string())?;
     let size = std::fs::metadata(&path).map_err(|e| e.to_string())?.len();
-    if size > settings::MAX_IMPORT_BYTES {
+    if size > settings::MAX_CONFIG_BYTES {
         return Err(settings::ERR_NOT_CONFIG.into());
     }
     let text = std::fs::read_to_string(&path).map_err(|_| settings::ERR_NOT_CONFIG.to_string())?;
-    let mut imported = settings::import_json(&text)?;
+    let imported = settings::import_json(&text)?;
 
     let state = app.state::<AppState>();
-    imported.output_device = state.settings.get().and_then(|s| s.output_device);
     {
         let mut engine = state.engine();
         for (band, &gain) in imported.eq.iter().enumerate() {
@@ -498,8 +498,15 @@ async fn import_settings(
             engine.set_effect(name, value);
         }
     }
-    let stored = imported.clone();
-    state.settings.update(move |s| *s = stored);
+    // The device in use is read and kept inside the same update, so a device
+    // change reported meanwhile can't be overwritten by an older one.
+    let mut imported = imported;
+    state.settings.update(|s| {
+        let device = s.output_device.take();
+        *s = imported.clone();
+        s.output_device = device;
+        imported = s.clone();
+    });
     // Power and language also show in the tray menu.
     apply_power(&app, imported.powered);
     if let Some(tray) = state.tray.get() {
