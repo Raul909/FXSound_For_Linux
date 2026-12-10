@@ -38,3 +38,8 @@ nnnoiseless = { version = "0.5", default-features = false }
 # Already part of Tauri's dependency tree: used to watch the window's paints
 # and to ask D-Bus whether a tray is shown.
 gtk = "0.18"
+
+# RNNoise (the microphone) unoptimized costs ~20% of a core; optimized, under
+# 1%. Debug builds (tauri dev, the routing tests) then behave like releases.
+[profile.dev.package.nnnoiseless]
+opt-level = 3

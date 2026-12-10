@@ -472,6 +472,29 @@ mod tests {
         assert!(isolation > standard && standard > light);
     }
 
+    /// What the processing costs, as a share of one CPU core while a voice
+    /// is processed live. A measurement, not a check (it depends on the
+    /// machine): `cargo test --release --lib cost_of_processing -- --ignored --nocapture`.
+    #[test]
+    #[ignore]
+    fn cost_of_processing() {
+        let input = speech();
+        let mut out = Vec::new();
+        for mode in [NoiseMode::Off, NoiseMode::Standard, NoiseMode::Isolation] {
+            let mut p = VoiceProcessor::new(mode, true);
+            let started = std::time::Instant::now();
+            let mut audio_secs = 0.0;
+            while started.elapsed().as_secs_f64() < 2.0 {
+                for chunk in input.chunks(480) {
+                    p.process(chunk, &mut out, None);
+                }
+                audio_secs += input.len() as f64 / f64::from(VOICE_RATE);
+            }
+            let share = started.elapsed().as_secs_f64() / audio_secs * 100.0;
+            println!("{mode:?}: {share:.2}% of one core");
+        }
+    }
+
     /// Six seconds of a person reading aloud (see tests/fixtures/README.md).
     fn speech() -> Vec<f32> {
         let wav = include_bytes!("../tests/fixtures/speech-48k.wav");
