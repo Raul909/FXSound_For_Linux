@@ -2,7 +2,9 @@
 # End-to-end checks of FXSound's audio routing against a real audio server:
 # no doubling, no feedback, volume and mute, the power button, device changes,
 # unplugging, a second launch, clean exit, music already playing, crash
-# recovery, server restarts, a frozen server, and running in the background.
+# recovery, server restarts, a frozen server, running in the background, and
+# the microphone: noise suppression on real speech, following the system's
+# microphone, and giving it back on quit or after a crash.
 #
 # Usage: verify.sh pw|pa     (APP_BIN overrides the binary under test)
 # See README.md; run it in a container or CI, never on your desktop session.
@@ -91,6 +93,7 @@ expect "FXSound routes system audio within 20 s" wait_for 20 sh -c '[ "$(grep -c
 sleep 1
 expect "UI main thread is free (not blocked on the audio server)" main_thread_free
 expect "FXSound device is the system default" default_is fxsound_sink
+expect "no FXSound Microphone until it is switched on" [ "$(pactl list short sources | awk '{print $2}' | grep -cx fxsound_mic)" -eq 0 ]
 expect "exactly one FXSound device exists" [ "$(sink_count fxsound_sink)" -eq 1 ]
 expect "FXSound records its own device's monitor" [ "$(fx_capture)" = "fxsound_sink.monitor" ]
 expect "FXSound plays to the speakers" output_is hw_speakers
@@ -323,7 +326,133 @@ kill -TERM "$APP"
 expect "quits on SIGTERM" wait_for 5 sh -c "! kill -0 $APP 2>/dev/null"
 expect "clean exit leaves no FXSound device" no_sink fxsound_sink
 
+
+echo; echo "=== 11. Microphone: the FXSound Microphone, with noise suppression"
+# Fake microphones that play a recording: a null sink, and its monitor
+# remapped into a real source (FXSound's own microphone is built the same
+# way, so this also proves module-remap-source works on this server).
+add_mic() { # <name> <description>
+    pactl load-module module-null-sink sink_name="${1}_feed" sink_properties="device.description='${2}-feed'" \
+        rate=48000 channels=1 channel_map=mono >/dev/null
+    pactl load-module module-remap-source master="${1}_feed.monitor" source_name="$1" \
+        source_properties="device.description='$2'" channels=1 channel_map=mono >/dev/null
+    for _ in $(seq 1 30); do pactl list short sources | awk '{print $2}' | grep -qx "$1" && return 0; sleep 0.1; done
+}
+source_count() { pactl list short sources | awk '{print $2}' | grep -cx "$1"; }
+default_source_is() { [ "$(pactl get-default-source)" = "$1" ]; }
+mic_records() { # the source FXSound's microphone capture records
+    local idx
+    idx=$(pactl list source-outputs | awk '/^Source Output #/{s=""} /^\tSource: /{s=$2} /media.name = "FXSound Microphone capture"/{print s; exit}')
+    pactl list short sources | awk -v i="$idx" '$1==i{print $2}'
+}
+mic_records_is() { [ "$(mic_records)" = "$1" ]; }
+mic_running() { grep -c "Processing the microphone" /tmp/app.log; }
+mic_started_after() { [ "$(mic_running)" -gt "$1" ]; }
+set_mic() { # <enabled> <mode> <auto_gain> [input]
+    python3 -c '
+import json, sys
+path, enabled, mode, agc = sys.argv[1:5]
+s = json.load(open(path))
+mic = s.get("mic", {})
+mic.update({"enabled": enabled == "true", "mode": mode, "auto_gain": agc == "true"})
+if len(sys.argv) > 5:
+    mic["input"] = sys.argv[5]
+s["mic"] = mic
+json.dump(s, open(path, "w"))
+' "$SETTINGS" "$@"
+}
+# Speak into the fake microphone and record what the FXSound Microphone
+# delivers; prints the measurement as JSON.
+talk() {
+    # The real microphone and the FXSound Microphone, recorded together: the
+    # offset between them is FXSound's delay.
+    local mic; mic=$(mic_records)
+    parecord --device="$mic" --channels=1 --rate=48000 --format=s16le --file-format=wav --latency-msec=10 /tmp/mic_raw.wav & local RAW=$!
+    parecord --device=fxsound_mic --channels=1 --rate=48000 --format=s16le --file-format=wav --latency-msec=10 /tmp/mic_out.wav & local REC=$!
+    sleep 0.5
+    paplay --device="${mic}_feed" /tmp/mic_in.wav
+    sleep 0.8
+    kill -INT "$REC" "$RAW" 2>/dev/null; wait "$REC" "$RAW" 2>/dev/null
+    python3 mic_analyze.py measure /tmp/mic_in.wav /tmp/mic_out.wav /tmp/mic_raw.wav
+}
+field() { python3 -c "import json,sys; print(json.loads(sys.argv[1]).get(sys.argv[2], 'None'))" "$2" "$1"; }
+at_least() { python3 -c "import sys; v=sys.argv[1]; sys.exit(0 if v != 'None' and float(v) >= float(sys.argv[2]) else 1)" "$1" "$2"; }
+within() { python3 -c "import sys; v=sys.argv[1]; sys.exit(0 if v != 'None' and abs(float(v)) <= float(sys.argv[2]) else 1)" "$1" "$2"; }
+between() { python3 -c "import sys; v=sys.argv[1]; sys.exit(0 if v != 'None' and float(sys.argv[2]) <= float(v) <= float(sys.argv[3]) else 1)" "$1" "$2" "$3"; }
+
+add_mic mic_builtin "Built-in Microphone"
+add_mic mic_usb "USB Headset Microphone"
+pactl set-default-source mic_builtin
+python3 mic_analyze.py gen /tmp/mic_in.wav
+
+set_mic true standard false
+BEFORE=$(mic_running)
+start_app
+expect "the FXSound Microphone starts within 15 s" wait_for 15 mic_started_after "$BEFORE"
+sleep 1
+expect "exactly one FXSound Microphone exists" [ "$(source_count fxsound_mic)" -eq 1 ]
+expect "it is the default microphone" default_source_is fxsound_mic
+expect "FXSound records the real microphone" mic_records_is mic_builtin
+expect "the sound you hear is still routed through FXSound" default_is fxsound_sink
+OUT=$(fx_output)
+probe_report "$OUT"
+expect "and processed: exactly one copy on $OUT" [ "$N" -eq 1 ]
+
+M=$(talk); echo "    standard: $M"
+expect "Standard: noise in the pauses at least 15 dB quieter" at_least "$(field pause_reduction_db "$M")" 15
+expect "Standard: the voice keeps its level (within 4 dB)" within "$(field voice_change_db "$M")" 4
+expect "FXSound adds under 100 ms of delay" between "$(field delay_ms "$M")" 0 100
+
+# The system settings pick another microphone: FXSound follows it and stays
+# the default.
+pactl set-default-source mic_usb
+expect "FXSound follows to the newly chosen microphone" wait_for 5 mic_records_is mic_usb
+expect "and puts itself back as the default microphone" wait_for 5 default_source_is fxsound_mic
+
+kill -TERM "$APP"
+expect "FXSound exits within 5 s" wait_for 5 sh -c "! kill -0 $APP 2>/dev/null"
+expect "the FXSound Microphone is removed" [ "$(source_count fxsound_mic)" -eq 0 ]
+expect "and its internal feed too" no_sink fxsound_mic_sink
+expect "the default microphone is the real one in use again" default_source_is mic_usb
+expect "the microphone choice was remembered" grep -q '"input": "mic_usb"' "$SETTINGS"
+
+# Voice isolation: the gate silences the pauses entirely.
+set_mic true isolation false mic_builtin
+pactl set-default-source mic_builtin
+BEFORE=$(mic_running)
+start_app
+wait_for 15 mic_started_after "$BEFORE"
+sleep 1
+expect "the chosen microphone is used" mic_records_is mic_builtin
+M=$(talk); echo "    voice isolation: $M"
+expect "Voice isolation: pauses at least 35 dB quieter" at_least "$(field pause_reduction_db "$M")" 35
+expect "Voice isolation: the voice keeps its level (within 4 dB)" within "$(field voice_change_db "$M")" 4
+
+# A crash leaves the microphone behind; the next launch cleans it up.
+kill -KILL "$APP"; sleep 1
+expect "(after SIGKILL the FXSound Microphone is still there, as expected)" [ "$(source_count fxsound_mic)" -eq 1 ]
+BEFORE=$(mic_running)
+start_app
+expect "the relaunch sets the microphone up again" wait_for 15 mic_started_after "$BEFORE"
+sleep 1
+expect "exactly one FXSound Microphone after recovery" [ "$(source_count fxsound_mic)" -eq 1 ]
+expect "and one internal feed" [ "$(sink_count fxsound_mic_sink)" -eq 1 ]
+M=$(talk); echo "    after recovery: $M"
+expect "the voice still comes through after recovery" within "$(field voice_change_db "$M")" 4
+
+# Switched off: FXSound starts without touching the microphone at all.
+kill -TERM "$APP"; wait_for 5 sh -c "! kill -0 $APP 2>/dev/null"
+set_mic false standard true
+pactl set-default-source mic_builtin
+BEFORE=$(routing_count)
+start_app
+wait_for 20 sh -c "[ \$(grep -c 'Routing system audio through FXSound' /tmp/app.log) -gt $BEFORE ]"
+sleep 2
+expect "switched off, no FXSound Microphone is created" [ "$(source_count fxsound_mic)" -eq 0 ]
+expect "and the default microphone is left alone" default_source_is mic_builtin
+kill -TERM "$APP"; wait_for 5 sh -c "! kill -0 $APP 2>/dev/null"
+
 echo; echo "=== app log (warnings and routing events)"
-grep -E "WARN|ERROR|Routing|Playing to|Removing leftover|default changed|Received signal|skipping" /tmp/app.log | sed 's/^/  /' | tail -40
+grep -E "WARN|ERROR|Routing|Playing to|Removing leftover|default changed|Received signal|skipping|icrophone" /tmp/app.log | sed 's/^/  /' | tail -40
 echo; echo "RESULT ($MODE): $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]

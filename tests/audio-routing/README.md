@@ -42,6 +42,17 @@ each would play), launches FXSound under Xvfb and checks:
     keeps processing audio with no web process at all, and comes back when
     FXSound is opened again; `--background` starts without a window.
     `xclose.py` sends the close request a window manager would.
+11. The microphone (1.5.0): two fake microphones (a null sink each, its
+    monitor remapped into a source, as FXSound builds its own) play a person
+    reading aloud over fan noise (`mic_analyze.py`, using the public-domain
+    recording in `src-tauri/tests/fixtures`). With the microphone switched
+    on, the FXSound Microphone must appear once and become the default; the
+    sound you hear must still be processed; recording the FXSound Microphone
+    must show the pauses at least 15 dB quieter in Standard and 35 dB in
+    Voice isolation with the voice within 4 dB of its level and under 120 ms
+    late; FXSound must follow a microphone picked in the system settings, and
+    give the system its microphone back on quit and after a crash. Switched
+    off, it must not touch the microphone at all.
 
 ## Running it
 

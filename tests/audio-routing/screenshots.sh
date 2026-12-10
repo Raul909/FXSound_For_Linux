@@ -14,6 +14,13 @@ APP_BIN="${APP_BIN:-$HERE/../../src-tauri/target/debug/fxsound-linux}"
 
 # The device most laptops show under PipeWire.
 add_hw hw_builtin "Built-in Audio Analog Stereo"
+# And its microphone: a null sink whose monitor is remapped into a source,
+# playing a person reading aloud (src-tauri/tests/fixtures, public domain).
+pactl load-module module-null-sink sink_name=mic_feed sink_properties="device.description='mic-feed'" \
+    rate=48000 channels=1 channel_map=mono >/dev/null
+pactl load-module module-remap-source master=mic_feed.monitor source_name=mic_builtin \
+    source_properties="device.description='Built-in Audio Analog Stereo'" channels=1 channel_map=mono >/dev/null
+pactl set-default-source mic_builtin
 for _ in $(seq 1 50); do
     pactl set-default-sink hw_builtin 2>/dev/null
     [ "$(pactl get-default-sink)" = hw_builtin ] && break; sleep 0.2
@@ -27,7 +34,8 @@ cat >"$HOME/.config/com.fxsound.linux/settings.json" <<'EOF'
   "preset": "Music",
   "eq": [3, 2, 1, 0, -1, 0, 2, 3, 3, 2],
   "effects": { "fidelity": 65, "ambiance": 40, "dynamic": 50, "surround": 30, "bass": 45 },
-  "output_device": "hw_builtin"
+  "output_device": "hw_builtin",
+  "mic": { "enabled": true, "mode": "isolation", "auto_gain": true }
 }
 EOF
 
@@ -59,16 +67,21 @@ sleep 6
 WIN=$(xdotool search --name "FXSound for Linux" | head -1)
 import -window "$WIN" "$OUT/raw-eq.png"
 eval "$(xdotool getwindowgeometry --shell "$WIN")"
-# The tabs sit 45.5% of the way down: Effects in the middle, Settings at 83%
-# of the width.
-xdotool mousemove $((X + WIDTH * 50 / 100)) $((Y + HEIGHT * 455 / 1000)) click 1
-sleep 3
+# The tabs sit 45.5% of the way down; four across the 480 px panel in a 520 px
+# window: Effects, Microphone and Settings at 38.5%, 61.5% and 84.6%.
+tab() { xdotool mousemove $((X + WIDTH * $1 / 1000)) $((Y + HEIGHT * 455 / 1000)) click 1; sleep 3; }
+tab 385
 import -window "$WIN" "$OUT/raw-effects.png"
-xdotool mousemove $((X + WIDTH * 83 / 100)) $((Y + HEIGHT * 455 / 1000)) click 1
-sleep 3
+# Someone talking into the microphone, so its meters show a voice.
+( for _ in 1 2 3; do paplay --device=mic_feed "$HERE/../../src-tauri/tests/fixtures/speech-48k.wav"; done ) & TALK=$!
+tab 615
+sleep 2
+import -window "$WIN" "$OUT/raw-mic.png"
+kill "$TALK" 2>/dev/null
+tab 846
 import -window "$WIN" "$OUT/raw-settings.png"
 
 kill "$PLAY" 2>/dev/null
 kill -TERM "$APP"; wait "$APP" 2>/dev/null
 kill "$WATCHER" 2>/dev/null
-echo "Saved raw-eq.png, raw-effects.png and raw-settings.png in $OUT (${WIDTH}x${HEIGHT})"
+echo "Saved raw-eq.png, raw-effects.png, raw-mic.png and raw-settings.png in $OUT (${WIDTH}x${HEIGHT})"
