@@ -7,6 +7,7 @@ import EffectSlider from "./components/EffectSlider";
 import Visualizer from "./components/Visualizer";
 import SettingsPanel from "./components/SettingsPanel";
 import PresetMenu from "./components/PresetMenu";
+import MicrophonePanel from "./components/MicrophonePanel";
 import { DEFAULT_LANGUAGE, I18nContext, translator } from "./i18n";
 
 // A built-in preset name. Checked as an own key, so one of your presets
@@ -16,6 +17,7 @@ const isBuiltIn = (name) => Object.prototype.hasOwnProperty.call(PRESET_EQ, name
 const TABS = [
   { id: "eq", label: "tabEq" },
   { id: "fx", label: "tabFx" },
+  { id: "mic", label: "tabMic" },
   { id: "settings", label: "tabSettings" },
 ];
 
@@ -355,10 +357,11 @@ export default function App() {
         </div>
 
         {/* ---- Tab Content ---- */}
-        {/* The sound controls do nothing while bypassed; the settings do. */}
+        {/* The sound controls do nothing while bypassed; the microphone and
+            the settings don't depend on it. */}
         <div
-          className={`content ${tab === "settings" ? "content--settings" : ""}`}
-          style={tab === "settings" ? undefined : {
+          className={`content ${tab === "settings" || tab === "mic" ? "content--settings" : ""}`}
+          style={tab === "settings" || tab === "mic" ? undefined : {
             opacity: powered ? 1 : 0.4,
             pointerEvents: powered ? "auto" : "none",
           }}
@@ -401,6 +404,9 @@ export default function App() {
               ))}
             </div>
           )}
+
+          {/* Microphone Tab */}
+          {tab === "mic" && <MicrophonePanel />}
 
           {/* Settings Tab */}
           {tab === "settings" && (
