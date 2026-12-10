@@ -5,8 +5,8 @@
   2. Compose:  scripts/compose-screenshots.py <dir with the raw captures>
 
 Writes docs/screenshots/{equalizer,effects,settings,overview}.png, docs/social-preview.png
-(GitHub, 1280x640), docs/snap-store-banner.png (1920x640) and the landing page
-screenshots. Needs ImageMagick (`magick`), rsvg-convert, oxipng (optional) and
+(GitHub, 1280x640; also the website's og-image.png), docs/snap-store-banner.png
+(1920x640) and the website screenshots. Needs ImageMagick (`magick`), rsvg-convert, oxipng (optional) and
 the Inter font.
 """
 import os
@@ -48,15 +48,15 @@ def panel(name, out):
         "-compose", "DstIn", "-composite", out)
 
 
-def headline(w, h, left, icon_y, icon, title_y, title_px, sub_y, sub_px, sub_gap, panel_w, panel_right, panel_y):
+def headline(w, h, left, icon_y, icon, title_y, title_px, sub_y, sub_px, sub_gap, panel_w, panel_right, panel_y, sub):
     ph = round(PH * panel_w / PW)
     return (
         SVG_OPEN.format(w=w, h=h) + BG + f'<rect width="{w}" height="{h}" fill="url(#bg)"/>'
         f'<svg x="{left - round(icon * 0.078)}" y="{icon_y}" width="{icon}" height="{icon}" viewBox="0 0 512 512">{icon_body()}</svg>'
         f'<text x="{left}" y="{title_y}" font-family="Inter" font-weight="700" font-size="{title_px}" fill="#ececf2" letter-spacing="-1">FXSound for Linux</text>'
         f'<text font-family="Inter" font-size="{sub_px}" fill="#9a9aa8">'
-        f'<tspan x="{left}" y="{sub_y}">Equalizer and effects for everything your PC plays.</tspan>'
-        f'<tspan x="{left}" y="{sub_y + sub_gap}">Free and open source, for PipeWire and PulseAudio.</tspan></text>'
+        f'<tspan x="{left}" y="{sub_y}">{sub[0]}</tspan>'
+        f'<tspan x="{left}" y="{sub_y + sub_gap}">{sub[1]}</tspan></text>'
         f'<image x="{w - panel_w - panel_right}" y="{panel_y}" width="{panel_w}" height="{ph}" xlink:href="eq.png" filter="url(#sh)"/>'
         "</svg>"
     )
@@ -82,8 +82,14 @@ def main():
         panel("settings", os.path.join(tmp, "settings.png"))
         layouts = {
             "overview": overview(),
-            "social": headline(1280, 640, 80, 150, 100, 322, 60, 376, 23, 36, 450, 70, 96),
-            "banner": headline(1920, 640, 200, 118, 116, 330, 76, 392, 30, 46, 600, 200, 64),
+            # GitHub covers every package, PulseAudio included.
+            "social": headline(1280, 640, 80, 150, 100, 322, 60, 376, 23, 36, 450, 70, 96,
+                               ("Equalizer and effects for everything your PC plays.",
+                                "Free and open source, for PipeWire and PulseAudio.")),
+            # The Snap Store banner: the snap itself needs PipeWire.
+            "banner": headline(1920, 640, 200, 118, 116, 330, 76, 392, 30, 46, 600, 200, 64,
+                               ("System-wide equalizer, bass boost and effects.",
+                                "Free and open source. No account, no ads.")),
         }
         for name, svg in layouts.items():
             with open(os.path.join(tmp, f"{name}.svg"), "w") as f:
@@ -94,7 +100,7 @@ def main():
             "effects.png": [f"{shots}/effects.png", f"{ROOT}/landing/screenshot-effects.png"],
             "settings.png": [f"{shots}/settings.png", f"{ROOT}/landing/screenshot-settings.png"],
             "overview.png": [f"{shots}/overview.png"],
-            "social.png": [f"{ROOT}/docs/social-preview.png"],
+            "social.png": [f"{ROOT}/docs/social-preview.png", f"{ROOT}/landing/og-image.png"],
             "banner.png": [f"{ROOT}/docs/snap-store-banner.png"],
         }
         for src, dests in outputs.items():
