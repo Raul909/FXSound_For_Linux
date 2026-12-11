@@ -4,9 +4,16 @@ name: Snap Store listing
 # not take them from new uploads, so releases alone leave it stale. This
 # pushes the title, description, icon, screenshots and banner from the repo
 # (scripts/snap-store-listing.py). release.yml runs it after publishing; run
-# it by hand after changing any of them between releases.
+# it by hand after changing any of them between releases. It fails when the
+# store's review refuses the update; run it with "check" to only compare what
+# the store holds with the repo.
 on:
   workflow_dispatch:
+    inputs:
+      check:
+        description: Only compare the store's listing with the repo; change nothing
+        type: boolean
+        default: false
   workflow_call:
     secrets:
       SNAPCRAFT_TOKEN:
@@ -24,7 +31,7 @@ jobs:
 
       - run: pip install craft-store pyyaml
 
-      - name: Push the listing
-        run: python3 scripts/snap-store-listing.py
+      - name: ${{ inputs.check && 'Compare the listing' || 'Push the listing' }}
+        run: python3 scripts/snap-store-listing.py ${{ inputs.check && '--check' || '' }}
         env:
           SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_TOKEN }}
