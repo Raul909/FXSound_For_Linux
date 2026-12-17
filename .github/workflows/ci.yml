@@ -92,7 +92,8 @@ jobs:
             libpulse-dev libssl-dev pulseaudio-utils dbus-x11 sox python3-numpy \
             xvfb x11-utils xdotool imagemagick
           if [ "${{ matrix.server }}" = pw ]; then
-            sudo apt-get install -y pipewire pipewire-pulse wireplumber pipewire-bin
+            sudo apt-get install -y pipewire pipewire-pulse wireplumber pipewire-bin \
+              sway grim jq
           else
             sudo apt-get install -y pulseaudio
           fi
@@ -104,6 +105,19 @@ jobs:
 
       - name: Routing tests (${{ matrix.server }}, ${{ matrix.os }})
         run: tests/audio-routing/verify.sh ${{ matrix.server }}
+
+      # The window in a tiling compositor, at Hyprland/sway tile sizes (#529).
+      - name: Tiled windows
+        if: matrix.server == 'pw'
+        run: OUT="$PWD/tiles" tests/tiling.sh pw
+
+      - name: Upload tile screenshots
+        if: always() && matrix.server == 'pw'
+        uses: actions/upload-artifact@v4
+        with:
+          name: tiles
+          path: tiles/
+          retention-days: 7
 
       - name: Upload app log
         if: failure()
