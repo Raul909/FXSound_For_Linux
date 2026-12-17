@@ -75,6 +75,7 @@ npm ci && npm run build                   # the app embeds the built frontend
 tests/audio-routing/run-in-docker.sh pw     # PipeWire 1.0 (Ubuntu 24.04)
 tests/audio-routing/run-in-docker.sh pa     # PulseAudio 16 (Ubuntu 24.04)
 tests/audio-routing/run-in-docker.sh pa22   # PulseAudio 15.99 (Ubuntu 22.04)
+tests/audio-routing/run-in-docker.sh tiles  # the window's layout, see below
 ```
 
 CI runs all three on every pull request (`.github/workflows/ci.yml`), plus:
@@ -84,6 +85,10 @@ CI runs all three on every pull request (`.github/workflows/ci.yml`), plus:
 - `tests/snap-smoke.sh`: the snap under strict confinement, on PipeWire and
   on Ubuntu 22.04's PulseAudio, whose snap policy keeps it from adding its
   device (it must say so and leave the audio alone).
+- `tests/tiling.sh`: the window in sway, a tiling Wayland compositor, at the
+  sizes Hyprland and sway tile it to (#529). The panel must fill each tile
+  and the status bar must be in view; the screenshots are kept as the
+  `tiles` artifact.
 
 `screenshots.sh` captures the README and store screenshots from the real app
 in the same container setup; `scripts/compose-screenshots.py` lays them out.

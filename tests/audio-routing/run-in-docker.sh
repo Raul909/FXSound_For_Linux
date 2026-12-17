@@ -1,18 +1,23 @@
 #!/bin/bash
 # Build FXSound and run the audio-routing suite in a throwaway container.
-# Usage: tests/audio-routing/run-in-docker.sh [pw|pa|pa22]
+# Usage: tests/audio-routing/run-in-docker.sh [pw|pa|pa22|tiles]
 #   pw    PipeWire 1.0 (Ubuntu 24.04)
 #   pa    PulseAudio 16 (Ubuntu 24.04)
 #   pa22  PulseAudio 15.99 (Ubuntu 22.04, Linux Mint 21)
+#   tiles the window in a tiling compositor instead (tests/tiling.sh);
+#         screenshots go to tiles/
 # Needs the frontend built first (npm ci && npm run build).
 set -euo pipefail
 MODE="${1:-pw}"
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+TEST=tests/audio-routing/verify.sh
 case "$MODE" in
     pw)   SERVER=pipewire;   BASE=ubuntu:24.04; SUITE=pw ;;
     pa)   SERVER=pulseaudio; BASE=ubuntu:24.04; SUITE=pa ;;
     pa22) SERVER=pulseaudio; BASE=ubuntu:22.04; SUITE=pa ;;
-    *) echo "usage: $0 [pw|pa|pa22]" >&2; exit 2 ;;
+    tiles) MODE=pw; SERVER=pipewire; BASE=ubuntu:24.04; SUITE=pw; TEST=tests/tiling.sh
+           mkdir -p "$ROOT/tiles" && chmod 777 "$ROOT/tiles" ;;
+    *) echo "usage: $0 [pw|pa|pa22|tiles]" >&2; exit 2 ;;
 esac
 [ -f "$ROOT/dist/index.html" ] || { echo "Build the frontend first: npm ci && npm run build" >&2; exit 1; }
 
@@ -26,5 +31,6 @@ docker run --rm -v "$ROOT":/src \
     -v "fxsound-routing-target-$MODE":/home/tester/target \
     -e CARGO_TARGET_DIR=/home/tester/target \
     -e APP_BIN=/home/tester/target/debug/fxsound-linux \
+    -e OUT=/src/tiles \
     "fxsound-routing-$MODE" bash -c \
-    "cd /src/src-tauri && cargo build --features tauri/custom-protocol && /src/tests/audio-routing/verify.sh $SUITE"
+    "cd /src/src-tauri && cargo build --features tauri/custom-protocol && /src/$TEST $SUITE"

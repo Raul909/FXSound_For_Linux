@@ -2,7 +2,9 @@
 /assets/fonts/*
   Cache-Control: public, max-age=31536000, immutable
 
+# microphone=(self): the demo on /voice/ asks for it. An empty list here makes
+# Chrome and Edge refuse the microphone without ever asking the visitor.
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Permissions-Policy: camera=(), microphone=(self), geolocation=()

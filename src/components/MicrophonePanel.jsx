@@ -85,7 +85,7 @@ export default function MicrophonePanel() {
     const off = !mic.enabled;
 
     return (
-        <div id="panel-mic" role="tabpanel" aria-labelledby="tab-mic" className="mic-panel">
+        <div id="panel-mic" role="tabpanel" aria-labelledby="tab-mic">
             <Option
                 id="opt-mic"
                 label={t("micProcess")}

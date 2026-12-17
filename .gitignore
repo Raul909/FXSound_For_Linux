@@ -54,3 +54,9 @@ GEMINI.md
 
 # Wrangler (Cloudflare) local cache
 .wrangler/
+
+# Python
+__pycache__/
+
+# Screenshots from tests/tiling.sh
+/tiles/

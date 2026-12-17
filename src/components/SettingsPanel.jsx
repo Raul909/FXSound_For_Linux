@@ -92,7 +92,7 @@ export default function SettingsPanel({ visualizer, onVisualizerChange, language
     const reopenHint = options?.tray ? t("reopenTray") : t("reopenMenu");
 
     return (
-        <div id="panel-settings" role="tabpanel" aria-labelledby="tab-settings" className="settings-panel">
+        <div id="panel-settings" role="tabpanel" aria-labelledby="tab-settings">
             <div className="option">
                 <div className="option__text">
                     <div className="option__label" id="opt-language-label">{t("language")}</div>

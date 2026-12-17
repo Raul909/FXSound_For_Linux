@@ -15,7 +15,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       pulseaudio-utils dbus dbus-x11 sox python3 python3-numpy \
       xvfb x11-utils xdotool imagemagick procps psmisc \
   && if [ "$SERVER" = "pipewire" ]; then \
-       apt-get install -y --no-install-recommends pipewire pipewire-pulse wireplumber pipewire-bin; \
+       apt-get install -y --no-install-recommends pipewire pipewire-pulse wireplumber pipewire-bin \
+         sway grim jq; \
      else \
        apt-get install -y --no-install-recommends pulseaudio; \
      fi \

@@ -3,7 +3,20 @@ import { call } from "../tauri";
 import { useT } from "../i18n";
 
 const BAR_COUNT = 32;
-const CANVAS_HEIGHT = 120;
+// The size the spectrum was designed at, in the default window: the engine's
+// bar heights (0-100) are in pixels of it. Anything drawn scales from here.
+const DESIGN_WIDTH = 456;
+const DESIGN_HEIGHT = 120;
+// Solid colours, already mixed with the background: a bar can then be drawn
+// over part of itself. Louder bars are brighter, in SHADES steps.
+const BACKGROUND = "#050507"; // --bg-deep
+const BASELINE = "#1a1a25";
+const overBackground = ([r, g, b], alpha) =>
+    `rgb(${[r - 5, g - 5, b - 7].map((c, i) => Math.round([5, 5, 7][i] + c * alpha)).join(", ")})`;
+const SHADES = 12;
+const BAR_COLOURS = Array.from({ length: SHADES + 1 }, (_, i) =>
+    overBackground([230, 52, 98], 0.55 + (i / SHADES) * 0.45));
+const BAR_OFF = overBackground([30, 30, 42], 0.3);
 // Drawing at the display's 60 Hz just repaints interpolation steps between
 // spectrum updates. WebKitGTK renders in software here (see lib.rs), where
 // every frame costs real CPU: 30 fps looks the same and halves the drawing
@@ -81,23 +94,24 @@ const Spectrum = React.memo(function Spectrum({ powered }) {
         wakeRef.current?.();
     }, [powered]);
 
+    // What is on the canvas now: each bar's top edge and colour, in device
+    // pixels. Null after anything that invalidates the whole picture.
+    const drawnRef = useRef(null);
+
     /**
      * Match the canvas backing store to its CSS size times the device pixel
-     * ratio, then scale the context so drawing code can keep working in CSS
-     * pixels, sharp on HiDPI and fractional-scaled desktops.
+     * ratio, so it is sharp on HiDPI and fractional-scaled desktops. Drawing
+     * is in device pixels. Resizing clears the canvas.
      */
-    const syncCanvasSize = useCallback((canvas, ctx) => {
+    const syncCanvasSize = useCallback((canvas) => {
         const dpr = window.devicePixelRatio || 1;
-        const cssWidth = canvas.clientWidth || canvas.width;
-        const pixelWidth = Math.max(1, Math.round(cssWidth * dpr));
-        const pixelHeight = Math.max(1, Math.round(CANVAS_HEIGHT * dpr));
-
-        if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
-            canvas.width = pixelWidth;
-            canvas.height = pixelHeight;
+        const width = Math.max(1, Math.round((canvas.clientWidth || DESIGN_WIDTH) * dpr));
+        const height = Math.max(1, Math.round((canvas.clientHeight || DESIGN_HEIGHT) * dpr));
+        if (canvas.width !== width || canvas.height !== height) {
+            canvas.width = width;
+            canvas.height = height;
+            drawnRef.current = null;
         }
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        return cssWidth;
     }, []);
 
     /** Move the displayed bars towards their targets; true while any moves. */
@@ -123,57 +137,69 @@ const Spectrum = React.memo(function Spectrum({ powered }) {
         return moving;
     }, []);
 
-    /** Draw the current bars onto the canvas: no React state, no DOM updates. */
+    /**
+     * Draw the current bars onto the canvas: no React state, no DOM updates.
+     *
+     * The spectrum fills half the window in a full-screen tile (#529), ten
+     * times its area in the default window, and WebKit paints it in software.
+     * So the canvas is opaque (copied to the page, not blended), the bars sit
+     * on whole pixels, and only the part of a bar that changed is redrawn.
+     */
     const paint = useCallback(() => {
         const canvas = canvasRef.current;
-        const ctx = canvas?.getContext("2d");
+        const ctx = canvas?.getContext("2d", { alpha: false });
         if (!ctx) return false;
-        needsRepaintRef.current = false;
+        syncCanvasSize(canvas);
 
-        const w = syncCanvasSize(canvas, ctx);
-        const h = CANVAS_HEIGHT;
+        const w = canvas.width;
+        const h = canvas.height;
+        const scaleX = w / DESIGN_WIDTH;
+        const scaleY = h / DESIGN_HEIGHT;
+        const scale = Math.min(scaleX, scaleY);
         const isPowered = poweredRef.current;
         const display = displayData.current;
 
-        ctx.clearRect(0, 0, w, h);
-
-        // Baseline
-        ctx.strokeStyle = "#1a1a25";
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(0, h - 1);
-        ctx.lineTo(w, h - 1);
-        ctx.stroke();
-
-        const gap = 3;
-        const barW = (w - gap * (BAR_COUNT - 1)) / BAR_COUNT;
-
-        for (let i = 0; i < BAR_COUNT; i++) {
-            const barH = Math.max(2, display[i]);
-            const x = i * (barW + gap);
-            const y = h - barH;
-
-            ctx.beginPath();
-            if (SUPPORTS_ROUND_RECT) {
-                ctx.roundRect(x, y, barW, barH, [1.5, 1.5, 0, 0]);
-            } else {
-                ctx.rect(x, y, barW, barH);
-            }
-
-            if (!isPowered) {
-                ctx.fillStyle = "#1e1e2a";
-                ctx.globalAlpha = 0.3;
-                ctx.fill();
-                ctx.globalAlpha = 1;
-                continue;
-            }
-
-            // One flat colour; louder bars are more opaque.
-            ctx.globalAlpha = 0.55 + Math.min(barH / 70, 1) * 0.45;
-            ctx.fillStyle = "#e63462";
-            ctx.fill();
+        // Power off greys the bars, and a resize empties the canvas.
+        if (needsRepaintRef.current) drawnRef.current = null;
+        needsRepaintRef.current = false;
+        if (drawnRef.current === null) {
+            drawnRef.current = Array.from({ length: BAR_COUNT }, () => ({ top: h, shade: -1 }));
+            ctx.fillStyle = BACKGROUND;
+            ctx.fillRect(0, 0, w, h);
+            const line = Math.max(1, Math.round(scale));
+            ctx.fillStyle = BASELINE;
+            ctx.fillRect(0, h - line, w, line);
         }
-        ctx.globalAlpha = 1;
+
+        const pitch = (w + 3 * scaleX) / BAR_COUNT;
+        const radius = Math.round(1.5 * scale);
+        for (let i = 0; i < BAR_COUNT; i++) {
+            const x = Math.round(i * pitch);
+            const barW = Math.max(1, Math.round((i + 1) * pitch - 3 * scaleX) - x);
+            // In silence a thin line remains, at any size.
+            const top = h - Math.max(Math.round(display[i] * scaleY), Math.round(2 * scale), 1);
+            const shade = isPowered ? Math.round(Math.min(display[i] / 70, 1) * SHADES) : 0;
+            const was = drawnRef.current[i];
+            if (top === was.top && shade === was.shade) continue;
+
+            // From the higher of the two tops, down to below the old rounded
+            // corners if only the height changed, or all of it in a new shade.
+            const from = Math.min(top, was.top);
+            const to = shade === was.shade ? Math.min(h, Math.max(top, was.top) + radius) : h;
+            ctx.fillStyle = BACKGROUND;
+            ctx.fillRect(x, from, barW, to - from);
+            ctx.fillStyle = isPowered ? BAR_COLOURS[shade] : BAR_OFF;
+            if (SUPPORTS_ROUND_RECT && radius > 0 && to - top >= radius) {
+                ctx.beginPath();
+                ctx.roundRect(x, top, barW, radius, [radius, radius, 0, 0]);
+                ctx.fill();
+                ctx.fillRect(x, top + radius, barW, to - top - radius);
+            } else {
+                ctx.fillRect(x, top, barW, to - top);
+            }
+            was.top = top;
+            was.shade = shade;
+        }
         return true;
     }, [syncCanvasSize]);
 
@@ -388,10 +414,7 @@ const Spectrum = React.memo(function Spectrum({ powered }) {
 
     return (
         <div className="visualizer" aria-hidden="true">
-            <canvas
-                ref={canvasRef}
-                style={{ display: "block", width: "100%", height: `${CANVAS_HEIGHT}px` }}
-            />
+            <canvas ref={canvasRef} />
         </div>
     );
 });

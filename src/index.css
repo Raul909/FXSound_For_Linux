@@ -39,9 +39,30 @@
 
   --green:        #28ca42;
 
-  --radius-sm:    6px;
-  --radius-md:    10px;
-  --radius-lg:    16px;
+  --radius-sm:    0.6rem;
+  --radius-md:    1rem;
+  --radius-lg:    1.6rem;
+}
+
+/* ---- Scale ---- */
+
+/* Every size below is in rem, and 1rem is 10px in the default 520x690 window:
+   the design is 52 x 69 rem. A bigger window scales the whole panel up, text
+   included, so it stays readable when something else decides the window's
+   size: a tiling window manager (Hyprland, sway, i3; #529), maximizing, a 4K
+   screen without display scaling. It never scales below 1: smaller windows
+   keep the text size and give up empty space instead.
+   Only hairlines are in px, so they stay one pixel. */
+:root {
+  font-size: clamp(10px, min(100vw / 52, 100vh / 69), 30px);
+}
+
+/* Landscape windows get the two-column layout (see "Wide windows" at the end),
+   which is 96 x 58 rem. Keep both media queries the same. */
+@media (min-width: 640px) and (min-aspect-ratio: 5/4) {
+  :root {
+    font-size: clamp(10px, min(100vw / 96, 100vh / 58), 30px);
+  }
 }
 
 /* ---- Reset ---- */
@@ -74,22 +95,27 @@ select option {
 /* ---- App Container & Window ---- */
 
 .app-container {
-  min-height: 100vh;
+  height: 100vh;
   background: var(--bg-deepest);
   display: flex;
-  justify-content: center;
-  padding: 20px;
-  /* A tiling WM or a short screen can force the window below its minimum, so
-     let the panel scroll rather than hiding the status bar off the bottom. */
+  /* A margin, not content: it doesn't grow with the window. */
+  padding: min(20px, 4vw, 4vh);
+  /* Below the panel's minimum height, scroll rather than hide the status bar. */
   overflow-y: auto;
 }
 
+/* The panel fills the window, whatever its shape. The spectrum and the open
+   tab share the height that the fixed rows leave over. The maximum keeps the
+   controls in proportion in a very tall or very wide window. */
 .app-window {
-  width: 480px;
-  /* Tiling window managers (i3/sway/Hyprland) and small displays can force a
-     narrower viewport than the window we ask for, so never overflow it. */
-  max-width: 100%;
-  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(6rem, 12fr) auto minmax(14rem, 28fr) auto;
+  width: 100%;
+  max-width: 80rem;
+  height: 100%;
+  min-height: 42rem;
+  max-height: 100rem;
   /* Centres vertically like `align-items: center` would, but collapses to zero
      when space runs out instead of pushing the top of the panel out of reach. */
   margin: auto;
@@ -105,26 +131,26 @@ select option {
 
 .header {
   background: var(--bg-medium);
-  padding: 18px 20px 16px;
+  padding: 1.8rem 2rem 1.6rem;
   border-bottom: 1px solid var(--border);
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 1.6rem;
 }
 
 .header__left {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 0.8rem;
   flex-shrink: 0;
 }
 
 .header__brand {
-  font-size: 10px;
+  font-size: 1rem;
   font-weight: 700;
   color: var(--text-light);
-  letter-spacing: 2px;
+  letter-spacing: 0.2rem;
   opacity: 0.8;
 }
 
@@ -133,9 +159,14 @@ select option {
   opacity: 1;
 }
 
+.power-btn svg {
+  width: 2.2rem;
+  height: 2.2rem;
+}
+
 .power-btn {
-  width: 46px;
-  height: 46px;
+  width: 4.6rem;
+  height: 4.6rem;
   border-radius: 50%;
   flex-shrink: 0;
   cursor: pointer;
@@ -150,7 +181,7 @@ select option {
    frame cost a quarter of a CPU core whenever the window was open. */
 .power-btn--on {
   background: var(--accent);
-  border: 2px solid var(--accent);
+  border: 0.2rem solid var(--accent);
 }
 
 .power-btn--on:hover {
@@ -160,7 +191,7 @@ select option {
 
 .power-btn--off {
   background: var(--bg-elevated);
-  border: 2px solid var(--border-hover);
+  border: 0.2rem solid var(--border-hover);
 }
 
 .power-btn--off:hover {
@@ -174,19 +205,20 @@ select option {
 
 .header__dropdowns {
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 0.8rem;
 }
 
 
 /* ---- Dropdown ---- */
 
 .dropdown__label {
-  font-size: 10px;
-  line-height: 11px;
+  font-size: 1rem;
+  line-height: 1.1rem;
   color: var(--text-muted);
-  margin-bottom: 3px;
+  margin-bottom: 0.3rem;
   font-weight: 500;
 }
 
@@ -199,8 +231,8 @@ select option {
   background: var(--bg-deep);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  padding: 8px 32px 8px 14px;
-  font-size: 12px;
+  padding: 0.8rem 3.2rem 0.8rem 1.4rem;
+  font-size: 1.2rem;
   color: var(--text-light);
   outline: none;
   font-family: var(--font-ui);
@@ -225,7 +257,9 @@ select option {
 
 .dropdown__arrow {
   position: absolute;
-  right: 12px;
+  width: 1rem;
+  height: 0.6rem;
+  right: 1.2rem;
   top: 50%;
   transform: translateY(-50%);
   pointer-events: none;
@@ -237,16 +271,19 @@ select option {
 
 .visualizer {
   background: var(--bg-deep);
-  height: 120px;
   border-bottom: 1px solid var(--border);
-  padding: 0 12px;
   overflow: hidden;
   position: relative;
 }
 
+/* Out of the flow, so the canvas takes the space it is given and never
+   decides it. Visualizer.jsx matches its resolution to this size. */
 .visualizer canvas {
-  position: relative;
-  z-index: 1;
+  position: absolute;
+  top: 0;
+  left: 1.2rem;
+  width: calc(100% - 2.4rem);
+  height: 100%;
 }
 
 /* Turned off in Settings: same size, nothing to animate. */
@@ -255,13 +292,13 @@ select option {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 0.4rem;
 }
 
 .visualizer__off-label {
   position: relative;
   z-index: 1;
-  font-size: 11px;
+  font-size: 1.1rem;
   font-weight: 600;
   color: var(--text-muted);
 }
@@ -269,7 +306,7 @@ select option {
 .visualizer__off-hint {
   position: relative;
   z-index: 1;
-  font-size: 10px;
+  font-size: 1rem;
   color: var(--text-dim);
 }
 
@@ -284,13 +321,13 @@ select option {
 
 .tabs__btn {
   flex: 1;
-  padding: 13px 0;
+  padding: 1.3rem 0;
   background: transparent;
   border: none;
-  border-bottom: 2px solid transparent;
+  border-bottom: 0.2rem solid transparent;
   color: var(--text-muted);
-  font-size: 12px;
-  line-height: 13px;
+  font-size: 1.2rem;
+  line-height: 1.3rem;
   font-family: var(--font-ui);
   cursor: pointer;
   font-weight: 500;
@@ -320,7 +357,7 @@ select option {
   bottom: -1px;
   left: 0;
   right: 0;
-  height: 2px;
+  height: 0.2rem;
   background: var(--accent);
 }
 
@@ -328,10 +365,23 @@ select option {
 /* ---- Content Area ---- */
 
 .content {
-  padding: 22px 20px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 2.2rem 2rem;
   transition: opacity 0.3s ease;
-  min-height: 280px;
   background: var(--bg-dark);
+  /* A tab that doesn't fit scrolls by itself, so the status bar stays put. */
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-hover) transparent;
+}
+
+/* Each tab fills the height it is given, and grows past it only to scroll. */
+.content > [role="tabpanel"] {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
 }
 
 
@@ -339,27 +389,27 @@ select option {
 
 .eq-panel {
   display: flex;
+  flex: 1;
   justify-content: space-between;
-  align-items: flex-end;
-  gap: 4px;
-  margin-bottom: 12px;
+  gap: 0.4rem;
+  margin-bottom: 1.2rem;
 }
 
 .eq-footer {
   display: flex;
   justify-content: space-between;
-  padding-top: 12px;
+  padding-top: 1.2rem;
   border-top: 1px solid var(--bg-elevated);
 }
 
 .eq-footer__label {
-  font-size: 9px;
+  font-size: 0.9rem;
   color: var(--text-dim);
   font-weight: 500;
 }
 
 .eq-footer__title {
-  font-size: 9px;
+  font-size: 0.9rem;
   color: var(--text-muted);
   font-weight: 500;
 }
@@ -371,23 +421,24 @@ select option {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 0.6rem;
   user-select: none;
   flex: 1;
 }
 
 .eq-band__value {
-  font-size: 10px;
+  font-size: 1rem;
   color: var(--text-light);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  min-height: 14px;
+  min-height: 1.4rem;
   transition: color 0.2s;
 }
 
 .eq-band__track {
-  width: 22px;
-  height: 160px;
+  width: 2.2rem;
+  flex: 1;
+  min-height: 9rem;
   background: var(--bg-deep);
   border-radius: var(--radius-md);
   position: relative;
@@ -408,8 +459,8 @@ select option {
 .eq-band__center-line {
   position: absolute;
   top: 50%;
-  left: 3px;
-  right: 3px;
+  left: 0.3rem;
+  right: 0.3rem;
   height: 1px;
   background: var(--border-glow);
 }
@@ -418,10 +469,10 @@ select option {
 .eq-band__fill {
   position: absolute;
   left: 50%;
-  width: 4px;
-  margin-left: -2px;
+  width: 0.4rem;
+  margin-left: -0.2rem;
   background: var(--accent);
-  border-radius: 2px;
+  border-radius: 0.2rem;
   z-index: 1;
 }
 
@@ -430,9 +481,9 @@ select option {
   position: absolute;
   left: 50%;
   transform: translate(-50%, -50%);
-  width: 18px;
-  height: 8px;
-  border-radius: 2px;
+  width: 1.8rem;
+  height: 0.8rem;
+  border-radius: 0.2rem;
   background: #d8d8e0;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
   z-index: 3;
@@ -444,7 +495,7 @@ select option {
 }
 
 .eq-band__freq {
-  font-size: 8px;
+  font-size: 0.8rem;
   color: var(--text-muted);
   font-weight: 500;
 }
@@ -455,16 +506,15 @@ select option {
 .effect-slider {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 16px;
+  gap: 1.2rem;
   /* Dragging a slider used to highlight its label text, since the drag is
      tracked on window mousemove rather than by a native input. */
   user-select: none;
 }
 
 .effect-slider__label {
-  width: 110px;
-  font-size: 12px;
+  width: 11rem;
+  font-size: 1.2rem;
   color: var(--text-muted);
   text-align: right;
   flex-shrink: 0;
@@ -478,9 +528,9 @@ select option {
 
 .effect-slider__track {
   flex: 1;
-  height: 6px;
+  height: 0.6rem;
   background: var(--bg-deep);
-  border-radius: 3px;
+  border-radius: 0.3rem;
   position: relative;
   border: 1px solid var(--border);
   transition: border-color 0.2s;
@@ -498,7 +548,7 @@ select option {
 .effect-slider__fill {
   height: 100%;
   background: var(--accent);
-  border-radius: 3px;
+  border-radius: 0.3rem;
   transition: opacity 0.2s;
 }
 
@@ -506,8 +556,8 @@ select option {
   position: absolute;
   top: 50%;
   transform: translate(-50%, -50%);
-  width: 12px;
-  height: 12px;
+  width: 1.2rem;
+  height: 1.2rem;
   border-radius: 50%;
   background: #d8d8e0;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
@@ -519,8 +569,8 @@ select option {
 }
 
 .effect-slider__value {
-  width: 32px;
-  font-size: 11px;
+  width: 3.2rem;
+  font-size: 1.1rem;
   color: var(--text-light);
   flex-shrink: 0;
   font-weight: 600;
@@ -532,39 +582,38 @@ select option {
 /* ---- Effects Panel ---- */
 
 .fx-panel {
-  padding-top: 8px;
+  justify-content: space-evenly;
+  gap: 1.2rem;
 }
 
 
 /* ---- Settings Panel ---- */
 
-.settings-panel {
-  display: flex;
-  flex-direction: column;
+/* Settings and Microphone have more rows than the other tabs. In the default
+   window, English fits without scrolling. */
+.content--settings {
+  padding-top: 0.4rem;
+  padding-bottom: 0.6rem;
 }
 
-/* Settings has more rows than the sliders, in the same window height. When
-   they no longer fit under the visualizer, they scroll inside the tab, so the
-   status bar stays in view. 386px is everything above and below this box;
-   the floor only matters on screens too short for the header anyway. */
-/* The same height as the other tabs, so the window keeps its size when
-   switching tabs; English fits without scrolling. */
-.content--settings {
-  padding-top: 4px;
-  padding-bottom: 6px;
+/* Their rows share the spare height of a tall window, up to 7rem each, and
+   are never smaller than their text, however long the translation. */
+.content--settings > [role="tabpanel"] {
+  flex: 1 1 0;
   min-height: 0;
-  height: 280px;
-  max-height: max(120px, calc(100vh - 386px));
-  overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--border-hover) transparent;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  /* Not `auto`, which would cap a row taller than 7rem at 7rem and let it
+     spill over the next one. */
+  grid-auto-rows: minmax(min-content, 7rem);
+  align-content: start;
 }
 
 .option {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 5px 0;
+  gap: 1.6rem;
+  padding: 0.5rem 0;
   border-bottom: 1px solid var(--bg-elevated);
 }
 
@@ -574,14 +623,14 @@ select option {
 }
 
 .option__label {
-  font-size: 12px;
+  font-size: 1.2rem;
   font-weight: 600;
   color: var(--text-light);
-  margin-bottom: 2px;
+  margin-bottom: 0.2rem;
 }
 
 .option__desc {
-  font-size: 10px;
+  font-size: 1rem;
   line-height: 1.4;
   color: var(--text-muted);
 }
@@ -589,9 +638,9 @@ select option {
 .switch {
   position: relative;
   flex-shrink: 0;
-  width: 36px;
-  height: 20px;
-  border-radius: 10px;
+  width: 3.6rem;
+  height: 2rem;
+  border-radius: 1rem;
   border: 1px solid var(--border-hover);
   background: var(--bg-deep);
   cursor: pointer;
@@ -600,10 +649,10 @@ select option {
 
 .switch__knob {
   position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 14px;
-  height: 14px;
+  top: 0.2rem;
+  left: 0.2rem;
+  width: 1.4rem;
+  height: 1.4rem;
   border-radius: 50%;
   background: var(--text-muted);
   transition: transform 0.2s, background 0.2s;
@@ -615,7 +664,7 @@ select option {
 }
 
 .switch--on .switch__knob {
-  transform: translateX(16px);
+  transform: translateX(1.6rem);
   background: #fff;
 }
 
@@ -632,8 +681,8 @@ select option {
 }
 
 .settings-panel__error {
-  margin-top: 10px;
-  font-size: 10.5px;
+  margin-top: 1rem;
+  font-size: 1.05rem;
   color: var(--accent-light);
 }
 
@@ -641,20 +690,20 @@ select option {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding-top: 6px;
+  gap: 1.6rem;
+  padding-top: 0.6rem;
 }
 
 .quit-btn,
 .settings-btn {
   flex-shrink: 0;
-  padding: 7px 14px;
+  padding: 0.7rem 1.4rem;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-hover);
   background: var(--bg-elevated);
   color: var(--text-light);
   font-family: var(--font-ui);
-  font-size: 11px;
+  font-size: 1.1rem;
   font-weight: 600;
   cursor: pointer;
   transition: border-color 0.2s, color 0.2s;
@@ -670,11 +719,11 @@ select option {
 .option__buttons {
   display: flex;
   flex-shrink: 0;
-  gap: 6px;
+  gap: 0.6rem;
 }
 
 .settings-btn {
-  padding: 6px 10px;
+  padding: 0.6rem 1rem;
 }
 
 .settings-btn:disabled {
@@ -693,40 +742,39 @@ select option {
 
 /* ---- Status Bar ---- */
 
-/* Shown in the visualizer's slot, at the same height, so the window
-   keeps its size. */
+/* Shown in the visualizer's slot, so nothing else moves. */
 .notice {
   margin: 0;
-  height: 120px;
-  padding: 0 22px;
+  padding: 0.6rem 2.2rem;
   display: flex;
   align-items: center;
-  font-size: 11.5px;
+  font-size: 1.15rem;
   line-height: 1.5;
   color: var(--text-light);
   background: rgba(230, 52, 98, 0.08);
   border-bottom: 1px solid rgba(230, 52, 98, 0.3);
-  overflow: hidden;
+  overflow-y: auto;
 }
 
 .status-bar {
   background: var(--bg-deep);
   border-top: 1px solid var(--border);
-  padding: 10px 20px;
+  padding: 1rem 2rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 1.6rem;
 }
 
 .status-bar__indicator {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 0.6rem;
 }
 
 .status-bar__dot {
-  width: 7px;
-  height: 7px;
+  width: 0.7rem;
+  height: 0.7rem;
   border-radius: 50%;
   background: var(--text-dim);
   transition: background-color 0.3s;
@@ -737,7 +785,7 @@ select option {
 }
 
 .status-bar__text {
-  font-size: 10px;
+  font-size: 1rem;
   color: var(--text-muted);
   font-weight: 600;
 }
@@ -756,23 +804,23 @@ select option {
 }
 
 .status-bar__info {
-  font-size: 10px;
+  font-size: 1rem;
   color: var(--text-muted);
   font-weight: 500;
-  max-width: 220px;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .status-bar__preset {
-  font-size: 10px;
+  font-size: 1rem;
   color: var(--text-light);
   font-weight: 600;
 }
 
 .status-bar__version {
-  margin-left: 8px;
+  margin-left: 0.8rem;
   color: var(--text-dim);
   font-weight: 500;
 }
@@ -795,7 +843,7 @@ select option {
 /* The Language selector inside a Settings row. */
 .option__select {
   flex-shrink: 0;
-  width: 156px;
+  width: 15.6rem;
 }
 
 
@@ -803,7 +851,7 @@ select option {
 
 .dropdown__row {
   display: flex;
-  gap: 6px;
+  gap: 0.6rem;
 }
 
 .dropdown__row > .dropdown__wrapper {
@@ -817,9 +865,9 @@ select option {
 }
 
 .preset-menu__button {
-  width: 32px;
+  width: 3.2rem;
   height: 100%;
-  min-height: 31px;
+  min-height: 3.1rem;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -829,6 +877,11 @@ select option {
   color: var(--text-muted);
   cursor: pointer;
   transition: border-color 0.2s, color 0.2s;
+}
+
+.preset-menu__button svg {
+  width: 1.4rem;
+  height: 1.4rem;
 }
 
 .preset-menu__button:hover,
@@ -847,11 +900,11 @@ select option {
 
 .preset-menu__panel {
   position: absolute;
-  top: calc(100% + 6px);
+  top: calc(100% + 0.6rem);
   right: 0;
   z-index: 20;
-  width: 250px;
-  padding: 6px;
+  width: 25rem;
+  padding: 0.6rem;
   background: var(--bg-elevated);
   border: 1px solid var(--border-hover);
   border-radius: var(--radius-md);
@@ -861,12 +914,12 @@ select option {
 .preset-menu__item {
   display: block;
   width: 100%;
-  padding: 8px 10px;
+  padding: 0.8rem 1rem;
   background: transparent;
   border: 0;
   border-radius: var(--radius-sm);
   color: var(--text-light);
-  font: 500 12px var(--font-ui);
+  font: 500 1.2rem var(--font-ui);
   text-align: left;
   cursor: pointer;
   overflow: hidden;
@@ -891,38 +944,38 @@ select option {
 .preset-menu__form {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 6px 4px;
+  gap: 0.6rem;
+  padding: 0.6rem 0.4rem;
 }
 
 .preset-menu__form label {
-  font-size: 11px;
+  font-size: 1.1rem;
   color: var(--text-muted);
 }
 
 .preset-menu__form input {
   width: 100%;
-  padding: 7px 10px;
+  padding: 0.7rem 1rem;
   background: var(--bg-deep);
   border: 1px solid var(--border-hover);
   border-radius: var(--radius-sm);
   color: var(--text-bright);
-  font: 12px var(--font-ui);
+  font: 1.2rem var(--font-ui);
 }
 
 .preset-menu__actions {
   display: flex;
   justify-content: flex-end;
-  gap: 6px;
+  gap: 0.6rem;
 }
 
 .preset-menu__small {
-  padding: 6px 12px;
+  padding: 0.6rem 1.2rem;
   background: var(--bg-medium);
   border: 1px solid var(--border-hover);
   border-radius: var(--radius-sm);
   color: var(--text-light);
-  font: 600 11px var(--font-ui);
+  font: 600 1.1rem var(--font-ui);
   cursor: pointer;
 }
 
@@ -938,8 +991,8 @@ select option {
 }
 
 .preset-menu__notice {
-  margin: 4px 4px 2px;
-  font-size: 11px;
+  margin: 0.4rem 0.4rem 0.2rem;
+  font-size: 1.1rem;
   line-height: 1.4;
 }
 
@@ -952,10 +1005,10 @@ select option {
 }
 
 .preset-menu__hint {
-  margin: 4px 4px 2px;
-  padding-top: 6px;
+  margin: 0.4rem 0.4rem 0.2rem;
+  padding-top: 0.6rem;
   border-top: 1px solid var(--border);
-  font-size: 10px;
+  font-size: 1rem;
   line-height: 1.4;
   color: var(--text-muted);
 }
@@ -964,28 +1017,36 @@ select option {
 /* ---- Microphone tab ---- */
 
 .mic-panel__error {
-  margin: 2px 0 4px;
-  font-size: 10.5px;
+  margin: 0.2rem 0 0.4rem;
+  font-size: 1.05rem;
   line-height: 1.4;
   color: var(--accent-light);
 }
 
-.mic-panel__body--off {
+/* Its children are rows of the tab, like the switch above them. */
+.mic-panel__body {
+  display: contents;
+}
+
+.mic-panel__body--off > * {
   opacity: 0.45;
 }
 
 .option--stack {
   flex-direction: column;
   align-items: stretch;
-  gap: 5px;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.8rem 0;
 }
 
 .option__select--wide {
-  width: 220px;
+  width: 22rem;
 }
 
 /* Four modes side by side, like a voice app's picker. */
 .segmented {
+  flex-shrink: 0;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   border: 1px solid var(--border-hover);
@@ -994,12 +1055,12 @@ select option {
 }
 
 .segmented__btn {
-  padding: 6px 4px;
+  padding: 0.6rem 0.4rem;
   background: var(--bg-deep);
   border: 0;
   border-left: 1px solid var(--border-hover);
   color: var(--text-muted);
-  font: 500 11px var(--font-ui);
+  font: 500 1.1rem var(--font-ui);
   cursor: pointer;
   white-space: nowrap;
   overflow: hidden;
@@ -1037,29 +1098,29 @@ select option {
 .meters {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
-  gap: 14px;
+  gap: 1.4rem;
   align-items: center;
-  padding-top: 8px;
+  padding-top: 0.8rem;
 }
 
 .meter {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 0.8rem;
 }
 
 .meter__label {
-  font-size: 10px;
+  font-size: 1rem;
   color: var(--text-muted);
-  width: 22px;
+  width: 2.2rem;
 }
 
 .meter__track {
   flex: 1;
-  height: 6px;
+  height: 0.6rem;
   background: var(--bg-deep);
   border: 1px solid var(--border);
-  border-radius: 3px;
+  border-radius: 0.3rem;
   overflow: hidden;
 }
 
@@ -1070,7 +1131,7 @@ select option {
 }
 
 .meters__voice {
-  font-size: 10px;
+  font-size: 1rem;
   font-weight: 600;
   color: var(--text-dim);
 }
@@ -1078,9 +1139,9 @@ select option {
 .meters__voice::before {
   content: "";
   display: inline-block;
-  width: 6px;
-  height: 6px;
-  margin-right: 5px;
+  width: 0.6rem;
+  height: 0.6rem;
+  margin-right: 0.5rem;
   border-radius: 50%;
   background: var(--text-dim);
   vertical-align: 1px;
@@ -1092,4 +1153,96 @@ select option {
 
 .meters__voice--on::before {
   background: var(--green);
+}
+
+
+/* ---- Wide windows ---- */
+
+/* A landscape window (a full tile, a maximized window, a half-height tile)
+   has width to spare and little height: the sound controls and the spectrum
+   on the left, the tabs on the right. Nothing is hidden or reordered. The
+   header reaches below the tabs, so it spans their row and the next. */
+@media (min-width: 640px) and (min-aspect-ratio: 5/4) {
+  .app-window {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "header   tabs"
+      "header   content"
+      "spectrum content"
+      "status   status";
+    max-width: 130rem;
+    min-height: 28rem;
+    max-height: 80rem;
+  }
+
+  .header {
+    grid-area: header;
+  }
+
+  .visualizer,
+  .notice {
+    grid-area: spectrum;
+    border-bottom: 0;
+  }
+
+  .tabs {
+    grid-area: tabs;
+  }
+
+  .content {
+    grid-area: content;
+  }
+
+  .tabs,
+  .content {
+    border-left: 1px solid var(--border);
+  }
+
+  .status-bar {
+    grid-area: status;
+  }
+}
+
+
+/* ---- Short windows ---- */
+
+/* Less air around the controls, so the equalizer fits without scrolling. */
+@media (max-height: 569px) {
+  .content:not(.content--settings) {
+    padding-top: 1.2rem;
+    padding-bottom: 1.2rem;
+  }
+
+  .eq-footer {
+    display: none;
+  }
+
+  .eq-panel {
+    margin-bottom: 0;
+  }
+}
+
+/* Too short for everything, and too narrow for two columns (an eighth of a
+   screen, say): the controls come first, so the spectrum makes way, and the
+   window scrolls as one page rather than a tab inside it. An error message in
+   the spectrum's place (.notice) stays. These are the windows that the "Wide
+   windows" query leaves out. */
+@media (max-height: 479px) and (max-width: 639px),
+       (max-height: 479px) and (max-aspect-ratio: 5/4) {
+  .app-window {
+    grid-template-rows: none;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+  }
+
+  .visualizer {
+    display: none;
+  }
+
+  .content--settings > [role="tabpanel"] {
+    flex: none;
+    grid-auto-rows: auto;
+  }
 }

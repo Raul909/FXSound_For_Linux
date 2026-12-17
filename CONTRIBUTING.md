@@ -82,6 +82,11 @@ If you touch audio routing (`pulse.rs`), also run the end-to-end tests in
 Docker; see [`tests/audio-routing/README.md`](tests/audio-routing/README.md).
 CI runs them on every pull request either way.
 
+If you change the layout, look at it in a small, a tall and a wide window: the
+interface is sized in `rem` and scales with the window (see the top of
+`src/index.css`). `tests/audio-routing/run-in-docker.sh tiles` takes
+screenshots of the real app at tiling window manager sizes.
+
 If you touch the audio engine, add or update a test in `src-tauri/src/audio.rs`
 (see the existing `#[cfg(test)]` module — it covers pipeline identity, mono
 preservation, and reverb stability).
