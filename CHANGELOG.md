@@ -6,6 +6,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [1.5.1] - 2026-12-17
+
+### Fixed
+- **The interface fills its window** (#529, reported by @lcaohoanq). On Hyprland (Omarchy), sway, i3 and other tiling window managers it stayed a small panel in the middle of a large tile, and in a half-height tile the status bar was cut off. Now everything scales with the window, text included: a wide window shows two columns, with the presets, output and spectrum beside the tabs, and a tall one keeps the single column. The same goes for a maximized window on any desktop. The default window looks as before, and can now be made as small as 320×240.
+- A full-screen window costs no more CPU than the small panel did, although its spectrum is many times larger: only the part of each bar that changed is redrawn.
+
+### Website
+- **The microphone demo works in Chrome and Edge.** The site's own security header blocked the microphone, and the page then said you had refused it. It also says so when no microphone is plugged in, another app is using it, or it is unplugged.
+- **The EQ Lab works on phones.** Swiping over the graph scrolls the page instead of throwing bands to +12 dB, and the labels and handles are large enough to read and grab.
+- In the EQ Lab, Pause keeps your place, the first Play no longer changes sound after a moment, and a share link opened while the lab is already open is loaded.
+
+### Documentation
+- The guide covers tiling window managers, including the rule for a small floating window on Hyprland and sway.
+
+### Tests
+- The app now runs in sway, a tiling Wayland compositor, on every pull request, at seven tile sizes from 460×500 to 2540×1380.
+
 ## [1.5.0] - 2026-12-10
 
 ### Added

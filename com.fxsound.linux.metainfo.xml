@@ -46,6 +46,11 @@
   <developer_name>FXSound Linux Contributors</developer_name>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.5.1" date="2026-12-17">
+      <description>
+        <p>The interface fills its window. On Hyprland, sway, i3 and other tiling window managers it used to stay a small panel in the middle of a large tile; now it scales with the window, in two columns when there is room for them. Maximized windows on other desktops benefit too.</p>
+      </description>
+    </release>
     <release version="1.5.0" date="2026-12-10">
       <description>
         <p>Microphone noise suppression: one switch adds an "FXSound Microphone" with the background noise removed, for calls and recordings. Choose Light, Standard or Voice isolation, which silences everything between words, and turn on Auto volume for an even level.</p>
