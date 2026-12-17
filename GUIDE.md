@@ -213,6 +213,32 @@ sound settings — FXSound follows either and remembers the choice. Apps you
 explicitly sent to a specific device (e.g. in `pavucontrol`) stay there and
 bypass FXSound.
 
+### Hyprland, Omarchy, sway and i3
+
+A tiling window manager sets the window's size, and FXSound scales to fill it:
+two columns in a wide tile, one in a tall tile. If the panel stays small in the
+middle of a large tile, update to the latest release
+([#529](https://github.com/Raul909/FXSound_For_Linux/issues/529)).
+
+If you'd rather have a small floating window, press `Super`+`T` on Omarchy, or
+add a window rule. In `~/.config/hypr/hyprland.lua` (Hyprland with a Lua
+configuration, Omarchy included):
+
+```lua
+hl.window_rule({
+    match = { class = "(?i)fxsound-linux" },
+    float = true,
+    center = true,
+    size = { 520, 690 },
+})
+```
+
+In sway's configuration:
+
+```
+for_window [app_id="fxsound-linux"] floating enable
+```
+
 ### AppImage shows a blank window
 
 Older AppImages aborted on Arch-based distros with a current Mesa, with
