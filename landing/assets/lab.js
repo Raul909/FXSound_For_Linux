@@ -373,6 +373,7 @@
      without AudioWorklet, or that won't run audio at 48 kHz, get the EQ and
      HyperBass through Web Audio filters instead. */
   var ctx = null, nodes = null, bufferSrc = null, media = null, mediaNode = null;
+  var mediaHeard = false; // whether any of the open file has been audible yet
   var engine = null; // the AudioWorkletNode, once running
   var engineReady = null;
   var engineNote = $("[data-engine-note]");
@@ -510,16 +511,16 @@
     clearTimeout(pauseTimer);
     var request = ++playRequest;
     var current = function () { return request === playRequest; };
-    if (ctx.state !== "running") ctx.resume();
+    ctx.resume(); // always: a suspend still under way reads as "running"
     if (status.classList.contains("lab__status--error")) say(""); // about an earlier file
     if (source === "file" && media) {
       // Asked for within the click, as browsers require; heard once ready.
-      var fresh = media.currentTime === 0;
       var begun = media.play();
       if (begun && begun.catch) begun.catch(function () { if (current()) failed(request, "This browser can’t play that file. Try an MP3, OGG, FLAC or WAV."); });
       engineReady.then(function () {
         if (!current()) return;
-        if (fresh) media.currentTime = 0;
+        if (!mediaHeard) media.currentTime = 0; // it ran on silently meanwhile
+        mediaHeard = true;
         fade(1);
       });
     } else {
@@ -573,6 +574,7 @@
     }
     if (media.src) URL.revokeObjectURL(media.src);
     media.src = URL.createObjectURL(file);
+    mediaHeard = false;
     source = "file";
     srcLabel.textContent = file.name + " (stays on your computer)";
     play();

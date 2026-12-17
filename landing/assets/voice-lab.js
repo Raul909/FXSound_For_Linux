@@ -132,16 +132,18 @@
         n.connect(own.ctx.destination);
         if (own.ctx.state === "suspended") own.ctx.resume();
         stream = own.stream; ctx = own.ctx; node = n; sourceNode = src;
-        // Unplugged, or access taken back in the address bar.
-        stream.getAudioTracks().forEach(function (t) {
-          t.onended = function () {
-            if (!current()) return;
-            stop();
-            say("The microphone was disconnected. Start again when it’s back.", "error");
-          };
-        });
         pending = null;
         starting = false;
+        // Unplugged, or access taken back in the address bar; perhaps already,
+        // while the demo was loading.
+        var lost = function () {
+          if (!current()) return;
+          stop();
+          say("The microphone was disconnected. Start again when it’s back.", "error");
+        };
+        var tracks = stream.getAudioTracks();
+        tracks.forEach(function (t) { t.onended = lost; });
+        if (tracks.some(function (t) { return t.readyState === "ended"; })) { lost(); return; }
         startBtn.textContent = "Stop";
         say("Listening. Talk, then switch modes.", "ok");
         track("voice_demo_start");

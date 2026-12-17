@@ -50,7 +50,10 @@ check() {
     local size="${1}x$2" result
     swaymsg "output HEADLESS-1 mode --custom $size" >/dev/null
     sleep 2 # the window is resized, then the page lays itself out and paints
-    grim "$OUT/$size.png"
+    rm -f "$OUT/$size.png" # never judge an earlier run's
+    if ! grim "$OUT/$size.png"; then
+        echo "  FAIL $size: no screenshot"; FAILED=1; return
+    fi
     if result=$(convert "$OUT/$size.png" -depth 8 rgb:- | python3 "$HERE/tiling_check.py" "$1" "$2" "$3" 2>&1); then
         echo "  ok   $size: $result"
     else
