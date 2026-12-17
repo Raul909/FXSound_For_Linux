@@ -69,6 +69,15 @@
     voiceDot.classList.remove("voice__voice--on");
   }
 
+  function problem(err) {
+    var name = err && err.name;
+    if (name === "NotAllowedError" || name === "SecurityError") return "Microphone access was refused. Allow it in the address bar and try again.";
+    if (name === "NotFoundError") return "No microphone found. Plug one in and try again.";
+    if (name === "NotReadableError") return "The microphone couldn’t be opened. Another app may be using it.";
+    if (err && err.message === "rate") return "This browser won’t run audio at 48 kHz, which the demo needs.";
+    return "The demo couldn’t start: " + (name || err);
+  }
+
   function start() {
     if (!supported) {
       say("This browser can’t run the demo. Try a current Chrome, Edge or Firefox.", "error");
@@ -123,6 +132,14 @@
         n.connect(own.ctx.destination);
         if (own.ctx.state === "suspended") own.ctx.resume();
         stream = own.stream; ctx = own.ctx; node = n; sourceNode = src;
+        // Unplugged, or access taken back in the address bar.
+        stream.getAudioTracks().forEach(function (t) {
+          t.onended = function () {
+            if (!current()) return;
+            stop();
+            say("The microphone was disconnected. Start again when it’s back.", "error");
+          };
+        });
         pending = null;
         starting = false;
         startBtn.textContent = "Stop";
@@ -133,9 +150,7 @@
       release(own);
       if (err === CANCELLED || !current()) return; // stop() already reset the page
       stop();
-      var denied = err && (err.name === "NotAllowedError" || err.name === "SecurityError");
-      say(denied ? "Microphone access was refused. Allow it in the address bar and try again."
-        : (err && err.message === "rate" ? "This browser won’t run audio at 48 kHz, which the demo needs." : "The demo couldn’t start: " + (err && err.name || err)), "error");
+      say(problem(err), "error");
     });
   }
 
