@@ -336,10 +336,11 @@ td.yes { color: var(--ink); }
 }
 .lab__name:hover, .lab__name:focus { border-bottom-color: var(--mute); outline: none; }
 .lab__name::placeholder { color: var(--mute); font-weight: 500; }
-.lab__graph { position: relative; touch-action: none; user-select: none; -webkit-user-select: none; }
+.lab__graph { position: relative; user-select: none; -webkit-user-select: none; }
 .lab__graph canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.lab__graph svg { position: relative; }
-.lab__col { fill: transparent; cursor: ns-resize; }
+.lab__graph svg { position: relative; display: block; }
+.lab__col, .lab__grip { fill: transparent; cursor: ns-resize; }
+.lab__grip, .lab__cap { touch-action: none; }
 .lab__cap { fill: var(--paper); stroke: var(--ink); stroke-width: 1.5; cursor: ns-resize; }
 .lab__cap:hover, .lab__cap:focus { fill: var(--ink); outline: none; }
 .lab__cap:focus-visible { stroke: var(--accent); stroke-width: 3; }

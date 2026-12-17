@@ -60,38 +60,52 @@
   /* ── Editor graph ─────────────────────────────────────────────────── */
   var svg = $(".lab__graph svg"), canvas = $(".lab__graph canvas");
   var NS = "http://www.w3.org/2000/svg";
-  var W = 1000, H = 380, L = 46, R = 14, T = 18, B = 34, LO = -12, HI = 18, F0 = 20, F1 = 20000;
+  // Drawn in CSS pixels, at the size the page gives it, so the labels stay
+  // readable and the handles big enough for a finger on a phone (a fixed
+  // 1000-wide drawing shrank both to a third there). place() sets the sizes.
+  var W = 0, H = 0, L = 40, R = 14, T = 18, B = 34, LO = -12, HI = 18, F0 = 20, F1 = 20000;
+  var CAP = 10, GRIP = 60; // heights of a handle, and of the area that grabs it by touch
   var x = function (f) { return L + (Math.log(f / F0) / Math.log(F1 / F0)) * (W - L - R); };
   var y = function (db) { return T + (1 - (db - LO) / (HI - LO)) * (H - T - B); };
   var dbAt = function (py) { return LO + (1 - (py - T) / (H - T - B)) * (HI - LO); };
   var el = function (name, attrs, parent) {
     var n = document.createElementNS(NS, name);
-    for (var k in attrs) n.setAttribute(k, attrs[k]);
+    set(n, attrs);
     (parent || svg).appendChild(n);
     return n;
   };
-  svg.setAttribute("viewBox", "0 0 " + W + " " + H);
-  [-12, -6, 0, 6, 12, 18].forEach(function (d) {
-    el("line", { x1: L, x2: W - R, y1: y(d), y2: y(d), class: d === 0 ? "zero-line" : "grid-line" });
-    if (d > LO && d < HI) el("text", { x: L - 10, y: y(d) + 4, "text-anchor": "end", class: "axis" }).textContent = fmt(d);
+  var set = function (n, attrs) { for (var k in attrs) n.setAttribute(k, attrs[k]); };
+  var dbLines = [-12, -6, 0, 6, 12, 18].map(function (d) {
+    var line = el("line", { class: d === 0 ? "zero-line" : "grid-line" }), label = null;
+    if (d > LO && d < HI) { label = el("text", { "text-anchor": "end", class: "axis" }); label.textContent = fmt(d); }
+    return { d: d, line: line, label: label };
   });
-  BANDS.forEach(function (f, i) {
-    el("line", { x1: x(f), x2: x(f), y1: T, y2: H - B, class: "grid-line" });
-    el("text", { x: x(f), y: H - 12, "text-anchor": "middle", class: "axis" }).textContent = LABELS[i];
+  var bandLines = BANDS.map(function (f, i) {
+    var line = el("line", { class: "grid-line" }), label = el("text", { "text-anchor": "middle", class: "axis" });
+    label.textContent = LABELS[i];
+    return { f: f, line: line, label: label };
   });
-  el("text", { x: L - 10, y: T, "text-anchor": "end", class: "axis" }).textContent = "dB";
-  el("text", { x: W - R, y: H - 12, "text-anchor": "end", class: "axis" }).textContent = "Hz";
+  var dbUnit = el("text", { "text-anchor": "end", class: "axis" }), hzUnit = el("text", { "text-anchor": "end", class: "axis" });
+  dbUnit.textContent = "dB"; hzUnit.textContent = "Hz";
   var area = el("path", { class: "area" }), curve = el("path", { class: "curve" });
 
-  // One column per band takes the pointer, so a handle is easy to grab.
+  // With a mouse, a whole column takes the pointer, so a handle is easy to
+  // grab. A finger has to start on the handle (its grip reaches well past
+  // it): swiping over the graph to scroll the page used to send whichever
+  // band it crossed to +12 dB.
+  var cols = BANDS.map(function (f, i) {
+    var col = el("rect", { class: "lab__col" });
+    col.addEventListener("pointerdown", function (e) { if (e.pointerType !== "touch") startDrag(e, i); });
+    return col;
+  });
+  var grips = BANDS.map(function () { return el("rect", { class: "lab__grip", height: GRIP }); });
   var handles = BANDS.map(function (f, i) {
-    var left = i === 0 ? L : (x(BANDS[i - 1]) + x(f)) / 2;
-    var right = i === 9 ? W - R : (x(f) + x(BANDS[i + 1])) / 2;
-    var col = el("rect", { x: left, y: T, width: right - left, height: H - T - B, class: "lab__col" });
-    var cap = el("rect", { width: 26, height: 10, rx: 2, class: "lab__cap", tabindex: 0, role: "slider",
+    var cap = el("rect", { height: CAP, rx: 2, class: "lab__cap", tabindex: 0, role: "slider",
       "aria-label": LABELS[i] + "Hz band", "aria-valuemin": -12, "aria-valuemax": 12 });
-    [col, cap].forEach(function (n) {
+    [grips[i], cap].forEach(function (n) {
       n.addEventListener("pointerdown", function (e) { startDrag(e, i); });
+      // Not every browser honours touch-action inside an SVG.
+      n.addEventListener("touchstart", function (e) { e.preventDefault(); }, { passive: false });
     });
     cap.addEventListener("keydown", function (e) {
       var step = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 3, PageDown: -3 }[e.key];
@@ -105,6 +119,32 @@
     });
     return cap;
   });
+
+  function place() {
+    var width = Math.round($(".lab__graph").clientWidth);
+    if (!width || width === W) return false;
+    W = width;
+    H = Math.round(Math.max(250, Math.min(380, W * 0.38)));
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    dbLines.forEach(function (g) {
+      set(g.line, { x1: L, x2: W - R, y1: y(g.d), y2: y(g.d) });
+      if (g.label) set(g.label, { x: L - 8, y: y(g.d) + 4 });
+    });
+    bandLines.forEach(function (g) {
+      set(g.line, { x1: x(g.f), x2: x(g.f), y1: T, y2: H - B });
+      set(g.label, { x: x(g.f), y: H - 12 });
+    });
+    set(dbUnit, { x: L - 8, y: T }); set(hzUnit, { x: L - 8, y: H - 12 });
+    BANDS.forEach(function (f, i) {
+      var left = i === 0 ? L : (x(BANDS[i - 1]) + x(f)) / 2;
+      var right = i === 9 ? W - R : (x(f) + x(BANDS[i + 1])) / 2;
+      var cap = Math.min(26, (right - left) * 0.8);
+      set(cols[i], { x: left, y: T, width: right - left, height: H - T - B });
+      set(grips[i], { x: left, width: right - left });
+      set(handles[i], { x: x(f) - cap / 2, width: cap });
+    });
+    return true;
+  }
 
   // One drag at a time, owned by the pointer that started it: a second
   // finger on another band neither takes it over nor ends it.
@@ -132,8 +172,14 @@
   svg.addEventListener("pointermove", moveDrag);
   ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (t) { svg.addEventListener(t, endDrag); });
 
+  var resized = function () { if (place()) draw(); };
+  // In the next frame: drawing changes the height of what is being observed.
+  if (window.ResizeObserver) new ResizeObserver(function () { requestAnimationFrame(resized); }).observe($(".lab__graph"));
+  else window.addEventListener("resize", resized);
+
   var bandsRow = $(".eq__bands");
   function draw() {
+    if (!W && !place()) return; // not laid out yet; the observer calls back
     var d = "", pts = 140;
     for (var i = 0; i <= pts; i++) {
       var f = F0 * Math.pow(F1 / F0, i / pts);
@@ -143,8 +189,8 @@
     curve.setAttribute("d", d);
     area.setAttribute("d", d + "L" + x(F1) + " " + y(0) + "L" + x(F0) + " " + y(0) + "Z");
     handles.forEach(function (h, i) {
-      h.setAttribute("x", x(BANDS[i]) - 13);
-      h.setAttribute("y", y(state.eq[i]) - 5);
+      h.setAttribute("y", y(state.eq[i]) - CAP / 2);
+      grips[i].setAttribute("y", y(state.eq[i]) - GRIP / 2);
       h.setAttribute("aria-valuenow", state.eq[i]);
       h.setAttribute("aria-valuetext", fmt(state.eq[i]) + " dB");
     });
@@ -181,12 +227,12 @@
     changed();
   }
   var hashTimer = 0;
-  var touched = false;
+  var touched = false, started = false;
   function changed() {
     draw();
     showFx();
     applyAudio();
-    saveHash();
+    if (started) saveHash(); // opening the page alone doesn't change its address
     if (touched && !playing) playBtn.classList.add("btn--nudge");
   }
   root.addEventListener("pointerdown", function () { touched = true; }, true);
@@ -326,8 +372,9 @@
      an AudioWorklet, so every effect sounds as it does in the app. Browsers
      without AudioWorklet, or that won't run audio at 48 kHz, get the EQ and
      HyperBass through Web Audio filters instead. */
-  var ctx = null, nodes = null, demo = null, bufferSrc = null, media = null, mediaNode = null;
+  var ctx = null, nodes = null, bufferSrc = null, media = null, mediaNode = null;
   var engine = null; // the AudioWorkletNode, once running
+  var engineReady = null;
   var engineNote = $("[data-engine-note]");
   var wasmBytes = (window.fetch && window.AudioWorkletNode)
     ? fetch("/assets/engine.wasm").then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
@@ -339,9 +386,9 @@
       if (engineNote) engineNote.textContent = "This browser can’t run FXSound’s engine, so the preview plays the EQ and HyperBass only. The other effects are saved with the preset and applied by FXSound.";
       FX.track("lab_engine", { mode: "filters" });
     };
-    if (ctx.sampleRate !== 48000 || !ctx.audioWorklet) { fallback(); return; }
+    if (ctx.sampleRate !== 48000 || !ctx.audioWorklet) { fallback(); return Promise.resolve(); }
     var timeout = new Promise(function (_, no) { setTimeout(function () { no(new Error("timeout")); }, 4000); });
-    Promise.all([wasmBytes, ctx.audioWorklet.addModule("/assets/engine-worklet.js")]).then(function (r) {
+    return Promise.all([wasmBytes, ctx.audioWorklet.addModule("/assets/engine-worklet.js")]).then(function (r) {
       var node = new AudioWorkletNode(ctx, "fxsound-engine", {
         numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2],
         channelCount: 2, channelCountMode: "explicit", channelInterpretation: "speakers",
@@ -365,7 +412,7 @@
     }).catch(fallback);
   }
   var source = "demo", playing = false, bypassed = false;
-  // Each Play gets a number; a late render or a failed start only acts if
+  // Each Play and Pause gets a number; a late render or a failed start only acts if
   // it still belongs to the current one.
   var playRequest = 0, demoRender = null;
   var playBtn = $("[data-act=play]"), abBtn = $("[data-act=ab]"), srcLabel = $(".lab__source");
@@ -395,10 +442,16 @@
     dry.gain.value = 0;
     limiter.connect(wet); input.connect(dry); wet.connect(out); dry.connect(out);
     analyser.fftSize = 4096; analyser.smoothingTimeConstant = 0.78;
-    out.connect(analyser); out.connect(ctx.destination);
-    nodes = { input: input, filters: filters, shelf: shelf, wet: wet, dry: dry, analyser: analyser, out: out };
+    // Play and Pause fade through this, so neither clicks.
+    var fader = ctx.createGain();
+    fader.gain.value = 0;
+    out.connect(analyser); out.connect(fader); fader.connect(ctx.destination);
+    nodes = { input: input, filters: filters, shelf: shelf, wet: wet, dry: dry, analyser: analyser, out: out, fader: fader };
     applyAudio();
-    startEngine();
+    // The first sound waits for the engine, so the effects don't come in a
+    // moment after the music does. On a slow connection it starts with the
+    // filters and changes over.
+    engineReady = Promise.race([startEngine(), new Promise(function (ok) { setTimeout(ok, 1500); })]);
     return ctx;
   }
   function applyAudio() {
@@ -417,13 +470,35 @@
     nodes.dry.gain.setTargetAtTime(bypassed ? 1 : 0, t, 0.02);
   }
 
+  function showPlaying(on) {
+    playing = on;
+    playBtn.textContent = on ? "Pause" : "Play";
+    playBtn.setAttribute("aria-pressed", String(on));
+    if (on) playBtn.classList.remove("btn--nudge");
+  }
+  var pauseTimer = 0;
+  function fade(to) { nodes.fader.gain.setTargetAtTime(to, ctx.currentTime, 0.012); }
+
+  // Pause keeps your place: the loop or the file carries on from there. The
+  // audio context sleeps meanwhile, so a paused page costs nothing.
+  function pause() {
+    playRequest++;
+    showPlaying(false);
+    fade(0);
+    clearTimeout(pauseTimer);
+    pauseTimer = setTimeout(function () {
+      if (media) media.pause();
+      ctx.suspend();
+    }, 80);
+  }
+  // Drops the current source, to play something else.
   function stop() {
     playRequest++;
+    clearTimeout(pauseTimer);
     if (bufferSrc) { try { bufferSrc.stop(); } catch (e) { /* already stopped */ } bufferSrc.disconnect(); bufferSrc = null; }
     if (media) media.pause();
-    playing = false;
-    playBtn.textContent = "Play";
-    playBtn.setAttribute("aria-pressed", "false");
+    if (nodes) { nodes.fader.gain.cancelScheduledValues(ctx.currentTime); nodes.fader.gain.value = 0; }
+    showPlaying(false);
   }
   function failed(request, text) {
     if (request !== playRequest) return;
@@ -432,43 +507,47 @@
   }
   function play() {
     audio();
+    clearTimeout(pauseTimer);
     var request = ++playRequest;
-    if (ctx.state === "suspended") ctx.resume();
+    var current = function () { return request === playRequest; };
+    if (ctx.state !== "running") ctx.resume();
+    if (status.classList.contains("lab__status--error")) say(""); // about an earlier file
     if (source === "file" && media) {
-      var started = media.play();
-      if (started && started.catch) started.catch(function () { failed(request, "This browser can’t play that file. Try an MP3, OGG, FLAC or WAV."); });
+      // Asked for within the click, as browsers require; heard once ready.
+      var fresh = media.currentTime === 0;
+      var begun = media.play();
+      if (begun && begun.catch) begun.catch(function () { if (current()) failed(request, "This browser can’t play that file. Try an MP3, OGG, FLAC or WAV."); });
+      engineReady.then(function () {
+        if (!current()) return;
+        if (fresh) media.currentTime = 0;
+        fade(1);
+      });
     } else {
       source = "demo";
-      var go = function (buf) {
-        if (request !== playRequest) return;
-        bufferSrc = ctx.createBufferSource();
-        bufferSrc.buffer = buf; bufferSrc.loop = true;
-        bufferSrc.connect(nodes.input);
-        bufferSrc.start();
-      };
-      if (demo) go(demo);
+      srcLabel.textContent = "Demo loop (generated in your browser)";
+      if (bufferSrc) fade(1);
       else {
         // One render, however many times Play is pressed while it runs.
         if (!demoRender) {
           say("Rendering the demo loop…");
-          demoRender = renderDemo(ctx.sampleRate).then(function (b) { demo = b; return b; });
-          demoRender.catch(function () { demoRender = null; });
+          demoRender = renderDemo(ctx.sampleRate);
+          demoRender.then(function () { if (status.textContent === "Rendering the demo loop…") say(""); }, function () { demoRender = null; });
         }
-        demoRender.then(function (b) {
-          if (request === playRequest) say("");
-          go(b);
+        Promise.all([demoRender, engineReady]).then(function (r) {
+          if (!current()) return;
+          bufferSrc = ctx.createBufferSource();
+          bufferSrc.buffer = r[0]; bufferSrc.loop = true;
+          bufferSrc.connect(nodes.input);
+          bufferSrc.start();
+          fade(1);
         }, function () { failed(request, "The demo loop couldn’t be rendered in this browser. Try your own music."); });
       }
-      srcLabel.textContent = "Demo loop (generated in your browser)";
     }
-    playing = true;
-    playBtn.classList.remove("btn--nudge");
-    playBtn.textContent = "Pause";
-    playBtn.setAttribute("aria-pressed", "true");
+    showPlaying(true);
     spectrum();
   }
   playBtn.addEventListener("click", function () {
-    if (playing) stop(); else { play(); FX.track("lab_play", { source: source }); }
+    if (playing) pause(); else { play(); FX.track("lab_play", { source: source }); }
   });
   abBtn.addEventListener("click", function () {
     bypassed = !bypassed;
@@ -671,12 +750,24 @@
   }
 
   /* ── Start ────────────────────────────────────────────────────────── */
-  var shared = readHash();
-  if (shared) {
+  function openLink(shared) {
     load(shared, { basedOn: shared.name ? "" : "a shared link" });
     say(shared.name ? "Opened the shared preset “" + cleanName(shared.name) + "”." : "Opened a shared preset.", "ok");
     FX.track("lab_open_link");
-  } else {
-    load({ name: "", eq: FX.PRESETS.Music.eq, fx: FX.PRESET_FX.Music }, { basedOn: "Music" });
   }
+  // Coming back to the page (reload, Back) finds the preset in the address
+  // too, but it's your own work, not something shared with you.
+  var nav = window.performance && performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
+  var returning = !!nav && (nav.type === "reload" || nav.type === "back_forward");
+  var shared = readHash();
+  if (shared && returning) load(shared);
+  else if (shared) openLink(shared);
+  else load({ name: "", eq: FX.PRESETS.Music.eq, fx: FX.PRESET_FX.Music }, { basedOn: "Music" });
+  started = true;
+  // A link pasted into the address bar while the lab is open only changes the
+  // hash. (The lab's own updates use replaceState, which doesn't fire this.)
+  window.addEventListener("hashchange", function () {
+    var link = readHash();
+    if (link) openLink(link);
+  });
 })();
