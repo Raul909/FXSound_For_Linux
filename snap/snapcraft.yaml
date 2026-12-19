@@ -1,6 +1,6 @@
 name: fxsound-linux
 base: core22
-version: '1.5.1'
+version: '1.5.2'
 title: FXSound for Linux
 summary: Equalizer, bass boost and microphone noise suppression for Linux
 description: |
