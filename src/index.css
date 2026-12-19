@@ -1205,6 +1205,47 @@ select option {
 }
 
 
+/* In roomy landscape tiles, keep the spectrum beside the header so silence
+   leaves only a short strip empty. Short tiles still need the full height
+   for their sliders, so keep the side-by-side layout above for those. */
+@media (min-width: 900px) and (min-height: 560px) and (min-aspect-ratio: 5/4) {
+  .app-window {
+    grid-template-areas:
+      "header  spectrum"
+      "tabs    tabs"
+      "content content"
+      "status  status";
+  }
+
+  .visualizer,
+  .notice {
+    border-left: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .tabs,
+  .content {
+    border-left: 0;
+  }
+
+  #panel-settings {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 3rem;
+    grid-auto-rows: minmax(min-content, 1fr);
+  }
+
+  .settings-panel__error {
+    grid-column: 1 / -1;
+    grid-row: 4;
+  }
+
+  .settings-panel__footer {
+    padding-top: 0;
+    border-bottom: 1px solid var(--bg-elevated);
+  }
+}
+
+
 /* ---- Short windows ---- */
 
 /* Less air around the controls, so the equalizer fits without scrolling. */
