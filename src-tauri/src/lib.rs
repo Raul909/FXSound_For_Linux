@@ -218,7 +218,7 @@ fn set_output_device(state: State<AppState>, sink: Option<String>) -> Result<(),
 
 #[derive(serde::Serialize)]
 struct Spectrum {
-    /// FFT magnitudes for the 32 visualizer bars.
+    /// FFT magnitudes for the 64 visualizer bands.
     bars: Vec<f32>,
     /// How many times GTK has painted the window, or `None` where that is
     /// not counted.
