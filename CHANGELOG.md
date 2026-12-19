@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [1.5.2] - 2026-12-20
+
+### Changed
+- **Large landscape windows give the tabs the full width** (#532, by @lcaohoanq). In a full tile on Hyprland (Omarchy), sway or i3, or a maximized window, the spectrum used to fill half the window, which left a big empty area whenever nothing was playing. Now it sits beside the preset and output controls, the equalizer, effects and settings use the whole width below them, and Settings is laid out in two columns. This applies to windows at least 900×560 and wider than 5:4. Smaller windows (a half-height tile on a 1080p screen, say) and portrait tiles look exactly as in 1.5.1.
+
+### Documentation
+- The guide's section on tiling window managers describes the layouts a window gets at each size.
+
 ## [1.5.1] - 2026-12-17
 
 ### Fixed

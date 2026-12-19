@@ -39,15 +39,15 @@
 ### Debian / Ubuntu / Pop!_OS / Mint
 
 ```bash
-wget https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux_1.5.1_amd64.deb
-sudo apt install ./fxsound-linux_1.5.1_amd64.deb
+wget https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux_1.5.2_amd64.deb
+sudo apt install ./fxsound-linux_1.5.2_amd64.deb
 ```
 
 ### Fedora / RHEL / openSUSE
 
 ```bash
-wget https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux-1.5.1-1.x86_64.rpm
-sudo dnf install ./fxsound-linux-1.5.1-1.x86_64.rpm   # openSUSE: sudo zypper install ./fxsound-linux-1.5.1-1.x86_64.rpm
+wget https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux-1.5.2-1.x86_64.rpm
+sudo dnf install ./fxsound-linux-1.5.2-1.x86_64.rpm   # openSUSE: sudo zypper install ./fxsound-linux-1.5.2-1.x86_64.rpm
 ```
 
 ### Snap (systems running PipeWire)
@@ -66,9 +66,9 @@ device (the app says so in its window); use the AppImage or `.deb` instead.
 ### AppImage (any distro, including Arch, Manjaro and CachyOS)
 
 ```bash
-wget https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux_1.5.1_amd64.AppImage
-chmod +x fxsound-linux_1.5.1_amd64.AppImage
-./fxsound-linux_1.5.1_amd64.AppImage
+wget https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux_1.5.2_amd64.AppImage
+chmod +x fxsound-linux_1.5.2_amd64.AppImage
+./fxsound-linux_1.5.2_amd64.AppImage
 ```
 
 There is no AUR package yet; on Arch use the AppImage or build from source.
@@ -215,10 +215,12 @@ bypass FXSound.
 
 ### Hyprland, Omarchy, sway and i3
 
-A tiling window manager sets the window's size, and FXSound scales to fill it:
-two columns in a wide tile, one in a tall tile. If the panel stays small in the
-middle of a large tile, update to the latest release
-([#529](https://github.com/Raul909/FXSound_For_Linux/issues/529)).
+A tiling window manager sets the window's size, and FXSound scales to fill it.
+A tall tile gets one column. A wide one puts the controls and the spectrum
+beside the tabs, and a large wide one (a full tile on a laptop or desktop
+screen) moves the spectrum up beside the controls and gives the tabs the full
+width. If the panel stays small in the middle of a large tile, update to the
+latest release ([#529](https://github.com/Raul909/FXSound_For_Linux/issues/529)).
 
 If you'd rather have a small floating window, press `Super`+`T` on Omarchy, or
 add a window rule. In `~/.config/hypr/hyprland.lua` (Hyprland with a Lua

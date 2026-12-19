@@ -46,6 +46,11 @@
   <developer_name>FXSound Linux Contributors</developer_name>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.5.2" date="2026-12-20">
+      <description>
+        <p>Better use of a large landscape window, such as a full tile on Hyprland or a maximized window: the spectrum moves up beside the presets, and the equalizer, effects and settings get the full width below it. Smaller windows look as before.</p>
+      </description>
+    </release>
     <release version="1.5.1" date="2026-12-17">
       <description>
         <p>The interface fills its window. On Hyprland, sway, i3 and other tiling window managers it used to stay a small panel in the middle of a large tile; now it scales with the window, in two columns when there is room for them. Maximized windows on other desktops benefit too.</p>
