@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useCallback } from "react";
 import { call } from "../tauri";
 import { useT } from "../i18n";
 
-const BAR_COUNT = 32;
+const BAR_COUNT = 64;
 // The size the spectrum was designed at, in the default window: the engine's
 // bar heights (0-100) are in pixels of it. Anything drawn scales from here.
 const DESIGN_WIDTH = 456;
@@ -80,6 +80,7 @@ const SUPPORTS_ROUND_RECT =
 const Spectrum = React.memo(function Spectrum({ powered }) {
     const canvasRef = useRef(null);
     const targetData = useRef(new Float32Array(BAR_COUNT));
+    const fallSpeed = useRef(new Float32Array(BAR_COUNT));
     const displayData = useRef(new Float32Array(BAR_COUNT));
     const poweredRef = useRef(powered);
     // Called when power comes back on, to leave the idle state at once.
@@ -128,9 +129,17 @@ const Spectrum = React.memo(function Spectrum({ powered }) {
             // Snap when close, to avoid endless asymptotic steps.
             if (Math.abs(diff) < 0.05) {
                 display[i] = t;
+                fallSpeed.current[i] = 0;
+            } else if (diff > 0) {
+                fallSpeed.current[i] = 0;
+                display[i] += diff * (1 - Math.exp(-24 * dt));
+                moving = true;
             } else {
-                const speed = t > display[i] ? 14 : 5;
-                display[i] += diff * Math.min(speed * dt, 1);
+                // Constant acceleration in display units/s². A full bar
+                // falls in about 320 ms regardless of the refresh rate.
+                const speed = fallSpeed.current[i];
+                display[i] = Math.max(t, display[i] - (speed + 1000 * dt) * dt);
+                fallSpeed.current[i] = display[i] === t ? 0 : speed + 2000 * dt;
                 moving = true;
             }
         }
@@ -159,11 +168,14 @@ const Spectrum = React.memo(function Spectrum({ powered }) {
         const isPowered = poweredRef.current;
         const display = displayData.current;
 
+        // Narrow tiles combine adjacent bands without losing isolated peaks.
+        const group = canvas.clientWidth < 560 ? 2 : 1;
+        const count = BAR_COUNT / group;
         // Power off greys the bars, and a resize empties the canvas.
-        if (needsRepaintRef.current) drawnRef.current = null;
+        if (needsRepaintRef.current || drawnRef.current?.length !== count) drawnRef.current = null;
         needsRepaintRef.current = false;
         if (drawnRef.current === null) {
-            drawnRef.current = Array.from({ length: BAR_COUNT }, () => ({ top: h, shade: -1 }));
+            drawnRef.current = Array.from({ length: count }, () => ({ top: h, shade: -1 }));
             ctx.fillStyle = BACKGROUND;
             ctx.fillRect(0, 0, w, h);
             const line = Math.max(1, Math.round(scale));
@@ -171,14 +183,16 @@ const Spectrum = React.memo(function Spectrum({ powered }) {
             ctx.fillRect(0, h - line, w, line);
         }
 
-        const pitch = (w + 3 * scaleX) / BAR_COUNT;
+        const gap = 1.5 * group * scaleX;
+        const pitch = (w + gap) / count;
         const radius = Math.round(1.5 * scale);
-        for (let i = 0; i < BAR_COUNT; i++) {
+        for (let i = 0; i < count; i++) {
+            const height = group === 1 ? display[i] : Math.max(display[2 * i], display[2 * i + 1]);
             const x = Math.round(i * pitch);
-            const barW = Math.max(1, Math.round((i + 1) * pitch - 3 * scaleX) - x);
+            const barW = Math.max(1, Math.round((i + 1) * pitch - gap) - x);
             // In silence a thin line remains, at any size.
-            const top = h - Math.max(Math.round(display[i] * scaleY), Math.round(2 * scale), 1);
-            const shade = isPowered ? Math.round(Math.min(display[i] / 70, 1) * SHADES) : 0;
+            const top = h - Math.max(Math.round(height * scaleY), Math.round(2 * scale), 1);
+            const shade = isPowered ? Math.round(Math.min(height / 70, 1) * SHADES) : 0;
             const was = drawnRef.current[i];
             if (top === was.top && shade === was.shade) continue;
 

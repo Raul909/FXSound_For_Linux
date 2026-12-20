@@ -5,13 +5,15 @@
 //! surround widening), and real-time FFT-based spectrum analysis for the
 //! visualizer. Getting audio in and out of the system is `pulse.rs`'s job.
 
-use rustfft::{num_complex::Complex, Fft, FftPlanner};
+#[path = "visualizer.rs"]
+mod visualizer;
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::Arc;
+use visualizer::{Analyzer, BARS, HOP as FFT_HOP};
 
 pub const SAMPLE_RATE: u32 = 48000;
 pub const CHANNELS: u8 = 2;
-const FFT_SIZE: usize = 512;
 
 /// Center frequencies for the 10 EQ bands (Hz).
 const EQ_FREQUENCIES: [f32; 10] = [
@@ -546,9 +548,6 @@ const SILENCE_THRESHOLD: f32 = 1e-6;
 /// silence pauses the DSP, and only once every tail has had time to ring out.
 const SILENCE_HANGOVER_SECONDS: f32 = 2.0;
 
-/// The visualizer runs one FFT per this many stereo frames.
-const FFT_HOP: usize = FFT_SIZE;
-
 /// Values below this are flushed to zero in decaying one-pole states, which
 /// would otherwise sink into denormals during silence (slow on x86).
 const DENORMAL_FLUSH: f32 = 1e-25;
@@ -558,10 +557,7 @@ const DENORMAL_FLUSH: f32 = 1e-25;
 /// Holds the EQ band gains, effect values, biquad filter instances,
 /// and shared FFT data for the visualizer.
 pub struct AudioEngine {
-    /// Cached FFT processor and buffer to avoid repeated allocations.
-    fft_processor: Arc<dyn Fft<f32>>,
-    complex_buffer: Vec<Complex<f32>>,
-
+    analyzer: Analyzer,
     powered: bool,
     eq_bands: [f32; 10],
     effects: HashMap<String, f32>,
@@ -575,9 +571,12 @@ pub struct AudioEngine {
 
     /// FFT magnitude data shared with the UI for the visualizer.
     pub fft_data: Arc<std::sync::Mutex<Vec<f32>>>,
-
-    /// Precomputed FFT bin boundaries for mapping to 32 visualizer bars.
-    fft_bin_boundaries: [usize; 33],
+    /// Bumped on every read of `fft_data`. The spectrum is analysed only
+    /// while something reads it, so a hidden window, the tray or a switched
+    /// off visualizer cost no analysis at all.
+    pub spectrum_reads: Arc<AtomicU32>,
+    seen_reads: u32,
+    unread_frames: usize,
 
     /// Stereo reverb driving the "ambiance" effect (spatial ambience).
     reverb: StereoReverb,
@@ -600,10 +599,6 @@ pub struct AudioEngine {
     fx: [f32; 4],
     fx_smooth: f32,
 
-    /// Hann window applied before the visualizer FFT to suppress the spectral
-    /// leakage that made neighbouring bars bleed into each other.
-    fft_window: Vec<f32>,
-
     /// Position of the bypass crossfade: 1.0 = processed, 0.0 = original.
     mix: f32,
     /// How far `mix` moves per stereo frame while fading.
@@ -614,61 +609,27 @@ pub struct AudioEngine {
     silent_frames: usize,
     silence_hangover: usize,
 
-    /// The most recent FFT_SIZE mono samples, oldest at `fft_ring_pos`.
-    ///
-    /// The FFT used to run only on calls carrying at least 1024 samples, so
-    /// any capture fragment smaller than that left the visualizer frozen.
-    /// Accumulating here makes it independent of how audio is chunked.
-    fft_ring: Vec<f32>,
-    fft_ring_pos: usize,
-    /// Frames gathered since the last FFT, and since the last decay step.
-    fft_pending: usize,
     decay_pending: usize,
 }
 
 impl AudioEngine {
     pub fn new() -> Self {
-        let mut planner = FftPlanner::new();
-        let fft_processor = planner.plan_fft_forward(FFT_SIZE);
-        let complex_buffer = vec![Complex::new(0.0, 0.0); FFT_SIZE];
-
         // Start with flat (0 dB) filters for all 10 bands
         let filters = EQ_FREQUENCIES
             .iter()
             .map(|_| BiquadFilter::flat())
             .collect();
 
-        let mut fft_bin_boundaries = [0usize; 33];
-        fft_bin_boundaries[0] = 1;
-        let mut bin_low = 1;
-        for i in 0..32 {
-            let next_index = 1.0 + ((i + 1) as f32 / 32.0).powf(1.8) * 255.0;
-            let mut bin_high = next_index.round() as usize;
-            if bin_high <= bin_low {
-                bin_high = bin_low + 1;
-            }
-            bin_high = bin_high.min(FFT_SIZE / 2);
-            fft_bin_boundaries[i + 1] = bin_high;
-            bin_low = bin_high;
-        }
-
-        // Periodic Hann window, matching the FFT's implicit periodicity.
-        let fft_window = (0..FFT_SIZE)
-            .map(|n| 0.5 * (1.0 - (2.0 * std::f32::consts::PI * n as f32 / FFT_SIZE as f32).cos()))
-            .collect();
-
         let sample_rate = SAMPLE_RATE as f32;
 
         Self {
-            fft_processor,
-            complex_buffer,
+            analyzer: Analyzer::new(),
             powered: true,
             eq_bands: [0.0; 10],
             effects: HashMap::new(),
             sample_rate: SAMPLE_RATE,
             filters,
-            fft_data: Arc::new(std::sync::Mutex::new(vec![0.0; 32])),
-            fft_bin_boundaries,
+            fft_data: Arc::new(std::sync::Mutex::new(vec![0.0; BARS])),
             reverb: StereoReverb::new(),
             bass_shelf: BiquadFilter::flat(),
             fidelity_lp: [0.0; 2],
@@ -678,15 +639,14 @@ impl AudioEngine {
             limiter: Limiter::new(sample_rate),
             fx: [0.0; 4],
             fx_smooth: time_coef(20e-3, sample_rate),
-            fft_window,
             mix: 1.0,
             mix_step: 1.0 / (BYPASS_FADE_SECONDS * sample_rate),
             silent_frames: 0,
             silence_hangover: (SILENCE_HANGOVER_SECONDS * sample_rate) as usize,
-            fft_ring: vec![0.0; FFT_SIZE],
-            fft_ring_pos: 0,
-            fft_pending: 0,
             decay_pending: 0,
+            spectrum_reads: Arc::new(AtomicU32::new(0)),
+            seen_reads: 0,
+            unread_frames: 0,
         }
     }
 
@@ -746,10 +706,11 @@ impl AudioEngine {
         log::info!("Power: {}", if enabled { "ON" } else { "OFF (bypass)" });
     }
 
-    /// Return the current FFT magnitude data for the visualizer (32 bins).
+    /// Return the current FFT magnitude data for the visualizer (64 bands).
     /// The app reads `fft_data` directly, without the engine lock.
     #[cfg(test)]
     pub fn get_fft_data(&self) -> Vec<f32> {
+        self.spectrum_reads.fetch_add(1, Ordering::Relaxed);
         self.fft_data
             .lock()
             .unwrap_or_else(|e| e.into_inner())
@@ -983,14 +944,14 @@ impl AudioEngine {
     /// Without it the last magnitudes stayed latched and the bars froze
     /// mid-height whenever playback stopped.
     fn decay_fft(&mut self, frames: usize) {
-        self.fft_pending = 0;
+        self.analyzer.reset();
         self.decay_pending += frames;
         if self.decay_pending < FFT_HOP {
             return;
         }
         let steps = (self.decay_pending / FFT_HOP).min(64) as i32;
         self.decay_pending %= FFT_HOP;
-        let factor = 0.75f32.powi(steps);
+        let factor = 0.55f32.powi(steps);
 
         let mut fft_data = self.fft_data.lock().unwrap_or_else(|e| e.into_inner());
         for value in fft_data.iter_mut() {
@@ -1004,59 +965,24 @@ impl AudioEngine {
     /// Feed processed audio to the visualizer, running an FFT every FFT_HOP
     /// frames regardless of how the audio arrives.
     fn update_fft(&mut self, buffer: &[f32]) {
+        let frames = buffer.len() / CHANNELS as usize;
+        let reads = self.spectrum_reads.load(Ordering::Relaxed);
+        if reads != self.seen_reads {
+            self.seen_reads = reads;
+            self.unread_frames = 0;
+        } else {
+            self.unread_frames = self.unread_frames.saturating_add(frames);
+        }
+        // The window polls at least every 250 ms while it shows the spectrum.
+        if self.unread_frames > SAMPLE_RATE as usize {
+            self.decay_fft(frames);
+            return;
+        }
         self.decay_pending = 0;
-        for frame in buffer.chunks_exact(CHANNELS as usize) {
-            self.fft_ring[self.fft_ring_pos] = (frame[0] + frame[1]) * 0.5;
-            self.fft_ring_pos = (self.fft_ring_pos + 1) % FFT_SIZE;
-            self.fft_pending += 1;
-            if self.fft_pending >= FFT_HOP {
-                self.fft_pending = 0;
-                self.compute_fft();
+        if let Some(bars) = self.analyzer.push(buffer) {
+            if let Ok(mut data) = self.fft_data.try_lock() {
+                data.copy_from_slice(&bars);
             }
-        }
-    }
-
-    /// Windowed FFT of the ring buffer, mapped onto the 32 visualizer bars.
-    fn compute_fft(&mut self) {
-        // The ring's write position holds its oldest sample. Without a window
-        // the abrupt block edges smear energy across every bin, so a pure tone
-        // lit up bars either side of it.
-        for (i, (complex, w)) in self
-            .complex_buffer
-            .iter_mut()
-            .zip(self.fft_window.iter())
-            .enumerate()
-        {
-            let sample = self.fft_ring[(self.fft_ring_pos + i) % FFT_SIZE];
-            *complex = Complex::new(sample * w, 0.0);
-        }
-
-        self.fft_processor.process(&mut self.complex_buffer);
-
-        // Convert to magnitudes and map to 32 bands exponentially (log-like spacing)
-        let mut fft_data = self.fft_data.lock().unwrap_or_else(|e| e.into_inner());
-
-        for i in 0..32 {
-            let bin_low = self.fft_bin_boundaries[i];
-            let bin_high = self.fft_bin_boundaries[i + 1];
-
-            let mut max_val = 0.0f32;
-            let mut sum_val = 0.0f32;
-            let count = bin_high - bin_low;
-
-            for bin in &self.complex_buffer[bin_low..bin_high] {
-                let mag = bin.norm();
-                max_val = max_val.max(mag);
-                sum_val += mag;
-            }
-
-            let avg_val = sum_val / count as f32;
-            // Blend peak and average for visually appealing and responsive bars.
-            // The 300 factor is the previous 150 divided by the Hann window's
-            // coherent gain of 0.5, so bar heights match the pre-window build.
-            let val = (avg_val * 0.3 + max_val * 0.7) * 300.0;
-
-            fft_data[i] = val.min(100.0);
         }
     }
 }
@@ -1371,7 +1297,7 @@ mod tests {
         // The FFT is only refreshed on the active path, so the silent and
         // powered-off paths must fade the bars instead of latching them.
         let mut engine = AudioEngine::new();
-        let loud = stereo_sine(1000.0, 0.5, 512);
+        let loud = stereo_sine(1000.0, 0.5, FFT_HOP);
         let mut out = vec![0.0f32; loud.len()];
         engine.process_audio(&loud, &mut out);
         let peak_before = engine.get_fft_data().iter().cloned().fold(0.0f32, f32::max);
@@ -1514,6 +1440,67 @@ mod tests {
             g.abs() < 0.1,
             "quiet audio was altered or muted: {g:+.2} dB"
         );
+    }
+
+    #[test]
+    fn test_visualizer_resolves_bass_and_keeps_headroom() {
+        let mut engine = AudioEngine::new();
+        let mut input = stereo_sine(46.875, 0.5, FFT_HOP * 12);
+        for (s, other) in input.iter_mut().zip(stereo_sine(93.75, 0.25, FFT_HOP * 12)) {
+            *s += other;
+        }
+        engine.update_fft(&input);
+        let bars = engine.get_fft_data();
+        let peaks: Vec<_> = bars
+            .windows(3)
+            .filter(|w| w[1] > 50.0 && w[1] > w[0] && w[1] > w[2])
+            .collect();
+        assert_eq!(peaks.len(), 2);
+        assert!((peaks[0][1] - peaks[1][1] - 10.0).abs() < 0.5);
+        assert!(bars.iter().all(|v| (0.0..=90.01).contains(v)));
+    }
+
+    #[test]
+    fn test_visualizer_adapts_to_quiet_music_and_loud_transients() {
+        let mut engine = AudioEngine::new();
+        let peak = |e: &AudioEngine| e.get_fft_data().into_iter().fold(0.0, f32::max);
+        let quiet = stereo_sine(1500.0, 0.01, FFT_HOP * 10);
+        engine.update_fft(&quiet);
+        let initial = peak(&engine);
+        for _ in 0..16 {
+            engine.update_fft(&quiet);
+            peak(&engine); // the window reads it as it plays
+        }
+        // Quiet music gets a small lift (at most 6 dB, 10 on the 60 dB
+        // scale), so the bars still show how loud it is.
+        let lifted = peak(&engine);
+        assert!(
+            lifted > initial + 5.0 && lifted < initial + 11.0,
+            "{initial} -> {lifted}"
+        );
+        engine.update_fft(&stereo_sine(1500.0, 1.0, FFT_HOP * 10));
+        assert!((peak(&engine) - 90.0).abs() < 0.1);
+        engine.update_fft(&vec![0.0; FFT_HOP * 20]);
+        assert_eq!(peak(&engine), 0.0);
+    }
+
+    #[test]
+    fn test_visualizer_rests_while_nothing_reads_it() {
+        // A hidden window, the tray or a switched-off visualizer read nothing,
+        // and the analysis must not run for them.
+        let mut engine = AudioEngine::new();
+        let tone = stereo_sine(1000.0, 0.5, FFT_HOP * 5); // 100 ms
+        engine.update_fft(&tone);
+        assert!(engine.get_fft_data().iter().any(|&v| v > 50.0));
+        for _ in 0..20 {
+            engine.update_fft(&tone); // 2 s, never read
+        }
+        let unread = engine.fft_data.lock().unwrap().clone();
+        assert!(unread.iter().all(|&v| v == 0.0), "{unread:?}");
+        // The window comes back: the first read restarts the analysis.
+        engine.get_fft_data();
+        engine.update_fft(&tone);
+        assert!(engine.get_fft_data().iter().any(|&v| v > 50.0));
     }
 
     #[test]
