@@ -73,6 +73,25 @@ chmod +x fxsound-linux_1.5.2_amd64.AppImage
 
 There is no AUR package yet; on Arch use the AppImage or build from source.
 
+### Flatpak (any distro with Flatpak)
+
+```bash
+wget https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux.flatpak
+flatpak install --user ./fxsound-linux.flatpak
+flatpak run com.fxsound.linux
+```
+
+If the GNOME runtime it needs isn't installed, `flatpak install` gets it from
+Flathub; say yes when it asks to add Flathub. The Flatpak works with PipeWire
+and PulseAudio, and has no network access. It isn't on Flathub yet, so it
+doesn't update itself: install a newer `fxsound-linux.flatpak` over it.
+
+Its settings are separate from a `.deb`, `.rpm` or AppImage install. To bring
+yours along, use **Settings → Configuration file → Export…** there and
+**Import…** in the Flatpak. Logs are in `~/.var/app/com.fxsound.linux/data/com.fxsound.linux/logs/`.
+
+To remove it: `flatpak uninstall --user com.fxsound.linux`.
+
 ---
 
 ## How It Works
@@ -262,10 +281,33 @@ sudo apt install libfuse2    # Ubuntu 22.04+
 ./squashfs-root/AppRun
 ```
 
+### Flatpak window stays empty, or takes 25 seconds to open
+
+A Flatpak asks the desktop's portal service (xdg-desktop-portal) for settings
+when it starts. If the portal is installed but has no working backend, every
+request waits 25 seconds, and the window can stay empty. That can happen on a
+window manager set up by hand. FXSound's CI saw this in a headless session.
+Install a backend: `xdg-desktop-portal-gtk` works anywhere, and GNOME, KDE and
+Hyprland have their own. Then make sure your session gives the portal your
+display, with a line in your window manager's config:
+
+```bash
+# sway or i3 (~/.config/sway/config, ~/.config/i3/config)
+exec dbus-update-activation-environment --systemd DISPLAY WAYLAND_DISPLAY XDG_CURRENT_DESKTOP
+# Hyprland (~/.config/hypr/hyprland.conf)
+exec-once = dbus-update-activation-environment --systemd DISPLAY WAYLAND_DISPLAY XDG_CURRENT_DESKTOP
+```
+
+Log out and back in afterwards. To try it once without editing the config, run
+the same command without `exec` in a terminal inside your session, then
+restart FXSound.
+
 ### Reporting a bug
 
 Run `fxsound-linux` from a terminal and include its output, or attach the log
-from `~/.local/share/com.fxsound.linux/logs/`.
+from `~/.local/share/com.fxsound.linux/logs/`. For the Flatpak, run
+`flatpak run com.fxsound.linux`; its log is in
+`~/.var/app/com.fxsound.linux/data/com.fxsound.linux/logs/`.
 
 ### Build errors
 

@@ -75,6 +75,44 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+  # ── 1b. Flatpak bundle from the release's .deb (#534) ────────────────────
+  # Same manifest as CI, which installs and tests it on every pull request.
+  # The file name has no version, so releases/latest/download/ always works.
+  flatpak:
+    needs: build
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51
+      options: --privileged
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-packages
+          path: packages
+
+      - run: cp packages/deb/*.deb flatpak/fxsound-linux.deb
+
+      - name: Build the Flatpak
+        uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+        with:
+          manifest-path: flatpak/com.fxsound.linux.yml
+          bundle: fxsound-linux.flatpak
+          branch: stable
+          cache: false
+          upload-artifact: false
+
+      - name: Attach it to the GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: fxsound-linux.flatpak
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
   # ── 2. Publish to Snap Store ──────────────────────────────────────────────
   snap:
     needs: build

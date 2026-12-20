@@ -1,0 +1,65 @@
+# FXSound for Linux as a Flatpak (#534).
+#
+# This repackages the release build's .deb on the GNOME runtime, which
+# provides WebKitGTK 4.1, GTK 3 and libpulse. Only the tray library is
+# compiled. Put the .deb next to this file first:
+#
+#   npm run tauri:build
+#   cp src-tauri/target/release/bundle/deb/*.deb flatpak/fxsound-linux.deb
+#   flatpak-builder --user --install --force-clean --install-deps-from=flathub \
+#       build-flatpak flatpak/com.fxsound.linux.yml
+#
+# CI and release.yml do the same with the .deb they build (see flatpak/README.md).
+#
+# GNOME 51 is the last GNOME runtime with WebKitGTK 4.1 for GTK 3, which
+# Tauri still uses. It is supported until about September 2027.
+id: com.fxsound.linux
+runtime: org.gnome.Platform
+runtime-version: '51'
+sdk: org.gnome.Sdk
+command: fxsound-linux
+finish-args:
+  # The window: Wayland, or X11 where there is no Wayland.
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --share=ipc
+  - --device=dri
+  # The audio server. FXSound adds its own output (and, when asked, a
+  # microphone) and plays the processed sound on the real device.
+  - --socket=pulseaudio
+  # The tray icon (a StatusNotifierItem), the way back to a closed window.
+  - --talk-name=org.kde.StatusNotifierWatcher
+  # "Start at login" writes an entry in the desktop's autostart folder.
+  - --filesystem=xdg-config/autostart:create
+modules:
+  # The library the tray icon is drawn with. Vendored from Flathub's
+  # shared-modules (see flatpak/README.md); the GNOME runtime lacks it.
+  - shared-modules/libayatana-appindicator/libayatana-appindicator-gtk3.json
+
+  - name: fxsound-linux
+    buildsystem: simple
+    sources:
+      - type: file
+        path: fxsound-linux.deb
+      # The same menu entry the snap uses.
+      - type: file
+        path: ../snap/gui/fxsound-linux.desktop
+      - type: file
+        path: ../com.fxsound.linux.metainfo.xml
+    build-commands:
+      - ar x fxsound-linux.deb
+      - tar -xf data.tar.*
+      - install -Dm755 usr/bin/fxsound-linux /app/bin/fxsound-linux
+      # Flatpak exports icons and the menu entry under the app's ID.
+      - |
+        for size in 32 64 128 512; do
+          install -Dm644 "usr/share/icons/hicolor/${size}x${size}/apps/fxsound-linux.png" \
+            "/app/share/icons/hicolor/${size}x${size}/apps/com.fxsound.linux.png"
+        done
+      - install -Dm644 fxsound-linux.desktop /app/share/applications/com.fxsound.linux.desktop
+      # The window's class stays fxsound-linux, so docks match it to this entry.
+      - >-
+        desktop-file-edit --set-icon=com.fxsound.linux
+        --set-key=StartupWMClass --set-value=fxsound-linux
+        /app/share/applications/com.fxsound.linux.desktop
+      - install -Dm644 com.fxsound.linux.metainfo.xml /app/share/metainfo/com.fxsound.linux.metainfo.xml

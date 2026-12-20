@@ -10,6 +10,12 @@
 //! instead starts the snap's app from `$SNAP_USER_DATA/.config/autostart`,
 //! with the arguments from the file's `Exec=` line. `snap/snapcraft.yaml`
 //! names this file in the app's `autostart:` key, and the names must match.
+//!
+//! A Flatpak's `XDG_CONFIG_HOME` is its own folder in `~/.var/app`, which the
+//! session never reads. The manifest grants the real `~/.config/autostart`
+//! (`--filesystem=xdg-config/autostart:create`), Flatpak says where that is in
+//! `HOST_XDG_CONFIG_HOME` when it isn't `~/.config`, and the entry starts the
+//! app with `flatpak run`, since the binary's path only exists in the sandbox.
 
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -27,8 +33,12 @@ pub const BACKGROUND_FLAG: &str = "--background";
 /// Where FXSound's autostart entry lives for this install, if anywhere.
 pub fn entry_path() -> Option<PathBuf> {
     let env = |key: &str| std::env::var_os(key).map(PathBuf::from);
-    autostart_dir(env("SNAP_USER_DATA"), env("XDG_CONFIG_HOME"), env("HOME"))
-        .map(|dir| dir.join(FILE_NAME))
+    let config_home = if crate::flatpak::app_id().is_some() {
+        env("HOST_XDG_CONFIG_HOME")
+    } else {
+        env("XDG_CONFIG_HOME")
+    };
+    autostart_dir(env("SNAP_USER_DATA"), config_home, env("HOME")).map(|dir| dir.join(FILE_NAME))
 }
 
 fn autostart_dir(
@@ -48,11 +58,14 @@ fn autostart_dir(
 
 /// The program the session should start: the AppImage file itself rather
 /// than the binary inside its temporary mount, the installed binary for a
-/// .deb or .rpm, and just the app's name for the snap, where snapd supplies
-/// the command and uses only the arguments.
+/// .deb or .rpm, just the app's name for the snap, where snapd supplies
+/// the command and uses only the arguments, and `flatpak run` for a Flatpak.
 fn launch_command() -> Option<String> {
     if std::env::var_os("SNAP").is_some() {
         return Some("fxsound-linux".into());
+    }
+    if let Some(id) = crate::flatpak::app_id() {
+        return Some(crate::flatpak::launch_command(&id));
     }
     let program = std::env::var_os("APPIMAGE")
         .map(PathBuf::from)
@@ -93,13 +106,14 @@ fn quote_exec_arg(arg: &str) -> Option<String> {
 }
 
 fn desktop_entry(command: &str) -> String {
+    let icon = crate::flatpak::app_id().unwrap_or_else(|| "fxsound-linux".into());
     format!(
         "[Desktop Entry]\n\
          Type=Application\n\
          Name=FXSound\n\
          Comment=Process system audio with FXSound from login\n\
          Exec={command} {BACKGROUND_FLAG}\n\
-         Icon=fxsound-linux\n\
+         Icon={icon}\n\
          Terminal=false\n\
          NoDisplay=false\n\
          X-GNOME-Autostart-enabled=true\n"

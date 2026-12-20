@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [Unreleased]
+
+### Added
+- **Flatpak** (#534, planned by @luuhaidn-cloud). Every release has an `fxsound-linux.flatpak` for any distro with Flatpak: `flatpak install --user ./fxsound-linux.flatpak`. It runs on the GNOME runtime from Flathub, works with PipeWire and PulseAudio, has the tray icon and "Start at login", and has no network access. It isn't on Flathub yet, so it doesn't update itself.
+
+### Tests
+- CI builds the Flatpak for every pull request and runs it in its sandbox on PipeWire and on PulseAudio: the FXSound device, routing, a second launch, starting at login and cleanup on exit.
+
 ## [1.5.2] - 2026-12-20
 
 ### Changed
