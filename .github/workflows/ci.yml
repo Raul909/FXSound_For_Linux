@@ -181,6 +181,86 @@ jobs:
           path: src-tauri/target/release/bundle/appimage/*.AppImage
           retention-days: 7
 
+      - name: Upload .deb (repackaged by the flatpak job)
+        uses: actions/upload-artifact@v4
+        with:
+          name: deb
+          path: src-tauri/target/release/bundle/deb/*.deb
+          retention-days: 7
+
+  # ── Flatpak: package the .deb, then run it in the sandbox (#534) ─────────
+  # The bundle is this job's "flatpak" artifact: download it from the run's
+  # summary page and install it with `flatpak install --user`.
+  flatpak:
+    needs: bundles
+    runs-on: ubuntu-24.04
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: deb
+          path: deb
+
+      - run: cp deb/*.deb flatpak/fxsound-linux.deb
+
+      - name: Build the Flatpak
+        uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+        with:
+          manifest-path: flatpak/com.fxsound.linux.yml
+          bundle: fxsound-linux.flatpak
+          branch: stable
+          artifact-name: flatpak
+
+  flatpak-test:
+    name: flatpak-test (${{ matrix.audio }})
+    needs: flatpak
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # PipeWire, as on current desktops.
+          - audio: pipewire
+            os: ubuntu-24.04
+            packages: pipewire pipewire-pulse wireplumber pipewire-bin
+          # PulseAudio and an older Flatpak (1.12), as on Ubuntu 22.04 or Mint 21.
+          - audio: pulseaudio
+            os: ubuntu-22.04
+            packages: pulseaudio
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: flatpak
+          path: flatpak-artifact
+
+      - name: Install test tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak ${{ matrix.packages }} pulseaudio-utils \
+            dbus-user-session sox python3-numpy xvfb x11-utils imagemagick
+          # Ubuntu 24.04 runners stop unprivileged user namespaces, which
+          # Flatpak's sandbox (bubblewrap) is made of; desktops allow them.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+
+      - name: Run the Flatpak
+        run: |
+          AUDIO=${{ matrix.audio == 'pulseaudio' && 'pa' || 'pw' }} SHOTS="$PWD/flatpak-smoke" \
+            tests/flatpak-smoke.sh flatpak-artifact/fxsound-linux.flatpak
+
+      - name: Upload smoke-test output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: flatpak-smoke-${{ matrix.audio }}
+          path: flatpak-smoke/
+          retention-days: 7
+
   # ── AppImage on current Arch ──────────────────────────────────────────────
   # 1.2.0's AppImage showed a blank window on Arch-based distros (#516): its
   # bundled libwayland clashed with the system's newer Mesa. Run the real

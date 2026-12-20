@@ -23,6 +23,7 @@ use tauri_plugin_dialog::DialogExt as _;
 
 mod audio;
 mod autostart;
+mod flatpak;
 mod instance;
 mod mic;
 mod pulse;
