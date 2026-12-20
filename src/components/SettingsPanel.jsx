@@ -138,7 +138,8 @@ export default function SettingsPanel({ visualizer, onVisualizerChange, language
                 description={t("autostartDesc")}
                 checked={!!options?.autostart}
                 onChange={setAutostart}
-                disabled={!options || autostartBusy}
+                disabled={!options}
+                busy={autostartBusy}
             />
             <div className="option">
                 <div className="option__text">

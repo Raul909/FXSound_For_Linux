@@ -675,7 +675,8 @@ select option {
   outline-offset: 2px;
 }
 
-.switch:disabled {
+.switch:disabled,
+.switch[aria-disabled="true"] {
   cursor: default;
   opacity: 0.5;
 }

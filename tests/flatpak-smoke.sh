@@ -239,7 +239,8 @@ expect "flatpak update installs the repository's newest commit" \
 
 echo "=== installing from the .flatpakref"
 flatpak uninstall --user -y --noninteractive "$APP" >/dev/null
-flatpak remote-delete --user --force "$ORIGIN"
+# Uninstalling the bundle's app also removes the remote it added.
+flatpak remote-delete --user --force "$ORIGIN" 2>/dev/null || true
 flatpak install --user -y --noninteractive --from "$SITE_URL/fxsound-linux.flatpakref" 2>&1 | tail -5 | sed 's/^/    /'
 expect "the one-line install works and names the repository fxsound-linux" \
     [ "$(flatpak info --user --show-origin "$APP" 2>/dev/null)" = fxsound-linux ]

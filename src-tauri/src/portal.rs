@@ -78,7 +78,7 @@ fn request_on(
     reason: &str,
 ) -> Result<Granted, Error> {
     use gtk::gio;
-    use gtk::glib::{self, ToVariant, VariantDict};
+    use gtk::glib::{self, VariantDict};
     use std::cell::RefCell;
     use std::rc::Rc;
     use std::sync::atomic::{AtomicBool, Ordering};
@@ -112,18 +112,12 @@ fn request_on(
     };
     let unsubscribe = || bus.signal_unsubscribe(subscription);
 
-    let options = VariantDict::new(None);
-    options.insert("handle_token", token.as_str());
-    options.insert("reason", reason);
-    options.insert("autostart", autostart);
-    options.insert("commandline", commandline.to_vec());
-    options.insert("dbus-activatable", false);
     let call = bus.call_sync(
         Some("org.freedesktop.portal.Desktop"),
         "/org/freedesktop/portal/desktop",
         "org.freedesktop.portal.Background",
         "RequestBackground",
-        Some(&("", options.end()).to_variant()),
+        Some(&request_parameters(&token, reason, autostart, commandline)),
         glib::VariantTy::new("(o)").ok(),
         gio::DBusCallFlags::NONE,
         30_000,
@@ -172,6 +166,27 @@ fn request_on(
             .unwrap_or(false)
     };
     outcome(code, flag("background"), flag("autostart"))
+}
+
+/// `RequestBackground(s parent_window, a{sv} options)`. The options must be
+/// the dictionary itself: a tuple holding a `Variant` would box it as `v`,
+/// and the portal refuses `(sv)`.
+#[cfg(target_os = "linux")]
+fn request_parameters(
+    token: &str,
+    reason: &str,
+    autostart: bool,
+    commandline: &[String],
+) -> gtk::glib::Variant {
+    use gtk::glib::{ToVariant, Variant, VariantDict};
+    let options = VariantDict::new(None);
+    options.insert("handle_token", token);
+    options.insert("reason", reason);
+    options.insert("autostart", autostart);
+    options.insert("commandline", commandline.to_vec());
+    options.insert("dbus-activatable", false);
+    // No parent window: the desktop's question, if any, isn't attached to it.
+    Variant::tuple_from_iter(["".to_variant(), options.end()])
 }
 
 /// What a `Response` means. 0 is success, 1 the user cancelling, 2 anything
@@ -252,6 +267,35 @@ mod tests {
             "GDBus.Error:org.freedesktop.DBus.Error.AccessDenied: no"
         ));
         assert!(!portal_missing("Timeout was reached"));
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn the_request_has_the_portals_signature() {
+        use gtk::glib::{VariantDict, VariantTy};
+        let params = request_parameters(
+            "fxsound_1_0",
+            "why",
+            true,
+            &["fxsound-linux".into(), "--background".into()],
+        );
+        assert_eq!(params.type_(), VariantTy::new("(sa{sv})").unwrap());
+        let options = VariantDict::new(Some(&params.child_value(1)));
+        assert_eq!(
+            options
+                .lookup_value("commandline", Some(VariantTy::STRING_ARRAY))
+                .and_then(|v| v.get::<Vec<String>>()),
+            Some(vec![
+                "fxsound-linux".to_string(),
+                "--background".to_string()
+            ])
+        );
+        assert_eq!(
+            options
+                .lookup_value("autostart", Some(VariantTy::BOOLEAN))
+                .and_then(|v| v.get::<bool>()),
+            Some(true)
+        );
     }
 
     #[test]

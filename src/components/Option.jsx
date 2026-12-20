@@ -1,7 +1,9 @@
 import React from "react";
 
 /** An on/off switch with its label and explanation. */
-export default function Option({ id, label, description, checked, onChange, disabled }) {
+/** `busy`: a change is in progress. The switch ignores presses but keeps the
+ *  keyboard focus, which a disabled button would lose. */
+export default function Option({ id, label, description, checked, onChange, disabled, busy }) {
     return (
         <div className="option">
             <div className="option__text">
@@ -15,8 +17,10 @@ export default function Option({ id, label, description, checked, onChange, disa
                 aria-labelledby={`${id}-label`}
                 aria-describedby={`${id}-desc`}
                 className={`switch ${checked ? "switch--on" : ""}`}
-                onClick={() => onChange(!checked)}
+                onClick={() => { if (!busy) onChange(!checked); }}
                 disabled={disabled}
+                aria-disabled={busy || undefined}
+                aria-busy={busy || undefined}
             >
                 <span className="switch__knob" />
             </button>
