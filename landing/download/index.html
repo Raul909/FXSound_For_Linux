@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Download FXSound for Linux 1.6.0: Snap, Flatpak, .deb, .rpm and AppImage</title>
-  <meta name="description" content="Install FXSound for Linux on Ubuntu, Linux Mint, Debian, Fedora, openSUSE, Arch, Manjaro and any other distro. Snap, Flatpak, .deb, .rpm and AppImage, with step-by-step commands.">
+  <title>Download FXSound for Linux 1.6.0: Snap, .deb, .rpm and AppImage</title>
+  <meta name="description" content="Install FXSound for Linux on Ubuntu, Linux Mint, Debian, Fedora, openSUSE, Arch, Manjaro and any other distro. Snap, .deb, .rpm and AppImage, with step-by-step commands.">
   <link rel="canonical" href="https://fxsound-linux.pages.dev/download/">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -14,8 +14,8 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="FXSound for Linux">
   <meta property="og:url" content="https://fxsound-linux.pages.dev/download/">
-  <meta property="og:title" content="Download FXSound for Linux 1.6.0: Snap, Flatpak, .deb, .rpm and AppImage">
-  <meta property="og:description" content="Install FXSound for Linux on Ubuntu, Linux Mint, Debian, Fedora, openSUSE, Arch, Manjaro and any other distro. Snap, Flatpak, .deb, .rpm and AppImage, with step-by-step commands.">
+  <meta property="og:title" content="Download FXSound for Linux 1.6.0: Snap, .deb, .rpm and AppImage">
+  <meta property="og:description" content="Install FXSound for Linux on Ubuntu, Linux Mint, Debian, Fedora, openSUSE, Arch, Manjaro and any other distro. Snap, .deb, .rpm and AppImage, with step-by-step commands.">
   <meta property="og:image" content="https://fxsound-linux.pages.dev/og-image.png">
   <meta name="twitter:card" content="summary_large_image">
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-MYEP23FWJC"></script>
@@ -102,10 +102,9 @@
           <a class="dl" href="https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux_1.6.0_amd64.deb"><span class="tag">Debian family</span><strong>.deb</strong><span>Ubuntu, Debian, Linux Mint, Pop!_OS</span><span class="label">fxsound-linux_<wbr>1.6.0_amd64.deb</span></a>
           <a class="dl" href="https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux-1.6.0-1.x86_64.rpm"><span class="tag">Fedora family</span><strong>.rpm</strong><span>Fedora, RHEL, openSUSE</span><span class="label">fxsound-linux-1.6.0-1.x86_64.rpm</span></a>
           <a class="dl" href="https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux_1.6.0_amd64.AppImage"><span class="tag">Any distro</span><strong>AppImage</strong><span>Arch, Manjaro, CachyOS and the rest</span><span class="label">fxsound-linux_<wbr>1.6.0_amd64.AppImage</span></a>
-          <a class="dl" href="https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux.flatpak"><span class="tag">Any distro · sandboxed</span><strong>Flatpak</strong><span>Any distro with Flatpak, PipeWire or PulseAudio</span><span class="label">fxsound-linux.flatpak</span></a>
         </div>
       <nav class="toc" aria-label="Instructions by distro">
-        <a href="#snap">Snap</a><a href="#ubuntu">Ubuntu, Debian, Mint</a><a href="#fedora">Fedora</a><a href="#opensuse">openSUSE</a><a href="#arch">Arch, Manjaro, CachyOS</a><a href="#appimage">Any distro</a><a href="#flatpak">Flatpak</a><a href="#source">Build from source</a><a href="#uninstall">Uninstall</a>
+        <a href="#snap">Snap</a><a href="#ubuntu">Ubuntu, Debian, Mint</a><a href="#fedora">Fedora</a><a href="#opensuse">openSUSE</a><a href="#arch">Arch, Manjaro, CachyOS</a><a href="#appimage">Any distro</a><a href="#source">Build from source</a><a href="#uninstall">Uninstall</a>
       </nav>
     </div>
 
@@ -120,7 +119,7 @@
         <div class="grid">
           <div class="body-col">
             <div class="prose">
-              <p>Every package works with PipeWire, the default on Ubuntu 22.10 and newer, Fedora, Linux Mint 22, Arch and most current distros. The .deb, .rpm, AppImage and Flatpak also work with PulseAudio; the Snap does not, because Ubuntu’s PulseAudio doesn’t let snaps add an audio device. To check which one you run:</p>
+              <p>Every package works with PipeWire, the default on Ubuntu 22.10 and newer, Fedora, Linux Mint 22, Arch and most current distros. The .deb, .rpm and AppImage also work with PulseAudio; the Snap does not, because Ubuntu’s PulseAudio doesn’t let snaps add an audio device. To check which one you run:</p>
             </div>
             <div style="margin-top:18px"><div class="code-wrap"><pre class="code">pactl info | grep &quot;Server Name&quot;</pre></div></div>
             <p class="note">“PulseAudio (on PipeWire …)” means PipeWire. Plain “pulseaudio” means PulseAudio: Ubuntu 22.04 and Linux Mint 21 do this, so use the .deb there.</p>
@@ -241,30 +240,10 @@ sudo apt install libfuse2</pre></div></div>
       </div>
     </section>
 
-    <section class="section" id="flatpak">
-      <div class="wrap">
-        <div class="grid section__head">
-          <p class="label"><span class="idx">07</span> Flatpak</p>
-          <div>
-            <h2>Flatpak</h2>
-          </div>
-        </div>
-        <div class="grid">
-          <div class="body-col">
-            <div class="prose"><p>For any distro with Flatpak, with PipeWire or PulseAudio. FXSound runs in a sandbox with no network access, on the GNOME runtime from Flathub; if that isn’t installed yet, Flatpak offers to get it. It isn’t on Flathub yet, so it doesn’t update itself: to update, install a newer file the same way.</p></div>
-            <div style="margin-top:18px"><div class="code-wrap"><pre class="code">wget https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux.flatpak
-flatpak install --user ./fxsound-linux.flatpak
-flatpak run com.fxsound.linux</pre></div></div>
-            <p class="note">The Flatpak keeps its settings apart from other installs of FXSound. To bring yours along, use Settings → Configuration file → Export… in the old one and Import… in the Flatpak.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
     <section class="section" id="source">
       <div class="wrap">
         <div class="grid section__head">
-          <p class="label"><span class="idx">08</span> From source</p>
+          <p class="label"><span class="idx">07</span> From source</p>
           <div>
             <h2>Build from source</h2>
           </div>
@@ -287,7 +266,7 @@ npm run tauri:build   # AppImage, .deb and .rpm in src-tauri/target/release/bund
     <section class="section" id="uninstall">
       <div class="wrap">
         <div class="grid section__head">
-          <p class="label"><span class="idx">09</span> Uninstall</p>
+          <p class="label"><span class="idx">08</span> Uninstall</p>
           <div>
             <h2>Uninstall</h2>
           </div>
@@ -313,7 +292,7 @@ npm run tauri:build   # AppImage, .deb and .rpm in src-tauri/target/release/bund
     <section class="section">
       <div class="wrap">
         <div class="grid section__head">
-          <p class="label"><span class="idx">10</span> Next</p>
+          <p class="label"><span class="idx">09</span> Next</p>
           <div>
             <h2>After installing</h2>
           </div>

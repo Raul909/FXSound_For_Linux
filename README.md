@@ -34,7 +34,6 @@ FXSound adds an output device called **FXSound** and makes it the default, so ev
 | **.deb** | [Latest release](https://github.com/Raul909/FXSound_For_Linux/releases/latest) | Ubuntu, Debian, Linux Mint, Pop!_OS |
 | **.rpm** | [Latest release](https://github.com/Raul909/FXSound_For_Linux/releases/latest) | Fedora, RHEL, openSUSE |
 | **AppImage** | [Latest release](https://github.com/Raul909/FXSound_For_Linux/releases/latest) | Arch, Manjaro, CachyOS, anything else |
-| **Flatpak** | [Latest release](https://github.com/Raul909/FXSound_For_Linux/releases/latest), then `flatpak install --user ./fxsound-linux.flatpak` | Any distro with Flatpak ([details](GUIDE.md#flatpak-any-distro-with-flatpak)) |
 
 The Snap needs PipeWire, the default on Ubuntu 22.10 and newer, Fedora, Linux Mint 22 and most current distros. On Ubuntu 22.04 and Linux Mint 21, which run PulseAudio, use the `.deb`. On some systems the Snap also needs `sudo snap connect fxsound-linux:audio-record` once.
 

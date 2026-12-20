@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [Unreleased]
+
+### Removed
+- **The Flatpak.** Releases no longer include `fxsound-linux.flatpak`, and CI no longer builds it. Flathub doesn't accept apps named after another company's product, and FXSound for Linux isn't affiliated with FXSound Ltd. The Snap Store, `.deb`, `.rpm` and AppImage stay. If you installed the Flatpak, the guide explains how to move to another package and keep your settings.
+- Eight helper scripts in `scripts/` that no longer matched the project, such as `show-guide.sh`, which listed files that don't exist.
+
 ## [1.6.0] - 2026-12-20
 
 ### Added

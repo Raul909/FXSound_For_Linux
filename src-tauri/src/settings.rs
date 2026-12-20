@@ -454,12 +454,9 @@ pub fn apply_import(local: &Settings, imported: Settings, has_mic: bool) -> Sett
 }
 
 /// Where an export goes: the chosen file, with `.json` added to a name without
-/// an extension so the import dialog's filter finds it again. A Flatpak keeps
-/// the name as chosen: the file chooser grants it exactly that file (through
-/// the document portal), and a file by another name would never reach the
-/// folder the user picked.
-pub fn export_path(mut path: PathBuf, in_flatpak: bool) -> PathBuf {
-    if !in_flatpak && path.extension().is_none() {
+/// an extension so the import dialog's filter finds it again.
+pub fn export_path(mut path: PathBuf) -> PathBuf {
+    if path.extension().is_none() {
         path.set_extension("json");
     }
     path
@@ -618,18 +615,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn exports_get_a_json_extension_except_in_a_flatpak() {
-        let chosen = PathBuf::from("/home/u/my-eq");
+    fn exports_get_a_json_extension() {
         assert_eq!(
-            export_path(chosen.clone(), false),
+            export_path(PathBuf::from("/home/u/my-eq")),
             PathBuf::from("/home/u/my-eq.json")
         );
-        // The document portal granted exactly this file.
-        let portal = PathBuf::from("/run/user/1000/doc/1a2b3c4d/my-eq");
-        assert_eq!(export_path(portal.clone(), true), portal);
         let named = PathBuf::from("/home/u/my-eq.json");
-        assert_eq!(export_path(named.clone(), false), named);
-        assert_eq!(export_path(named.clone(), true), named);
+        assert_eq!(export_path(named.clone()), named);
     }
 
     fn temp_path(name: &str) -> PathBuf {

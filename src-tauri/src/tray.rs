@@ -121,14 +121,7 @@ fn build(
     let menu = Menu::with_items(app, &[&show, &power, &separator, &quit])?;
 
     let power_item = power.clone();
-    let mut builder = TrayIconBuilder::with_id("fxsound");
-    // The panel reads the icon from a file. In a Flatpak the default place,
-    // $XDG_RUNTIME_DIR/tray-icon, is private to the sandbox, and the panel
-    // would show an empty icon; the app's shared folder is visible outside.
-    if let Some(dir) = crate::flatpak::shared_runtime_dir() {
-        builder = builder.temp_dir_path(dir.join("tray-icon"));
-    }
-    let icon = builder
+    let icon = TrayIconBuilder::with_id("fxsound")
         .icon(tauri::image::Image::from_bytes(include_bytes!(
             "../icons/64x64.png"
         ))?)

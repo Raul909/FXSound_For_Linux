@@ -1173,13 +1173,6 @@ pub(crate) fn client_proplist() -> Result<Proplist, String> {
     let _ = props.set_str("application.name", APP_NAME);
     let _ = props.set_str("application.id", "com.fxsound.linux");
     let _ = props.set_str("application.icon_name", "com.fxsound.linux");
-    // PipeWire gives a Flatpak's clients read-only access to the audio graph
-    // unless they say they manage it, as mixers and patchbays do (WirePlumber's
-    // access rules). Without that it refuses to change the default output and
-    // input, and FXSound could add its devices but never route through them.
-    if crate::flatpak::app_id().is_some() {
-        let _ = props.set_str("media.category", "Manager");
-    }
     Ok(props)
 }
 
