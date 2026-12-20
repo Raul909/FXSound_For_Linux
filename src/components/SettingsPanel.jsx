@@ -36,6 +36,12 @@ export default function SettingsPanel({ visualizer, onVisualizerChange, language
         call("set_run_in_background", { enabled }).catch(console.error);
     }, []);
 
+    // Errors the backend names by key are translated; others are shown as is.
+    const describeError = useCallback(
+        (err) => (String(err).startsWith("error.") ? t(String(err)) : t("changeFailed", { error: err })),
+        [t],
+    );
+
     const setAutostart = useCallback((enabled) => {
         setError(null);
         setAutostartBusy(true);
@@ -44,21 +50,17 @@ export default function SettingsPanel({ visualizer, onVisualizerChange, language
             .then((actual) => setOptions((o) => ({ ...o, autostart: actual })))
             .catch((err) => {
                 setOptions((o) => ({ ...o, autostart: !enabled }));
-                setError(t("changeFailed", { error: err }));
+                setError(describeError(err));
             })
             .finally(() => setAutostartBusy(false));
-    }, [t]);
+    }, [describeError]);
 
     // Export and import open a native dialog; one at a time.
     const [fileBusy, setFileBusy] = useState(false);
     // { kind: "ok" | "error", text } after an export or import.
     const [fileNotice, setFileNotice] = useState(null);
 
-    // Errors the backend names by key are translated; others are shown as is.
-    const fileError = useCallback(
-        (err) => (String(err).startsWith("error.") ? t(String(err)) : t("changeFailed", { error: err })),
-        [t],
-    );
+    const fileError = describeError;
     const dialogText = useCallback(
         (title) => ({ title: t(title), filter: t("configFilter") }),
         [t],

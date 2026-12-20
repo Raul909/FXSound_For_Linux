@@ -11,11 +11,16 @@
 //! with the arguments from the file's `Exec=` line. `snap/snapcraft.yaml`
 //! names this file in the app's `autostart:` key, and the names must match.
 //!
-//! A Flatpak's `XDG_CONFIG_HOME` is its own folder in `~/.var/app`, which the
-//! session never reads. The manifest grants the real `~/.config/autostart`
-//! (`--filesystem=xdg-config/autostart:create`), Flatpak says where that is in
+//! A Flatpak asks the desktop's Background portal (portal.rs), which writes
+//! `<app ID>.desktop` in the real autostart folder for it. That needs no
+//! access to the folder, which is what Flathub wants. Desktops without the
+//! portal (sway, Hyprland, Xfce and others) get FXSound's own entry instead,
+//! if the sandbox can reach the folder: the manifest in flatpak/ grants it
+//! (`--filesystem=xdg-config/autostart:create`), Flatpak says where it is in
 //! `HOST_XDG_CONFIG_HOME` when it isn't `~/.config`, and the entry starts the
 //! app with `flatpak run`, since the binary's path only exists in the sandbox.
+//! Where the sandbox can't see the folder, a marker in its own config folder
+//! remembers what the portal was last asked for.
 
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -106,7 +111,7 @@ fn quote_exec_arg(arg: &str) -> Option<String> {
 }
 
 fn desktop_entry(command: &str) -> String {
-    let icon = crate::flatpak::app_id().unwrap_or_else(|| "fxsound-linux".into());
+    let icon = crate::flatpak::icon_name();
     format!(
         "[Desktop Entry]\n\
          Type=Application\n\
@@ -178,23 +183,149 @@ fn with_exec(text: &str, exec: &str) -> Option<String> {
     changed.then_some(out)
 }
 
-pub fn is_enabled() -> bool {
-    entry_path()
-        .and_then(|path| std::fs::read_to_string(path).ok())
+/// The error the window shows when the desktop says no.
+pub const DENIED: &str = "error.autostartDenied";
+/// The error the window shows when a Flatpak has no way to start at login.
+pub const UNAVAILABLE: &str = "error.autostartUnavailable";
+
+/// Shown by the desktop when it asks the user.
+const PORTAL_REASON: &str = "FXSound starts at login to process your audio, without its window.";
+
+fn file_enabled(path: Option<PathBuf>) -> bool {
+    path.and_then(|path| std::fs::read_to_string(path).ok())
         .is_some_and(|text| entry_enabled(&text))
 }
 
-/// Add or remove the autostart entry.
+pub fn is_enabled() -> bool {
+    let Some(id) = crate::flatpak::app_id() else {
+        return file_enabled(entry_path());
+    };
+    if folder_visible() {
+        file_enabled(entry_path()) || file_enabled(portal_entry_path(&id))
+    } else {
+        portal_marker().is_some_and(|marker| marker.exists())
+    }
+}
+
+/// Whether the sandbox can see the real autostart folder (outside a Flatpak
+/// it always can).
+fn folder_visible() -> bool {
+    entry_path()
+        .and_then(|path| path.parent().map(Path::is_dir))
+        .unwrap_or(false)
+}
+
+/// The entry the Background portal writes for the app.
+fn portal_entry_path(app_id: &str) -> Option<PathBuf> {
+    Some(entry_path()?.parent()?.join(format!("{app_id}.desktop")))
+}
+
+/// Present while FXSound has asked the portal to start it at login. It lives
+/// in the sandbox's own config folder (`~/.var/app/<ID>/config`).
+fn portal_marker() -> Option<PathBuf> {
+    let config = std::env::var_os("XDG_CONFIG_HOME").map(PathBuf::from)?;
+    config
+        .is_absolute()
+        .then(|| config.join("fxsound-autostart-portal"))
+}
+
+fn set_portal_marker(enabled: bool) {
+    let Some(marker) = portal_marker() else {
+        return;
+    };
+    let result = if enabled {
+        std::fs::write(&marker, "")
+    } else {
+        std::fs::remove_file(&marker)
+    };
+    if let Err(e) = result.or_else(ignore_missing) {
+        log::warn!("Could not update {}: {e}", marker.display());
+    }
+}
+
+fn ignore_missing(e: std::io::Error) -> std::io::Result<()> {
+    if e.kind() == std::io::ErrorKind::NotFound {
+        Ok(())
+    } else {
+        Err(e)
+    }
+}
+
+/// Add or remove the autostart entry. In a Flatpak an error may be
+/// [`DENIED`] or [`UNAVAILABLE`], which the window translates.
 pub fn set_enabled(enabled: bool) -> Result<(), String> {
     let _changing = CHANGING.lock().unwrap_or_else(|e| e.into_inner());
+    if crate::flatpak::app_id().is_some() {
+        return set_enabled_in_flatpak(enabled);
+    }
+    set_own_entry(enabled)
+}
+
+/// Write or remove FXSound's own entry.
+fn set_own_entry(enabled: bool) -> Result<(), String> {
     let path = entry_path().ok_or("No autostart folder (HOME is not set)")?;
     if enabled {
         let command = launch_command().ok_or("Could not find FXSound's own program path")?;
         write_entry(&path, &desktop_entry(&command)).map_err(|e| e.to_string())
     } else {
-        match std::fs::remove_file(&path) {
-            Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.to_string()),
-            _ => Ok(()),
+        std::fs::remove_file(&path)
+            .or_else(ignore_missing)
+            .map_err(|e| e.to_string())
+    }
+}
+
+fn set_enabled_in_flatpak(enabled: bool) -> Result<(), String> {
+    use crate::portal::{self, Error};
+    let answer =
+        portal::request_background(enabled, &["fxsound-linux", BACKGROUND_FLAG], PORTAL_REASON);
+    match answer {
+        Ok(granted) if granted.autostart == enabled => {
+            log::info!(
+                "The desktop {} FXSound at login",
+                if enabled {
+                    "will start"
+                } else {
+                    "no longer starts"
+                }
+            );
+            remove_own_entry_quietly();
+            set_portal_marker(enabled);
+            Ok(())
+        }
+        Ok(_) => Err("The desktop did not change its startup apps".into()),
+        // Turning it off always removes the portal's entry, even when the
+        // desktop doesn't let FXSound run in the background.
+        Err(Error::Denied) if !enabled => {
+            remove_own_entry_quietly();
+            set_portal_marker(false);
+            Ok(())
+        }
+        Err(Error::Denied) => Err(DENIED.into()),
+        Err(Error::Unavailable(why)) => {
+            log::info!("No Background portal ({why}); using an autostart entry");
+            set_portal_marker(false);
+            if folder_visible() {
+                set_own_entry(enabled)
+            } else if enabled {
+                Err(UNAVAILABLE.into())
+            } else {
+                Ok(())
+            }
+        }
+        Err(Error::Failed(why)) => Err(why),
+    }
+}
+
+/// The portal's entry replaces one FXSound wrote itself (1.6.0, or before the
+/// desktop had the portal), so the app doesn't start twice. Without access to
+/// the folder there is nothing to remove.
+fn remove_own_entry_quietly() {
+    if !folder_visible() {
+        return;
+    }
+    if let Some(path) = entry_path() {
+        if let Err(e) = std::fs::remove_file(&path).or_else(ignore_missing) {
+            log::warn!("Could not remove {}: {e}", path.display());
         }
     }
 }

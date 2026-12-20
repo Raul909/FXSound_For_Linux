@@ -26,6 +26,7 @@ mod autostart;
 mod flatpak;
 mod instance;
 mod mic;
+mod portal;
 mod pulse;
 mod settings;
 mod tray;
@@ -533,8 +534,13 @@ fn set_language(state: State<AppState>, language: String) -> Result<(), String> 
 /// Turn starting at login on or off; returns the resulting state.
 #[tauri::command]
 async fn set_autostart(enabled: bool) -> Result<bool, String> {
-    autostart::set_enabled(enabled)?;
-    Ok(autostart::is_enabled())
+    // In a Flatpak this waits for the desktop, which may ask the user first.
+    tauri::async_runtime::spawn_blocking(move || {
+        autostart::set_enabled(enabled)?;
+        Ok(autostart::is_enabled())
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 // ── Configuration files ──
