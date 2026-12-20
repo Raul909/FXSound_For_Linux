@@ -46,6 +46,12 @@
   <developer_name>FXSound Linux Contributors</developer_name>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.6.0" date="2026-12-20">
+      <description>
+        <p>FXSound for Linux is now available as a Flatpak for any distribution, with PipeWire or PulseAudio. It runs without network access, and exports and imports go through the desktop's file chooser.</p>
+        <p>A clearer spectrum: loud music no longer pushes most bars to the top together, bass notes stay distinct, and wide windows show 64 bars.</p>
+      </description>
+    </release>
     <release version="1.5.2" date="2026-12-20">
       <description>
         <p>Better use of a large landscape window, such as a full tile on Hyprland or a maximized window: the spectrum moves up beside the presets, and the equalizer, effects and settings get the full width below it. Smaller windows look as before.</p>
