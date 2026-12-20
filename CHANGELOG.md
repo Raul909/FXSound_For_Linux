@@ -6,13 +6,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
-## [Unreleased]
+## [1.6.0] - 2026-12-20
 
 ### Added
-- **Flatpak** (#534, planned by @luuhaidn-cloud). Every release has an `fxsound-linux.flatpak` for any distro with Flatpak: `flatpak install --user ./fxsound-linux.flatpak`. It runs on the GNOME runtime from Flathub, works with PipeWire and PulseAudio, has the tray icon and "Start at login", and has no network access. It isn't on Flathub yet, so it doesn't update itself.
+- **Flatpak** (#534, planned by @luuhaidn-cloud). Every release now has `fxsound-linux.flatpak` for any distro with Flatpak. To install it, run `flatpak install --user ./fxsound-linux.flatpak` and then start it with `flatpak run com.fxsound.linux`. It runs on the GNOME runtime from Flathub, works with PipeWire and PulseAudio, and has the tray icon and "Start at login". It has no network access and no access to your files: exporting and importing go through the desktop's file chooser. It isn't on Flathub yet, so it doesn't update itself; install a newer file over it. Its settings are separate from another install of FXSound; use Settings → Configuration file to carry them over.
+
+### Changed
+- **A clearer spectrum** (#531, by @lcaohoanq). On loud music most bars used to hit the top together; now each one has its own height, so bass notes stay apart from each other and from the rest. The bass is analysed in finer detail. A wide window shows 64 bars and a small one 32. The display adapts to the level: loud passages are scaled down at once, and quiet ones are lifted by at most 6 dB, so turning the volume down still shows smaller bars. When nothing shows the spectrum, because the window is closed or on another workspace, its analysis pauses.
+
+### Website
+- The download page has the Flatpak, with commands to install and remove it.
+
+### Documentation
+- The guide covers installing the Flatpak, where it keeps its settings and logs, and what to do if its window stays empty because the desktop's portal isn't working. `flatpak/README.md` explains how it is built, what the sandbox allows, and what Flathub would need.
+- The README thanks the people whose code is in FXSound for Linux.
 
 ### Tests
-- CI builds the Flatpak for every pull request and runs it in its sandbox on PipeWire and on PulseAudio: the FXSound device, routing, a second launch, starting at login and cleanup on exit.
+- CI builds the Flatpak for every pull request and runs it in its sandbox on PipeWire (Ubuntu 24.04) and on PulseAudio (Ubuntu 22.04). The checks cover the FXSound device, routing, the interface, the tray, a second launch, starting at login and cleanup on exit.
 
 ## [1.5.2] - 2026-12-20
 
