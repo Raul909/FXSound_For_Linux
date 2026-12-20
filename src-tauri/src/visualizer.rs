@@ -136,9 +136,11 @@ impl Analyzer {
         }
         // Aim for 90% of a 60 dB display range. Attenuate immediately on
         // peaks, recover at 6 dB/s, and never turn silence into visible noise.
+        // Quiet music is lifted by 6 dB at most, so the bars still show level:
+        // turning the volume down makes them lower, not briefly lower.
         let peak = levels.iter().copied().fold(f32::NEG_INFINITY, f32::max);
         if peak > -78.0 {
-            let target = (-6.0 - peak).clamp(-18.0, 18.0);
+            let target = (-6.0 - peak).clamp(-18.0, 6.0);
             self.gain_db = target.min(self.gain_db + 0.12);
         }
         levels.map(|db| ((db + self.gain_db + 60.0) / 60.0).clamp(0.0, 1.0) * 100.0)

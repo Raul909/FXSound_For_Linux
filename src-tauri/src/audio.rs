@@ -8,6 +8,7 @@
 #[path = "visualizer.rs"]
 mod visualizer;
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::Arc;
 use visualizer::{Analyzer, BARS, HOP as FFT_HOP};
 
@@ -570,6 +571,12 @@ pub struct AudioEngine {
 
     /// FFT magnitude data shared with the UI for the visualizer.
     pub fft_data: Arc<std::sync::Mutex<Vec<f32>>>,
+    /// Bumped on every read of `fft_data`. The spectrum is analysed only
+    /// while something reads it, so a hidden window, the tray or a switched
+    /// off visualizer cost no analysis at all.
+    pub spectrum_reads: Arc<AtomicU32>,
+    seen_reads: u32,
+    unread_frames: usize,
 
     /// Stereo reverb driving the "ambiance" effect (spatial ambience).
     reverb: StereoReverb,
@@ -637,6 +644,9 @@ impl AudioEngine {
             silent_frames: 0,
             silence_hangover: (SILENCE_HANGOVER_SECONDS * sample_rate) as usize,
             decay_pending: 0,
+            spectrum_reads: Arc::new(AtomicU32::new(0)),
+            seen_reads: 0,
+            unread_frames: 0,
         }
     }
 
@@ -700,6 +710,7 @@ impl AudioEngine {
     /// The app reads `fft_data` directly, without the engine lock.
     #[cfg(test)]
     pub fn get_fft_data(&self) -> Vec<f32> {
+        self.spectrum_reads.fetch_add(1, Ordering::Relaxed);
         self.fft_data
             .lock()
             .unwrap_or_else(|e| e.into_inner())
@@ -954,6 +965,19 @@ impl AudioEngine {
     /// Feed processed audio to the visualizer, running an FFT every FFT_HOP
     /// frames regardless of how the audio arrives.
     fn update_fft(&mut self, buffer: &[f32]) {
+        let frames = buffer.len() / CHANNELS as usize;
+        let reads = self.spectrum_reads.load(Ordering::Relaxed);
+        if reads != self.seen_reads {
+            self.seen_reads = reads;
+            self.unread_frames = 0;
+        } else {
+            self.unread_frames = self.unread_frames.saturating_add(frames);
+        }
+        // The window polls at least every 250 ms while it shows the spectrum.
+        if self.unread_frames > SAMPLE_RATE as usize {
+            self.decay_fft(frames);
+            return;
+        }
         self.decay_pending = 0;
         if let Some(bars) = self.analyzer.push(buffer) {
             if let Ok(mut data) = self.fft_data.try_lock() {
@@ -1445,12 +1469,38 @@ mod tests {
         let initial = peak(&engine);
         for _ in 0..16 {
             engine.update_fft(&quiet);
+            peak(&engine); // the window reads it as it plays
         }
-        assert!(peak(&engine) > initial + 20.0);
+        // Quiet music gets a small lift (at most 6 dB, 10 on the 60 dB
+        // scale), so the bars still show how loud it is.
+        let lifted = peak(&engine);
+        assert!(
+            lifted > initial + 5.0 && lifted < initial + 11.0,
+            "{initial} -> {lifted}"
+        );
         engine.update_fft(&stereo_sine(1500.0, 1.0, FFT_HOP * 10));
         assert!((peak(&engine) - 90.0).abs() < 0.1);
         engine.update_fft(&vec![0.0; FFT_HOP * 20]);
         assert_eq!(peak(&engine), 0.0);
+    }
+
+    #[test]
+    fn test_visualizer_rests_while_nothing_reads_it() {
+        // A hidden window, the tray or a switched-off visualizer read nothing,
+        // and the analysis must not run for them.
+        let mut engine = AudioEngine::new();
+        let tone = stereo_sine(1000.0, 0.5, FFT_HOP * 5); // 100 ms
+        engine.update_fft(&tone);
+        assert!(engine.get_fft_data().iter().any(|&v| v > 50.0));
+        for _ in 0..20 {
+            engine.update_fft(&tone); // 2 s, never read
+        }
+        let unread = engine.fft_data.lock().unwrap().clone();
+        assert!(unread.iter().all(|&v| v == 0.0), "{unread:?}");
+        // The window comes back: the first read restarts the analysis.
+        engine.get_fft_data();
+        engine.update_fft(&tone);
+        assert!(engine.get_fft_data().iter().any(|&v| v > 50.0));
     }
 
     #[test]

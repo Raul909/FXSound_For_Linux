@@ -43,6 +43,8 @@ struct AppState {
     /// The engine's spectrum, read without locking the engine: the audio
     /// thread holds that lock while it processes every block.
     spectrum: Arc<Mutex<Vec<f32>>>,
+    /// Tells the engine the spectrum is being read (see `AudioEngine`).
+    spectrum_reads: Arc<std::sync::atomic::AtomicU32>,
     audio: AudioService,
     settings: Arc<SettingsStore>,
     tray: OnceLock<tray::Tray>,
@@ -235,6 +237,7 @@ struct Spectrum {
 /// The current spectrum for the visualizer.
 #[tauri::command]
 fn get_visualizer_data(state: State<AppState>) -> Spectrum {
+    state.spectrum_reads.fetch_add(1, Ordering::Relaxed);
     Spectrum {
         bars: state
             .spectrum
@@ -983,7 +986,10 @@ pub fn run() {
                 },
             );
 
-            let spectrum = Arc::clone(&engine.lock().unwrap_or_else(|e| e.into_inner()).fft_data);
+            let (spectrum, spectrum_reads) = {
+                let e = engine.lock().unwrap_or_else(|e| e.into_inner());
+                (Arc::clone(&e.fft_data), Arc::clone(&e.spectrum_reads))
+            };
             let powered = saved.as_ref().is_none_or(|s| s.powered);
             let language = saved
                 .as_ref()
@@ -991,6 +997,7 @@ pub fn run() {
             app.manage(AppState {
                 engine,
                 spectrum,
+                spectrum_reads,
                 audio,
                 settings,
                 tray: OnceLock::new(),
