@@ -27,15 +27,10 @@ pub struct Primary {
 }
 
 fn socket_path() -> PathBuf {
-    // XDG_RUNTIME_DIR is per-user (and per-snap under confinement). A
-    // Flatpak gets a private one for every run, where a second launch would
-    // not find the first, so it uses the folder all its runs share.
-    let dir = crate::flatpak::shared_runtime_dir()
-        .or_else(|| {
-            std::env::var_os("XDG_RUNTIME_DIR")
-                .map(PathBuf::from)
-                .filter(|d| d.is_dir())
-        })
+    // XDG_RUNTIME_DIR is per-user (and per-snap under confinement).
+    let dir = std::env::var_os("XDG_RUNTIME_DIR")
+        .map(PathBuf::from)
+        .filter(|d| d.is_dir())
         .unwrap_or_else(std::env::temp_dir);
     // SAFETY: getuid() has no preconditions and cannot fail.
     let uid = unsafe { libc::getuid() };

@@ -28,8 +28,7 @@ request, so a mismatch can't be merged.
    listing and the website use them.
 3. Open a pull request. CI runs the checks, the audio-routing suite on
    PipeWire and PulseAudio (Ubuntu 24.04 and 22.04), the bundles, the
-   Snap build with a confined launch, and the Flatpak run in its sandbox on
-   PipeWire and PulseAudio.
+   Snap build with a confined launch.
 4. Merge, then tag the merge commit and push the tag:
 
    ```bash
@@ -43,7 +42,6 @@ The tag runs `.github/workflows/release.yml`:
 | Job | Result |
 |---|---|
 | `build` | AppImage, `.deb` and `.rpm`, and the GitHub Release with the CHANGELOG section as its notes |
-| `flatpak` | repackages the `.deb` as `fxsound-linux.flatpak` and attaches it to the Release ([flatpak/README.md](flatpak/README.md)) |
 | `snap` | builds the Snap and releases it to `latest/stable` |
 | `deploy-landing` | builds the EQ Lab's engine from `audio.rs` (`scripts/build-web-engine.sh`), then deploys `landing/` to Cloudflare Pages production (`--branch=main`) |
 | `store-listing` | pushes the Snap Store text, links, categories, icon, screenshots and banner (`scripts/snap-store-listing.py`) |
@@ -61,8 +59,6 @@ curl -s -H 'Snap-Device-Series: 16' https://api.snapcraft.io/v2/snaps/info/fxsou
 curl -sL https://fxsound-linux.pages.dev/download/ | grep -o "fxsound-linux_${V}_amd64.deb" | head -1
 curl -sIL -o /dev/null -w '%{http_code}\n' \
   https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux_${V}_amd64.deb
-curl -sIL -o /dev/null -w '%{http_code}\n' \
-  https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux.flatpak
 ```
 
 ## Website between releases
@@ -93,7 +89,7 @@ text or screenshot changes between releases need that workflow run once.
 
 ## Not set up yet
 
-Flathub and the AUR are not set up yet. The Flatpak is a bundle on GitHub
-Releases for now; [flatpak/README.md](flatpak/README.md#flathub) lists what
-Flathub would need. Contributions are welcome; see
-[CONTRIBUTING.md](CONTRIBUTING.md).
+There is no AUR package yet; contributions are welcome, see
+[CONTRIBUTING.md](CONTRIBUTING.md). There is no Flatpak: Flathub doesn't
+accept apps named after another company's product, and the bundle attached to
+an earlier release is no longer built.
