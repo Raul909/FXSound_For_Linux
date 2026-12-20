@@ -42,6 +42,8 @@ XML = """
 
 
 def enable_autostart(app_id, enable, commandline):
+    """Returns whether the app now starts at login, as GNOME's and KDE's do:
+    False after removing the entry."""
     folder = os.path.join(GLib.get_user_config_dir(), "autostart")
     path = os.path.join(folder, app_id + ".desktop")
     if not enable:
@@ -50,7 +52,7 @@ def enable_autostart(app_id, enable, commandline):
         except FileNotFoundError:
             pass
         print(f"portal-stub: removed {path}", flush=True)
-        return True
+        return False
     os.makedirs(folder, exist_ok=True)
     with open(path, "w") as f:
         f.write(

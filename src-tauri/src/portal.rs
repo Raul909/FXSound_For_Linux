@@ -104,8 +104,8 @@ fn request_on(
             None,
             gio::DBusSignalFlags::NONE,
             move |_, _, _, _, _, parameters| {
-                if let Some((code, results)) = parameters.get::<(u32, glib::Variant)>() {
-                    *answer.borrow_mut() = Some((code, results));
+                if let Some(response) = parse_response(parameters) {
+                    *answer.borrow_mut() = Some(response);
                 }
             },
         )
@@ -166,6 +166,18 @@ fn request_on(
             .unwrap_or(false)
     };
     outcome(code, flag("background"), flag("autostart"))
+}
+
+/// `Response(u response, a{sv} results)`. Not `get::<(u32, Variant)>()`:
+/// that expects the results boxed as `v` and never matches.
+#[cfg(target_os = "linux")]
+fn parse_response(parameters: &gtk::glib::Variant) -> Option<(u32, gtk::glib::Variant)> {
+    use gtk::glib::VariantTy;
+    if parameters.type_() != VariantTy::new("(ua{sv})").ok()? {
+        return None;
+    }
+    let code = parameters.child_value(0).get::<u32>()?;
+    Some((code, parameters.child_value(1)))
 }
 
 /// `RequestBackground(s parent_window, a{sv} options)`. The options must be
@@ -296,6 +308,25 @@ mod tests {
                 .and_then(|v| v.get::<bool>()),
             Some(true)
         );
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_response_is_read_as_the_portal_sends_it() {
+        use gtk::glib::{ToVariant, Variant, VariantDict};
+        let results = VariantDict::new(None);
+        results.insert("background", true);
+        results.insert("autostart", true);
+        let signal = Variant::tuple_from_iter([0u32.to_variant(), results.end()]);
+        let (code, results) = parse_response(&signal).expect("a (ua{sv}) response");
+        assert_eq!(code, 0);
+        assert_eq!(
+            VariantDict::new(Some(&results))
+                .lookup_value("autostart", None)
+                .and_then(|v| v.get::<bool>()),
+            Some(true)
+        );
+        assert_eq!(parse_response(&(0u32, "x").to_variant()), None);
     }
 
     #[test]

@@ -179,8 +179,12 @@ press() { xdotool windowfocus --sync "$WIN" key --clearmodifiers "$@" 2>/dev/nul
 # language, the visualizer, running in the background, then this switch.
 xdotool mousemove $((X + WIDTH * 846 / 1000)) $((Y + HEIGHT * 455 / 1000)) click 1
 sleep 2
+# The entry appears just before the desktop answers, and the switch ignores
+# presses until FXSound has the answer; let it settle before the next one.
+settle() { sleep 2; }
 press Tab Tab Tab Tab space
 wait_for 20 sh -c "[ -n \"\$(ls '$PORTAL_ENTRY' '$OWN_ENTRY' 2>/dev/null)\" ]"
+settle
 ENTRY="$(entry)"
 import -window root "$SHOTS/flatpak-settings.png" 2>/dev/null || true
 if [ "$PORTAL" = stub ]; then
@@ -198,8 +202,11 @@ expect "the entry starts this Flatpak in the background" \
 press space
 expect "switching it off removes the entry" \
     wait_for 20 sh -c "[ -z \"\$(ls '$PORTAL_ENTRY' '$OWN_ENTRY' 2>/dev/null)\" ]"
+settle
 press space
 expect "switching it on again adds it back" wait_for 20 test -f "$ENTRY"
+settle
+expect "with no error shown" sh -c "! grep -q 'did not change its startup apps' '$LOG'"
 
 echo "=== launching it a second time"
 timeout 60 flatpak run "$APP" >"$SHOTS/second-launch.log" 2>&1

@@ -305,6 +305,9 @@ fn set_enabled_in_flatpak(enabled: bool) -> Result<(), String> {
             log::info!("No Background portal ({why}); using an autostart entry");
             set_portal_marker(false);
             if folder_visible() {
+                // An entry a portal wrote before (on another desktop, say)
+                // would otherwise start FXSound twice, or after "off".
+                remove_portal_entry_quietly();
                 set_own_entry(enabled)
             } else if enabled {
                 Err(UNAVAILABLE.into())
@@ -313,6 +316,15 @@ fn set_enabled_in_flatpak(enabled: bool) -> Result<(), String> {
             }
         }
         Err(Error::Failed(why)) => Err(why),
+    }
+}
+
+fn remove_portal_entry_quietly() {
+    let Some(path) = crate::flatpak::app_id().and_then(|id| portal_entry_path(&id)) else {
+        return;
+    };
+    if let Err(e) = std::fs::remove_file(&path).or_else(ignore_missing) {
+        log::warn!("Could not remove {}: {e}", path.display());
     }
 }
 
