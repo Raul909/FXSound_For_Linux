@@ -289,11 +289,18 @@ request waits 25 seconds, and the window can stay empty. That can happen on a
 window manager set up by hand. FXSound's CI saw this in a headless session.
 Install a backend: `xdg-desktop-portal-gtk` works anywhere, and GNOME, KDE and
 Hyprland have their own. Then make sure your session gives the portal your
-display, for example in the sway, i3 or Hyprland config:
+display, with a line in your window manager's config:
 
 ```bash
-dbus-update-activation-environment --systemd DISPLAY WAYLAND_DISPLAY XDG_CURRENT_DESKTOP
+# sway or i3 (~/.config/sway/config, ~/.config/i3/config)
+exec dbus-update-activation-environment --systemd DISPLAY WAYLAND_DISPLAY XDG_CURRENT_DESKTOP
+# Hyprland (~/.config/hypr/hyprland.conf)
+exec-once = dbus-update-activation-environment --systemd DISPLAY WAYLAND_DISPLAY XDG_CURRENT_DESKTOP
 ```
+
+Log out and back in afterwards. To try it once without editing the config, run
+the same command without `exec` in a terminal inside your session, then
+restart FXSound.
 
 ### Reporting a bug
 

@@ -560,10 +560,10 @@ async fn export_settings(app: AppHandle, title: String, filter: String) -> Resul
     else {
         return Ok(false);
     };
-    let mut path = path.into_path().map_err(|e| e.to_string())?;
-    if path.extension().is_none() {
-        path.set_extension("json");
-    }
+    let path = settings::export_path(
+        path.into_path().map_err(|e| e.to_string())?,
+        flatpak::app_id().is_some(),
+    );
     let state = app.state::<AppState>();
     let text = settings::export_json(&state.settings.get().unwrap_or_default());
     settings::write_export(&path, &text).map_err(|e| e.to_string())?;
@@ -692,10 +692,10 @@ async fn export_preset(app: AppHandle, title: String, filter: String) -> Result<
     else {
         return Ok(false);
     };
-    let mut path = path.into_path().map_err(|e| e.to_string())?;
-    if path.extension().is_none() {
-        path.set_extension("json");
-    }
+    let path = settings::export_path(
+        path.into_path().map_err(|e| e.to_string())?,
+        flatpak::app_id().is_some(),
+    );
     settings::write_export(&path, &settings::preset_json(&preset)).map_err(|e| e.to_string())?;
     log::info!(
         "Exported the preset \"{}\" to {}",
