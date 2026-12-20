@@ -381,10 +381,7 @@ impl Session {
     /// Connect, set up the FXSound device and start the streams.
     fn open(engine: Arc<Mutex<AudioEngine>>, preferred: Option<String>) -> Result<Self, String> {
         let mainloop = Mainloop::new().ok_or("could not create a PulseAudio main loop")?;
-        let mut props = Proplist::new().ok_or("could not create a property list")?;
-        let _ = props.set_str("application.name", APP_NAME);
-        let _ = props.set_str("application.id", "com.fxsound.linux");
-        let _ = props.set_str("application.icon_name", "com.fxsound.linux");
+        let props = client_proplist()?;
         let context = Context::new_with_proplist(&mainloop, APP_NAME, &props)
             .ok_or("could not create a PulseAudio context")?;
 
@@ -1168,6 +1165,23 @@ fn is_output_candidate(name: &str) -> bool {
 /// `create_virtual_sink`).
 const SNAP_PULSEAUDIO_DENIED: &str = "PulseAudio's snap policy does not let snaps create audio \
      devices, so the snap cannot add the FXSound device";
+
+/// How FXSound introduces itself to the audio server; the main session and
+/// the microphone's (mic.rs) both use it.
+pub(crate) fn client_proplist() -> Result<Proplist, String> {
+    let mut props = Proplist::new().ok_or("could not create a property list")?;
+    let _ = props.set_str("application.name", APP_NAME);
+    let _ = props.set_str("application.id", "com.fxsound.linux");
+    let _ = props.set_str("application.icon_name", "com.fxsound.linux");
+    // PipeWire gives a Flatpak's clients read-only access to the audio graph
+    // unless they say they manage it, as mixers and patchbays do (WirePlumber's
+    // access rules). Without that it refuses to change the default output and
+    // input, and FXSound could add its devices but never route through them.
+    if crate::flatpak::app_id().is_some() {
+        let _ = props.set_str("media.category", "Manager");
+    }
+    Ok(props)
+}
 
 pub(crate) fn in_snap() -> bool {
     std::env::var_os("SNAP").is_some()

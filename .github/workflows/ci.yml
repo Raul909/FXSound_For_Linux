@@ -242,8 +242,8 @@ jobs:
       - name: Install test tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y flatpak ${{ matrix.packages }} pulseaudio-utils \
-            dbus-user-session sox python3-numpy xvfb x11-utils imagemagick
+          sudo apt-get install -y flatpak xdg-desktop-portal-gtk ${{ matrix.packages }} \
+            pulseaudio-utils dbus-user-session sox python3-numpy xvfb x11-utils imagemagick
           # Ubuntu 24.04 runners stop unprivileged user namespaces, which
           # Flatpak's sandbox (bubblewrap) is made of; desktops allow them.
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true

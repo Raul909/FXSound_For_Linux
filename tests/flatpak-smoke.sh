@@ -36,12 +36,29 @@ set_default() {
     return 1
 }
 
+echo "=== installing"
+flatpak --version
+flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+# The bundle names its runtime's repository; installing it brings the GNOME
+# runtime from Flathub, as on a user's machine.
+flatpak install --user -y --noninteractive "$BUNDLE" || { echo "could not install the bundle"; exit 1; }
+flatpak info --user "$APP"
+EXPORTS="$HOME/.local/share/flatpak/exports/share"
+expect "the menu entry is exported" test -f "$EXPORTS/applications/$APP.desktop"
+expect "the menu entry starts the Flatpak" grep -q "^Exec=.*flatpak run .*$APP" "$EXPORTS/applications/$APP.desktop"
+expect "the icon is exported" test -f "$EXPORTS/icons/hicolor/128x128/apps/$APP.png"
+grep -E "^(Name|Exec|Icon|StartupWMClass)=" "$EXPORTS/applications/$APP.desktop" | sed 's/^/    /'
+
 echo "=== user session"
 sudo loginctl enable-linger "$(id -un)"
 export XDG_RUNTIME_DIR="/run/user/$(id -u)"
 wait_for 30 test -S "$XDG_RUNTIME_DIR/bus" || { echo "no user session bus"; exit 1; }
 export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
 if [ "$AUDIO" = pa ]; then
+    # PulseAudio quits 20 s after its last client leaves, and the fake sound
+    # cards below would go with it; keep it up, as audio-routing/session.sh does.
+    mkdir -p "$HOME/.config/pulse"
+    echo "exit-idle-time = -1" >"$HOME/.config/pulse/daemon.conf"
     systemctl --user start pulseaudio.socket pulseaudio.service
     SERVICES="pulseaudio"
 else
@@ -66,20 +83,10 @@ pactl list short sinks
 
 Xvfb :99 -screen 0 1280x900x24 >/dev/null 2>&1 &
 export DISPLAY=:99
+# Desktop portals (settings, file chooser) start from the user session, as on
+# a desktop, and need to know the display.
+systemctl --user import-environment DISPLAY
 python3 "$HERE/audio-routing/analyze.py" gen /tmp/probe.wav
-
-echo "=== installing"
-flatpak --version
-flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-# The bundle names its runtime's repository; installing it brings the GNOME
-# runtime from Flathub, as on a user's machine.
-flatpak install --user -y --noninteractive "$BUNDLE" || { echo "could not install the bundle"; exit 1; }
-flatpak info --user "$APP"
-EXPORTS="$HOME/.local/share/flatpak/exports/share"
-expect "the menu entry is exported" test -f "$EXPORTS/applications/$APP.desktop"
-expect "the menu entry starts the Flatpak" grep -q "^Exec=.*flatpak run .*$APP" "$EXPORTS/applications/$APP.desktop"
-expect "the icon is exported" test -f "$EXPORTS/icons/hicolor/128x128/apps/$APP.png"
-grep -E "^(Name|Exec|Icon|StartupWMClass)=" "$EXPORTS/applications/$APP.desktop" | sed 's/^/    /'
 
 # The app's process, seen from outside the sandbox.
 app_pid() { pgrep -u "$(id -u)" -x fxsound-linux | head -1; }
@@ -109,7 +116,17 @@ expect "FXSound plays to the speakers" [ "$(fx_output)" = hw_speakers ]
 expect "the tray library loads in the sandbox" sh -c "! grep -qE 'no tray icon|Could not create the tray|tray icon panicked' '$LOG'"
 expect "the tray icon's image is where the desktop's panel can read it" sh -c "ls '$SHARED'/tray-icon/*.png"
 expect "the single-instance socket is where every run of the app finds it" test -S "$SHARED/fxsound-linux-$(id -u).sock"
+# A window whose page never loaded is one flat colour; the interface has many.
 import -window root "$SHOTS/flatpak-window.png" 2>/dev/null || true
+COLOURS=$(convert "$SHOTS/flatpak-window.png" -format %k info: 2>/dev/null || echo 0)
+echo "  ($COLOURS colours on screen)"
+expect "the window shows the interface" [ "$COLOURS" -gt 30 ]
+if [ "$COLOURS" -le 30 ]; then
+    echo "  diagnostics:"
+    pgrep -a -u "$(id -u)" -f "WebKit|fxsound|portal" | sed 's/^/    /'
+    flatpak list --user --columns=application,branch | sed 's/^/    /'
+    flatpak run --command=sh "$APP" -c 'ls /usr/lib/x86_64-linux-gnu/GL 2>&1; env | grep -E "^(WEBKIT|LIBGL|GDK|GTK)"' 2>&1 | sed 's/^/    /'
+fi
 OUT=$(cd "$HERE/audio-routing" && ./probe.sh hw_speakers --json | tail -1)
 echo "  probe: $OUT"
 expect "speakers receive exactly one copy, through FXSound" \

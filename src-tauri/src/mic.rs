@@ -19,7 +19,7 @@
 //! from a crash are cleaned up on start, and a lost server is reconnected
 //! with backoff. A microphone problem never touches the sound you hear.
 
-use crate::pulse::{in_snap, is_access_denied, APP_NAME};
+use crate::pulse::{client_proplist, in_snap, is_access_denied, APP_NAME};
 use crate::voice::{NoiseMode, VoiceLevels, VoiceProcessor, VOICE_RATE};
 use libpulse_binding as pulse;
 use pulse::callbacks::ListResult;
@@ -552,10 +552,7 @@ impl MicSession {
         levels: Arc<VoiceLevels>,
     ) -> Result<Self, String> {
         let mainloop = Mainloop::new().ok_or("could not create a PulseAudio main loop")?;
-        let mut props = Proplist::new().ok_or("could not create a property list")?;
-        let _ = props.set_str("application.name", APP_NAME);
-        let _ = props.set_str("application.id", "com.fxsound.linux");
-        let _ = props.set_str("application.icon_name", "com.fxsound.linux");
+        let props = client_proplist()?;
         let context = Context::new_with_proplist(&mainloop, APP_NAME, &props)
             .ok_or("could not create a PulseAudio context")?;
 
