@@ -1,0 +1,124 @@
+name: Flatpak repository
+
+# Builds the Flatpak from a release's .deb into the FXSound Flatpak
+# repository, signs it with the project's key, publishes it on GitHub Pages
+# (https://raul909.github.io/FXSound_For_Linux/) and attaches the bundle to
+# the release. release.yml calls it for every tag. Run it by hand to publish a
+# release again, for example if FLATPAK_GPG_KEY was missing when it ran.
+#
+# Secret FLATPAK_GPG_KEY: the armoured private signing key, without a
+# passphrase (flatpak/README.md says how to make one). Every release must use
+# the same key, or installed copies refuse its updates.
+on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+      publish:
+        type: boolean
+        default: true
+    secrets:
+      FLATPAK_GPG_KEY:
+        required: false
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag, such as v1.7.0
+        required: true
+      publish:
+        description: Publish the repository and attach the bundle (off builds and signs only)
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+env:
+  SITE_URL: https://raul909.github.io/FXSound_For_Linux
+  TAG: ${{ inputs.tag }}
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }}
+
+      - name: Import the signing key
+        env:
+          FLATPAK_GPG_KEY: ${{ secrets.FLATPAK_GPG_KEY }}
+        run: |
+          if [ -z "$FLATPAK_GPG_KEY" ]; then
+            echo "::error::The FLATPAK_GPG_KEY secret is not set; see flatpak/README.md. Add it, then run this workflow for $TAG."
+            exit 1
+          fi
+          export GNUPGHOME="$RUNNER_TEMP/gnupg"
+          mkdir -m700 -p "$GNUPGHOME"
+          printf '%s\n' "$FLATPAK_GPG_KEY" | gpg --batch --import
+          echo "GPG_HOMEDIR=$GNUPGHOME" >> "$GITHUB_ENV"
+          echo "GPG_KEY_ID=$(gpg --list-secret-keys --with-colons | awk -F: '/^fpr/{print $10; exit}')" >> "$GITHUB_ENV"
+
+      - name: Download the release's .deb
+        run: |
+          VERSION="${TAG#v}"
+          mkdir -p deb
+          curl -fsSL --retry 5 -o "deb/fxsound-linux_${VERSION}_amd64.deb" \
+            "https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/fxsound-linux_${VERSION}_amd64.deb"
+
+      - name: Build the Flatpak into the signed repository
+        run: flatpak/build-repo.sh deb/*.deb flatpak-out/site "$SITE_URL"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flatpak-site
+          path: flatpak-out/site/
+          retention-days: 7
+
+      # The name has no version, so releases/latest/download/ always works.
+      - name: Attach the bundle to the release
+        if: inputs.publish
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag }}
+          files: flatpak-out/fxsound-linux.flatpak
+          overwrite_files: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  deploy:
+    needs: build
+    if: inputs.publish
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ env.SITE_URL }}/
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: flatpak-site
+          path: site
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - uses: actions/deploy-pages@v4
+
+      # Pages takes a moment to serve a new deployment everywhere.
+      - name: Check that the repository is served
+        run: |
+          for _ in $(seq 1 30); do
+            curl -fsS "$SITE_URL/repo/summary" -o /dev/null && curl -fsS "$SITE_URL/fxsound-linux.flatpakref" -o /dev/null && exit 0
+            sleep 10
+          done
+          echo "::error::$SITE_URL is not serving the repository"; exit 1

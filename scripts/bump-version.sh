@@ -42,6 +42,6 @@ cat <<EOF
 Now write the release notes:
   - CHANGELOG.md: a "## [$NEW] - $(date +%Y-%m-%d)" section at the top
     (release.yml publishes it as the GitHub release notes);
-  - com.fxsound.linux.metainfo.xml: a <release version="$NEW"> entry first.
+  - io.github.Raul909.FXSound_For_Linux.metainfo.xml: a <release version="$NEW"> entry first.
 Then run scripts/verify-version.sh.
 EOF

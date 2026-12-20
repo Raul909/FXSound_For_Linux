@@ -25,7 +25,7 @@ Current Version: ${VERSION}
   3. src-tauri/Cargo.lock       → fxsound-linux ${VERSION}
   4. src-tauri/tauri.conf.json  → "version": "${VERSION}"
   5. snap/snapcraft.yaml        → version: '${VERSION}'
-  6. com.fxsound.linux.metainfo.xml → newest <release version="${VERSION}">
+  6. io.github.Raul909.FXSound_For_Linux.metainfo.xml → newest <release version="${VERSION}">
   7. landing/index.html         → download filenames
   8. GUIDE.md                   → download filenames
   9. CHANGELOG.md               → newest ## [${VERSION}] entry

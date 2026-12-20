@@ -1171,8 +1171,8 @@ const SNAP_PULSEAUDIO_DENIED: &str = "PulseAudio's snap policy does not let snap
 pub(crate) fn client_proplist() -> Result<Proplist, String> {
     let mut props = Proplist::new().ok_or("could not create a property list")?;
     let _ = props.set_str("application.name", APP_NAME);
-    let _ = props.set_str("application.id", "com.fxsound.linux");
-    let _ = props.set_str("application.icon_name", "com.fxsound.linux");
+    let _ = props.set_str("application.id", crate::flatpak::APP_ID);
+    let _ = props.set_str("application.icon_name", &crate::flatpak::icon_name());
     // PipeWire gives a Flatpak's clients read-only access to the audio graph
     // unless they say they manage it, as mixers and patchbays do (WirePlumber's
     // access rules). Without that it refuses to change the default output and

@@ -22,7 +22,7 @@ cat << 'EOF'
     • package.json           - Dependencies
     • vite.config.js         - Build config
     • PKGBUILD               - Arch package
-    • com.fxsound.linux.yml  - Flatpak manifest
+    • flatpak/               - Flatpak manifest
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 

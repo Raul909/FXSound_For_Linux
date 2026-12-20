@@ -11,7 +11,7 @@ website all come from the same commit and carry the same version.
 | Rust crate | `src-tauri/Cargo.toml` (+ `Cargo.lock`) | `scripts/verify-version.sh` |
 | Bundles | `src-tauri/tauri.conf.json` | 〃 |
 | Snap | `snap/snapcraft.yaml` | 〃 (the store rejects a re-used version) |
-| Software centres | `com.fxsound.linux.metainfo.xml`, newest `<release>` | 〃 |
+| Software centres | `io.github.Raul909.FXSound_For_Linux.metainfo.xml`, newest `<release>` | 〃 |
 | Website | every `landing/**/*.html`: download file names, structured data | 〃, no stale version allowed |
 | Guide | `GUIDE.md` | 〃 |
 | Release notes | `CHANGELOG.md`, top `## [x.y.z]` section | 〃 |

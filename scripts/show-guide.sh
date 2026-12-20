@@ -72,10 +72,10 @@ cat << 'EOF'
     2. GitHub Actions builds automatically
     3. Release created with artifacts
 
-  Option 3: Flatpak (Flathub)
-    1. Submit com.fxsound.linux.yml to Flathub
-    2. Wait for approval
-    3. Users: flatpak install flathub com.fxsound.linux
+  Option 3: Flatpak
+    1. The release workflow builds it and publishes the FXSound repository
+    2. Users: flatpak install --user https://raul909.github.io/FXSound_For_Linux/fxsound-linux.flatpakref
+    3. Flathub is separate: see flatpak/README.md
 
   Option 4: AUR (Arch Linux)
     1. Submit PKGBUILD to AUR

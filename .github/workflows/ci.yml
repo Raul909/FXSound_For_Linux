@@ -205,15 +205,35 @@ jobs:
           name: deb
           path: deb
 
-      - run: cp deb/*.deb flatpak/fxsound-linux.deb
+      # A throwaway key: the test checks that signing, the repository and the
+      # bundle's link to it work, not who signed them. Releases use the
+      # project's key (flatpak-repo.yml).
+      - name: Make a test signing key
+        run: |
+          export GNUPGHOME="$RUNNER_TEMP/gnupg"
+          mkdir -m700 -p "$GNUPGHOME"
+          gpg --batch --passphrase '' --quick-gen-key 'FXSound CI <ci@invalid>' rsa3072 sign never
+          echo "GPG_HOMEDIR=$GNUPGHOME" >> "$GITHUB_ENV"
+          echo "GPG_KEY_ID=$(gpg --list-keys --with-colons | awk -F: '/^fpr/{print $10; exit}')" >> "$GITHUB_ENV"
 
-      - name: Build the Flatpak
-        uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+      - name: Build the Flatpak into a signed repository
+        run: flatpak/build-repo.sh deb/*.deb flatpak-out/site http://127.0.0.1:8123
+
+      # The same build committed again, so the test can update the bundle's
+      # install from the repository, as a new release would.
+      - name: Add a newer commit for the update test
+        run: |
+          SIGN="--gpg-sign=$GPG_KEY_ID --gpg-homedir=$GPG_HOMEDIR"
+          flatpak build-commit-from $SIGN --force --subject="CI: an update" \
+            --src-repo=flatpak-out/site/repo flatpak-out/site/repo \
+            app/io.github.Raul909.FXSound_For_Linux/x86_64/stable
+          flatpak build-update-repo $SIGN --generate-static-deltas --prune flatpak-out/site/repo
+
+      - uses: actions/upload-artifact@v4
         with:
-          manifest-path: flatpak/com.fxsound.linux.yml
-          bundle: fxsound-linux.flatpak
-          branch: stable
-          artifact-name: flatpak
+          name: flatpak
+          path: flatpak-out/
+          retention-days: 30
 
   flatpak-test:
     name: flatpak-test (${{ matrix.audio }})
@@ -222,14 +242,18 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # PipeWire, as on current desktops.
+          # PipeWire, as on current desktops, with a Background portal as on
+          # GNOME and KDE.
           - audio: pipewire
             os: ubuntu-24.04
             packages: pipewire pipewire-pulse wireplumber pipewire-bin
-          # PulseAudio and an older Flatpak (1.12), as on Ubuntu 22.04 or Mint 21.
+            portal: stub
+          # PulseAudio and an older Flatpak (1.12), as on Ubuntu 22.04 or Mint
+          # 21, and no Background portal, as on Xfce, sway or Hyprland.
           - audio: pulseaudio
             os: ubuntu-22.04
             packages: pulseaudio
+            portal: ''
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -243,15 +267,16 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y flatpak xdg-desktop-portal-gtk ${{ matrix.packages }} \
-            pulseaudio-utils dbus-user-session sox python3-numpy xvfb x11-utils imagemagick
+            pulseaudio-utils dbus-user-session sox python3-numpy python3-gi xvfb x11-utils \
+            xdotool imagemagick curl
           # Ubuntu 24.04 runners stop unprivileged user namespaces, which
           # Flatpak's sandbox (bubblewrap) is made of; desktops allow them.
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
 
       - name: Run the Flatpak
         run: |
-          AUDIO=${{ matrix.audio == 'pulseaudio' && 'pa' || 'pw' }} SHOTS="$PWD/flatpak-smoke" \
-            tests/flatpak-smoke.sh flatpak-artifact/fxsound-linux.flatpak
+          AUDIO=${{ matrix.audio == 'pulseaudio' && 'pa' || 'pw' }} PORTAL=${{ matrix.portal }} \
+            SHOTS="$PWD/flatpak-smoke" tests/flatpak-smoke.sh flatpak-artifact
 
       - name: Upload smoke-test output
         if: always()

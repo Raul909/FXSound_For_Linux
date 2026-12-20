@@ -1,19 +1,19 @@
-# FXSound for Linux as a Flatpak (#534).
+# FXSound for Linux as a Flatpak (#534), for the GitHub Release bundle and
+# the FXSound Flatpak repository. Not for Flathub: see flatpak/README.md.
 #
 # This repackages the release build's .deb on the GNOME runtime, which
 # provides WebKitGTK 4.1, GTK 3 and libpulse. Only the tray library is
-# compiled. Put the .deb next to this file first:
+# compiled. flatpak/build-repo.sh builds it; to try it by hand, put the .deb
+# next to this file first:
 #
 #   npm run tauri:build
 #   cp src-tauri/target/release/bundle/deb/*.deb flatpak/fxsound-linux.deb
 #   flatpak-builder --user --install --force-clean --install-deps-from=flathub \
-#       build-flatpak flatpak/com.fxsound.linux.yml
-#
-# CI and release.yml do the same with the .deb they build (see flatpak/README.md).
+#       build-flatpak flatpak/io.github.Raul909.FXSound_For_Linux.yml
 #
 # GNOME 51 is the last GNOME runtime with WebKitGTK 4.1 for GTK 3, which
 # Tauri still uses. It is supported until about September 2027.
-id: com.fxsound.linux
+id: io.github.Raul909.FXSound_For_Linux
 runtime: org.gnome.Platform
 runtime-version: '51'
 sdk: org.gnome.Sdk
@@ -29,7 +29,8 @@ finish-args:
   - --socket=pulseaudio
   # The tray icon (a StatusNotifierItem), the way back to a closed window.
   - --talk-name=org.kde.StatusNotifierWatcher
-  # "Start at login" writes an entry in the desktop's autostart folder.
+  # "Start at login" asks the Background portal first. Desktops without one
+  # (sway, Hyprland, Xfce and others) get an entry in the autostart folder.
   - --filesystem=xdg-config/autostart:create
 modules:
   # The library the tray icon is drawn with. Vendored from Flathub's
@@ -41,11 +42,10 @@ modules:
     sources:
       - type: file
         path: fxsound-linux.deb
-      # The same menu entry the snap uses.
       - type: file
-        path: ../snap/gui/fxsound-linux.desktop
+        path: ../io.github.Raul909.FXSound_For_Linux.desktop
       - type: file
-        path: ../com.fxsound.linux.metainfo.xml
+        path: ../io.github.Raul909.FXSound_For_Linux.metainfo.xml
     build-commands:
       - ar x fxsound-linux.deb
       - tar -xf data.tar.*
@@ -54,12 +54,7 @@ modules:
       - |
         for size in 32 64 128 512; do
           install -Dm644 "usr/share/icons/hicolor/${size}x${size}/apps/fxsound-linux.png" \
-            "/app/share/icons/hicolor/${size}x${size}/apps/com.fxsound.linux.png"
+            "/app/share/icons/hicolor/${size}x${size}/apps/${FLATPAK_ID}.png"
         done
-      - install -Dm644 fxsound-linux.desktop /app/share/applications/com.fxsound.linux.desktop
-      # The window's class stays fxsound-linux, so docks match it to this entry.
-      - >-
-        desktop-file-edit --set-icon=com.fxsound.linux
-        --set-key=StartupWMClass --set-value=fxsound-linux
-        /app/share/applications/com.fxsound.linux.desktop
-      - install -Dm644 com.fxsound.linux.metainfo.xml /app/share/metainfo/com.fxsound.linux.metainfo.xml
+      - install -Dm644 -t /app/share/applications "${FLATPAK_ID}.desktop"
+      - install -Dm644 -t /app/share/metainfo "${FLATPAK_ID}.metainfo.xml"

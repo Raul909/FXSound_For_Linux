@@ -9,9 +9,21 @@
 use std::ffi::OsString;
 use std::path::PathBuf;
 
+/// FXSound's application ID: the Flatpak's ID, the metainfo's `<id>` and
+/// the menu entry's name. 1.6.0's Flatpak was `com.fxsound.linux`, which
+/// Flathub doesn't allow. Settings stay under Tauri's identifier, which is
+/// still `com.fxsound.linux`, so no install loses them.
+pub const APP_ID: &str = "io.github.Raul909.FXSound_For_Linux";
+
 /// The app's ID, when FXSound runs as a Flatpak.
 pub fn app_id() -> Option<String> {
     std::env::var("FLATPAK_ID").ok().filter(|id| !id.is_empty())
+}
+
+/// The name of FXSound's icon in the icon theme: the Flatpak exports it
+/// under the app's ID, the .deb and .rpm install `fxsound-linux`.
+pub fn icon_name() -> String {
+    app_id().unwrap_or_else(|| "fxsound-linux".into())
 }
 
 /// The runtime directory shared by every run of the app, if this is a
@@ -40,20 +52,17 @@ mod tests {
     #[test]
     fn shared_dir_is_the_apps_folder_in_the_runtime_dir() {
         assert_eq!(
-            shared_dir(
-                Some("com.fxsound.linux".into()),
-                Some("/run/user/1000".into())
-            ),
-            Some(PathBuf::from("/run/user/1000/app/com.fxsound.linux"))
+            shared_dir(Some(APP_ID.into()), Some("/run/user/1000".into())),
+            Some(PathBuf::from(format!("/run/user/1000/app/{APP_ID}")))
         );
     }
 
     #[test]
     fn no_shared_dir_outside_flatpak_or_with_odd_values() {
         assert_eq!(shared_dir(None, Some("/run/user/1000".into())), None);
-        assert_eq!(shared_dir(Some("com.fxsound.linux".into()), None), None);
+        assert_eq!(shared_dir(Some(APP_ID.into()), None), None);
         assert_eq!(
-            shared_dir(Some("com.fxsound.linux".into()), Some("relative".into())),
+            shared_dir(Some(APP_ID.into()), Some("relative".into())),
             None
         );
         assert_eq!(
@@ -69,8 +78,8 @@ mod tests {
     #[test]
     fn launch_command_runs_the_app_through_flatpak() {
         assert_eq!(
-            launch_command("com.fxsound.linux"),
-            "flatpak run --command=fxsound-linux com.fxsound.linux"
+            launch_command(APP_ID),
+            "flatpak run --command=fxsound-linux io.github.Raul909.FXSound_For_Linux"
         );
     }
 }

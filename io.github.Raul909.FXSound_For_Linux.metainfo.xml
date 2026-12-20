@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
-  <id>com.fxsound.linux</id>
+  <id>io.github.Raul909.FXSound_For_Linux</id>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>MIT</project_license>
   <name>FXSound for Linux</name>
@@ -24,7 +24,11 @@
       FXSound adds an output device called "FXSound", makes it the default and plays the processed sound on your real speakers or headphones. It works with PipeWire and PulseAudio.
     </p>
   </description>
-  <launchable type="desktop-id">com.fxsound.linux.desktop</launchable>
+  <launchable type="desktop-id">io.github.Raul909.FXSound_For_Linux.desktop</launchable>
+  <!-- 1.6.0's Flatpak used this ID, which Flathub doesn't allow. -->
+  <replaces>
+    <id>com.fxsound.linux</id>
+  </replaces>
   <url type="homepage">https://fxsound-linux.pages.dev/</url>
   <url type="help">https://fxsound-linux.pages.dev/help/</url>
   <url type="bugtracker">https://github.com/Raul909/FXSound_For_Linux/issues</url>
@@ -43,7 +47,9 @@
     <color type="primary" scheme_preference="light">#f7546f</color>
     <color type="primary" scheme_preference="dark">#8b1a2f</color>
   </branding>
-  <developer_name>FXSound Linux Contributors</developer_name>
+  <developer id="io.github.raul909">
+    <name>FXSound Linux Contributors</name>
+  </developer>
   <content_rating type="oars-1.1"/>
   <releases>
     <release version="1.6.0" date="2026-12-20">
