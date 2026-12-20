@@ -71,6 +71,12 @@ portal, so the app needs no access to your files.
   `$HOST_XDG_CONFIG_HOME/autostart`), not the sandbox's config folder, which
   the session never reads. The entry starts the app with
   `flatpak run --command=fxsound-linux com.fxsound.linux --background`.
+- It tells the audio server it manages audio (`media.category = Manager`
+  on its PulseAudio connections), as mixers and patchbays do. Under
+  PipeWire, WirePlumber gives a Flatpak's audio clients read-only access
+  otherwise. FXSound could then add its device, but PipeWire would refuse
+  to make it the default output, so nothing would be processed. PulseAudio
+  ignores the property.
 - Settings live in `~/.var/app/com.fxsound.linux/config/com.fxsound.linux/`
   and logs in `~/.var/app/com.fxsound.linux/data/com.fxsound.linux/logs/`.
   They are separate from a `.deb`, `.rpm` or AppImage install. To carry

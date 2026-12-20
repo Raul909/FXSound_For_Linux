@@ -281,6 +281,20 @@ sudo apt install libfuse2    # Ubuntu 22.04+
 ./squashfs-root/AppRun
 ```
 
+### Flatpak window stays empty, or takes 25 seconds to open
+
+A Flatpak asks the desktop's portal service (xdg-desktop-portal) for settings
+when it starts. If the portal is installed but has no working backend, every
+request waits 25 seconds, and the window can stay empty. That can happen on a
+window manager set up by hand. FXSound's CI saw this in a headless session.
+Install a backend: `xdg-desktop-portal-gtk` works anywhere, and GNOME, KDE and
+Hyprland have their own. Then make sure your session gives the portal your
+display, for example in the sway, i3 or Hyprland config:
+
+```bash
+dbus-update-activation-environment --systemd DISPLAY WAYLAND_DISPLAY XDG_CURRENT_DESKTOP
+```
+
 ### Reporting a bug
 
 Run `fxsound-linux` from a terminal and include its output, or attach the log
