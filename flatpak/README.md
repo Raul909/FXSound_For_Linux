@@ -74,6 +74,9 @@ because releases run from a tag.
 ## Build it yourself
 
 You need an x86_64 Linux machine with `flatpak` and `flatpak-builder`.
+Flatpak doesn't exist on macOS or Windows, so these commands fail there; on a
+Mac, use a Linux virtual machine, or download the `flatpak` artifact from a CI
+run.
 
 ```bash
 flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo

@@ -1,91 +1,35 @@
-# Helper Scripts
+# Scripts
 
-## Setup & Testing
+Run them from anywhere; each one changes to the repository root itself.
+Setting up a development machine is in [CONTRIBUTING.md](../CONTRIBUTING.md#development-setup).
 
-### setup-deps.sh
-Install system dependencies (PulseAudio, webkit2gtk, etc.)
+## For users
 
-```bash
-./scripts/setup-deps.sh
-```
+| Script | What it does |
+|---|---|
+| `reset-audio.sh [output-device]` | Removes a leftover "FXSound" output device and restores your usual default output. Only needed after FXSound was killed or crashed; starting FXSound again cleans up too. |
 
-### test-locally.sh
-Check if your system is ready for development
+## Releasing
 
-```bash
-./scripts/test-locally.sh
-```
+| Script | What it does |
+|---|---|
+| `bump-version.sh 1.8.0` | Writes a new version everywhere it appears, then runs `verify-version.sh`. The CHANGELOG entry and the metainfo `<release>` are written by hand. |
+| `verify-version.sh` | Fails if any file disagrees with `package.json`'s version. CI runs it on every pull request. |
+| `snap-store-listing.py` | Sends the Snap Store listing (description, screenshots, banner) to the store. Run by the `snap-store-listing` workflow. |
 
-### test-audio.sh
-Check the audio server (PipeWire or PulseAudio) and list output devices
+## Assets
 
-```bash
-./scripts/test-audio.sh
-```
+| Script | What it does |
+|---|---|
+| `make-icons.sh` | Regenerates every icon from `src-tauri/icons/icon.svg`. |
+| `compose-screenshots.py <dir>` | Builds the README, store and social images from captures made by `tests/audio-routing/screenshots.sh`. |
+| `build-web-engine.sh` | Builds `audio.rs` for WebAssembly, for the website's EQ Lab. |
 
-### reset-audio.sh
-Remove a leftover "FXSound" output device and restore your normal default
-output — only needed if FXSound was killed or crashed (relaunching FXSound
-cleans up too)
+## Packaging and the website
 
-```bash
-./scripts/reset-audio.sh [output-device-name]
-```
+| Script | What it does |
+|---|---|
+| `appimage-use-host-wayland.sh` | Makes the AppImage use the system's libwayland (#516). CI runs it on every AppImage. |
+| `cf-setup.mjs` | One-time Cloudflare Pages setup for the website (`npm run cf:setup`). |
 
-### Audio-routing tests
-End-to-end routing checks against real PipeWire and PulseAudio servers, run in
-Docker — see [`tests/audio-routing/README.md`](../tests/audio-routing/README.md)
-
-```bash
-npm ci && npm run build && tests/audio-routing/run-in-docker.sh pw
-```
-
-## Building
-
-### build-release.sh
-Build production version (AppImage, Deb, RPM)
-
-```bash
-./scripts/build-release.sh
-```
-
-## Version Management
-
-### verify-version.sh
-Verify version consistency across all files
-
-```bash
-./scripts/verify-version.sh
-```
-
-### version-info.sh
-Display current version information
-
-```bash
-./scripts/version-info.sh
-```
-
-## Documentation
-
-### show-guide.sh
-Display complete testing and distribution guide
-
-```bash
-./scripts/show-guide.sh
-```
-
-## Quick Reference
-
-```bash
-# Setup
-./scripts/setup-deps.sh && npm install
-
-# Test
-./scripts/test-locally.sh
-
-# Build
-./scripts/build-release.sh
-
-# Verify
-./scripts/verify-version.sh
-```
+The Flatpak's build script is [`flatpak/build-repo.sh`](../flatpak/build-repo.sh).
