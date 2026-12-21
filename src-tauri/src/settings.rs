@@ -71,6 +71,9 @@ pub struct Settings {
     pub custom_presets: Vec<CustomPreset>,
     /// The microphone (mic.rs, voice.rs): off until the user turns it on.
     pub mic: MicSettings,
+    /// Draw the window on the GPU instead of in software. Read before Tauri
+    /// starts, by `graphics.rs`; takes effect on the next launch.
+    pub gpu_rendering: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -159,6 +162,7 @@ impl Default for Settings {
             language: "en".into(),
             custom_presets: Vec::new(),
             mic: MicSettings::default(),
+            gpu_rendering: false,
         }
     }
 }
@@ -699,6 +703,7 @@ mod tests {
         );
         assert_eq!(s.run_in_background, None);
         assert_eq!(s.language, "en", "English unless chosen");
+        assert!(!s.gpu_rendering, "software unless chosen");
         let _ = std::fs::remove_dir_all(path.parent().unwrap());
     }
 
