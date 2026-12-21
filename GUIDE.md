@@ -273,7 +273,8 @@ LIBGL_ALWAYS_SOFTWARE=1 fxsound-linux
 ```
 
 Or, with FXSound stopped, set `"gpu_rendering": false` in
-`~/.config/com.fxsound.linux/settings.json`.
+`~/.config/com.fxsound.linux/settings.json` (for the Snap,
+`~/snap/fxsound-linux/current/.config/com.fxsound.linux/settings.json`).
 
 ### AppImage won't launch
 

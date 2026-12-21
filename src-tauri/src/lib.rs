@@ -918,8 +918,14 @@ pub fn run() {
     let instance = match instance::acquire(!background) {
         instance::Instance::Primary(primary) => {
             // This launch has read the marker (if any); clear it now that it
-            // is the one instance. `show_window` writes a new one.
-            graphics::disarm(config_dir.as_deref());
+            // is the one instance. `show_window` writes a new one. After a
+            // failed GPU launch it stays until the software window draws
+            // (`ui_ready`) or FXSound quits normally: the option is only
+            // turned off on disk a moment later, and if this launch died
+            // before that, the next one would try the GPU again.
+            if !graphics.previous_launch_failed {
+                graphics::disarm(config_dir.as_deref());
+            }
             Arc::new(Mutex::new(Some(primary)))
         }
         instance::Instance::Secondary => {
