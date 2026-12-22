@@ -529,7 +529,7 @@ fn set_gpu_rendering(state: State<AppState>, enabled: bool) {
 /// The page is up and drawing: a window on the GPU works here.
 #[tauri::command]
 fn ui_ready(state: State<AppState>) {
-    graphics::disarm(state.config_dir.as_deref());
+    graphics::ready(state.config_dir.as_deref());
 }
 
 #[tauri::command]
@@ -832,7 +832,12 @@ fn show_window(app: &AppHandle) {
     match WebviewWindowBuilder::from_config(app, config).and_then(|b| b.build()) {
         Ok(window) => {
             #[cfg(target_os = "linux")]
-            count_paints(app, &window);
+            {
+                count_paints(app, &window);
+                if state.graphics.gpu {
+                    watch_web_process(&window);
+                }
+            }
             let _ = window.set_focus();
         }
         Err(e) => log::error!("Could not open the window: {e}"),
@@ -854,6 +859,22 @@ fn count_paints(app: &AppHandle, window: &tauri::WebviewWindow) {
             state.paints_counted.store(true, Ordering::Relaxed);
         }
         Err(e) => log::warn!("Cannot count the window's paints: {e}"),
+    }
+}
+
+/// Tell the GPU guard if WebKit's web process for the window ends: the window
+/// then stays blank, and FXSound keeps running.
+#[cfg(target_os = "linux")]
+fn watch_web_process(window: &tauri::WebviewWindow) {
+    let watched = window.with_webview(|webview| {
+        use webkit2gtk::WebViewExt;
+        webview.inner().connect_web_process_terminated(|_, reason| {
+            log::warn!("The window's web process ended: {reason:?}");
+            graphics::web_process_died();
+        });
+    });
+    if let Err(e) = watched {
+        log::warn!("Cannot watch the window's web process: {e}");
     }
 }
 
@@ -1113,6 +1134,15 @@ pub fn run() {
         .expect("error while building tauri application");
 
     app.run(move |handle, event| match event {
+        RunEvent::WindowEvent {
+            label,
+            event: tauri::WindowEvent::Destroyed,
+            ..
+        } if label == MAIN_WINDOW => {
+            if let Some(state) = handle.try_state::<AppState>() {
+                graphics::settle(state.config_dir.as_deref());
+            }
+        }
         // The window was closed (`code` is `None`; quitting from the tray, the
         // Settings tab or a signal passes an exit code).
         RunEvent::ExitRequested {
@@ -1149,9 +1179,10 @@ pub fn run() {
                     service.finished(left());
                 }
                 state.settings.flush();
-                // A normal quit, even in the first seconds, is not a GPU
-                // failure. A crash never gets here and keeps the marker.
-                graphics::disarm(state.config_dir.as_deref());
+                // A quit in the first seconds is not a GPU failure; a window
+                // that never drew is, even if FXSound is then quit normally.
+                // A crash never gets here and keeps the marker.
+                graphics::settle(state.config_dir.as_deref());
             }
             instance.lock().unwrap_or_else(|e| e.into_inner()).take();
         }

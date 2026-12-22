@@ -15,9 +15,66 @@
 
 use serde::Serialize;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
 
 /// Written before a GPU window is built, removed once it draws.
 const PENDING: &str = "gpu-window.pending";
+
+/// How long a window on the GPU gets to report that it draws. The page sends
+/// `ui_ready` about 3 s after it mounts; a window open this long without it
+/// never drew (its web process crashed, or the compositor wedged).
+const GRACE: Duration = Duration::from_secs(20);
+
+/// The GPU window this process is waiting on.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Wait {
+    /// None armed, or the last one drew.
+    Idle,
+    /// Armed at this time, and not drawn yet.
+    Since(Instant),
+    /// It will never draw: its web process ended, or it stayed open past
+    /// `GRACE` without drawing. The marker stays for the next launch.
+    Failed,
+}
+
+impl Wait {
+    /// A window is built on the GPU. A failure seen earlier in this run
+    /// stands until a window actually draws.
+    fn armed(self, now: Instant) -> Self {
+        match self {
+            Wait::Failed => Wait::Failed,
+            _ => Wait::Since(now),
+        }
+    }
+
+    /// The web process behind the window ended before it drew.
+    fn web_process_died(self) -> Self {
+        match self {
+            Wait::Since(_) => Wait::Failed,
+            other => other,
+        }
+    }
+
+    /// The window is closed, or FXSound quits normally. Soon after the window
+    /// opened, that is the user's choice, not a failure. A window that stayed
+    /// open past `GRACE` without drawing failed, however FXSound ends after.
+    fn settled(self, now: Instant) -> Self {
+        match self {
+            Wait::Since(at) if now.saturating_duration_since(at) >= GRACE => Wait::Failed,
+            Wait::Since(_) => Wait::Idle,
+            other => other,
+        }
+    }
+}
+
+static WAIT: Mutex<Wait> = Mutex::new(Wait::Idle);
+
+fn update(change: impl FnOnce(Wait) -> Wait) -> Wait {
+    let mut wait = WAIT.lock().unwrap_or_else(|e| e.into_inner());
+    *wait = change(*wait);
+    *wait
+}
 
 /// What this launch draws with, and why.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -119,18 +176,44 @@ pub fn arm(choice: Choice, config_dir: Option<&Path>) {
         return;
     }
     let Some(dir) = config_dir else { return };
+    update(|wait| wait.armed(Instant::now()));
     let armed = std::fs::create_dir_all(dir).and_then(|()| std::fs::write(dir.join(PENDING), b""));
     if let Err(e) = armed {
         log::warn!("Cannot write the GPU launch marker: {e}");
     }
 }
 
-/// The window is drawing, or FXSound is quitting normally: either way the
-/// GPU did not take it down. Also run once the primary instance holds the
-/// lock, so an old marker is read by one launch only.
+/// Remove the marker. Run once the primary instance holds the lock, so an old
+/// marker is read by one launch only.
 pub fn disarm(config_dir: Option<&Path>) {
     if let Some(dir) = config_dir {
         let _ = std::fs::remove_file(dir.join(PENDING));
+    }
+}
+
+/// The page reports that it draws (`ui_ready`): the GPU works here.
+pub fn ready(config_dir: Option<&Path>) {
+    update(|_| Wait::Idle);
+    disarm(config_dir);
+}
+
+/// WebKit's web process for the window ended. Wry then leaves the window
+/// blank with FXSound still running (#516 looked like this), so a quit from
+/// the tray afterwards would otherwise pass for a normal one.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+pub fn web_process_died() {
+    if update(Wait::web_process_died) == Wait::Failed {
+        log::warn!("The window's web process ended before it drew on the GPU");
+    }
+}
+
+/// The window was closed (FXSound may keep running in the tray), or FXSound
+/// is quitting normally: clear the marker unless the window failed.
+pub fn settle(config_dir: Option<&Path>) {
+    if update(|wait| wait.settled(Instant::now())) == Wait::Failed {
+        log::warn!("The window on the GPU never drew; the next launch draws in software");
+    } else {
+        disarm(config_dir);
     }
 }
 
@@ -163,6 +246,35 @@ mod tests {
     }
 
     #[test]
+    fn a_quick_quit_is_not_a_failure() {
+        let t = Instant::now();
+        let armed = Wait::Idle.armed(t);
+        assert_eq!(armed, Wait::Since(t));
+        assert_eq!(armed.settled(t + Duration::from_secs(2)), Wait::Idle);
+    }
+
+    #[test]
+    fn a_window_that_never_draws_fails_however_fxsound_ends() {
+        let t = Instant::now();
+        // Open past GRACE without ui_ready (a wedged compositor), then quit
+        // from the tray or by a signal.
+        assert_eq!(Wait::Since(t).settled(t + GRACE), Wait::Failed);
+        // Its web process crashed (#516): blank window, then a quick quit.
+        let died = Wait::Since(t).web_process_died();
+        assert_eq!(died, Wait::Failed);
+        assert_eq!(died.settled(t + Duration::from_secs(1)), Wait::Failed);
+        // Reopening it from the tray doesn't forget that.
+        assert_eq!(died.armed(t + GRACE), Wait::Failed);
+    }
+
+    #[test]
+    fn a_window_that_drew_is_not_judged_again() {
+        let t = Instant::now();
+        assert_eq!(Wait::Idle.web_process_died(), Wait::Idle);
+        assert_eq!(Wait::Idle.settled(t), Wait::Idle);
+    }
+
+    #[test]
     fn marker_round_trip() {
         let dir = std::env::temp_dir().join(format!("fxsound-gpu-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
@@ -173,7 +285,7 @@ mod tests {
         let gpu = decide(None, true, false);
         arm(gpu, Some(&dir));
         assert!(dir.join(PENDING).exists());
-        disarm(Some(&dir));
+        ready(Some(&dir));
         assert!(!dir.join(PENDING).exists());
 
         // Not guarded: software, or the user's own environment.
