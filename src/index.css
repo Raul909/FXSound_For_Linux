@@ -617,6 +617,13 @@ select option {
   border-bottom: 1px solid var(--bg-elevated);
 }
 
+/* Settings has the most rows. Slightly tighter ones keep English and most
+   languages without a scrollbar in the default window, GPU row included; in
+   a larger window the rows grow anyway. */
+#panel-settings .option {
+  padding: 0.35rem 0;
+}
+
 .option__text {
   flex: 1;
   min-width: 0;

@@ -71,6 +71,9 @@ pub struct Settings {
     pub custom_presets: Vec<CustomPreset>,
     /// The microphone (mic.rs, voice.rs): off until the user turns it on.
     pub mic: MicSettings,
+    /// Draw the window on the GPU instead of in software. Read before Tauri
+    /// starts, by `graphics.rs`; takes effect on the next launch.
+    pub gpu_rendering: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -159,6 +162,7 @@ impl Default for Settings {
             language: "en".into(),
             custom_presets: Vec::new(),
             mic: MicSettings::default(),
+            gpu_rendering: false,
         }
     }
 }
@@ -401,6 +405,7 @@ pub fn export_json(settings: &Settings) -> String {
             let mut s = settings.clone();
             s.output_device = None;
             s.mic.input = None;
+            s.gpu_rendering = false;
             s
         },
     };
@@ -437,13 +442,15 @@ pub fn has_mic_settings(text: &str) -> bool {
 }
 
 /// This computer's settings after importing `imported` (from [`import_json`]).
-/// A file never changes what belongs to this computer (the devices in use),
+/// A file never changes what belongs to this computer (the devices in use,
+/// and whether its graphics card draws the window),
 /// and never switches the microphone on or off: that records the user, so
 /// only they do it, in the Microphone tab. A file without microphone settings
 /// (`has_mic` false: from before 1.5.0) leaves them as they are.
 pub fn apply_import(local: &Settings, imported: Settings, has_mic: bool) -> Settings {
     let mut next = imported;
     next.output_device = local.output_device.clone();
+    next.gpu_rendering = local.gpu_rendering;
     if has_mic {
         next.mic.enabled = local.mic.enabled;
         next.mic.input = local.mic.input.clone();
@@ -699,6 +706,7 @@ mod tests {
         );
         assert_eq!(s.run_in_background, None);
         assert_eq!(s.language, "en", "English unless chosen");
+        assert!(!s.gpu_rendering, "software unless chosen");
         let _ = std::fs::remove_dir_all(path.parent().unwrap());
     }
 
@@ -807,6 +815,25 @@ mod tests {
         local.mic.input = Some("alsa_input.here".into());
         let next = apply_import(&local, import_json(&text).unwrap(), false);
         assert_eq!(next.mic, local.mic);
+    }
+
+    #[test]
+    fn gpu_rendering_stays_with_this_computer() {
+        let mut file = sample();
+        file.gpu_rendering = true;
+        let text = export_json(&file);
+        assert!(text.contains("\"gpu_rendering\": false"), "not exported");
+
+        // A hand-edited file that says true still doesn't turn it on here.
+        let text = text.replace("\"gpu_rendering\": false", "\"gpu_rendering\": true");
+        let mut local = sample();
+        let next = apply_import(&local, import_json(&text).unwrap(), true);
+        assert!(!next.gpu_rendering);
+
+        // Nor off.
+        local.gpu_rendering = true;
+        let next = apply_import(&local, import_json(&export_json(&sample())).unwrap(), true);
+        assert!(next.gpu_rendering);
     }
 
     #[test]
