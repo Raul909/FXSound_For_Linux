@@ -63,15 +63,34 @@ and other systems running Ubuntu's PulseAudio, the snap can't add the FXSound
 device (the app says so in its window); use the AppImage or `.deb` instead.
 `pactl info | grep "Server Name"` shows which server you run.
 
-### AppImage (any distro, including Arch, Manjaro and CachyOS)
+### Arch Linux / Manjaro / EndeavourOS / CachyOS (AUR)
+
+```bash
+yay -S fxsound-linux-bin    # or: paru -S fxsound-linux-bin
+```
+
+Run it without `sudo`; the helper asks for your password when it needs it.
+Without a helper:
+
+```bash
+sudo pacman -S --needed base-devel git
+git clone https://aur.archlinux.org/fxsound-linux-bin.git
+cd fxsound-linux-bin
+makepkg -si
+```
+
+[`fxsound-linux-bin`](https://aur.archlinux.org/packages/fxsound-linux-bin)
+installs the `.deb` from GitHub Releases. @lcaohoanq maintains it, separately
+from this repository, so a new version can take a little while to appear there.
+To remove it: `sudo pacman -Rs fxsound-linux-bin`.
+
+### AppImage (any distro)
 
 ```bash
 wget https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux_1.6.0_amd64.AppImage
 chmod +x fxsound-linux_1.6.0_amd64.AppImage
 ./fxsound-linux_1.6.0_amd64.AppImage
 ```
-
-There is no AUR package yet; on Arch use the AppImage or build from source.
 
 ### Installed the Flatpak?
 

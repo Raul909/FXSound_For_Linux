@@ -10,7 +10,7 @@ welcome, whatever their size.
 - **Translations**: the window's strings are in `src/i18n.js` and the tray menu's in `src-tauri/src/tray.rs` (`labels`). Fix a clumsy phrase, or add a language: one table in each file, plus its code in `LANGUAGES`. Missing strings fall back to English.
 - **UI polish**: the frontend lives in `src/` (React 19).
 - **DSP improvements**: the audio engine is `src-tauri/src/audio.rs` (Rust).
-- **Packaging**: the AppImage, Snap, `.deb` and `.rpm` builds, or a package for a distro we don't cover yet (there is no AUR package). There is no Flatpak: Flathub doesn't accept apps named after another company's product, and FXSound for Linux isn't affiliated with FXSound Ltd.
+- **Packaging**: the AppImage, Snap, `.deb` and `.rpm` builds, or a package for a distro we don't cover yet. There is no Flatpak: Flathub doesn't accept apps named after another company's product, and FXSound for Linux isn't affiliated with FXSound Ltd.
 - **Docs**: the README, `GUIDE.md`, and this file.
 
 New here? Look for issues labelled **good first issue**.
