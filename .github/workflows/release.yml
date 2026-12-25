@@ -78,7 +78,8 @@ jobs:
   # ── 2. Publish to Snap Store ──────────────────────────────────────────────
   snap:
     needs: build
-    runs-on: ubuntu-22.04
+    # The same runner as ci.yml's snap job, so CI has already tested this build.
+    runs-on: ubuntu-24.04
 
     steps:
       - uses: actions/checkout@v6
