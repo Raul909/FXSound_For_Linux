@@ -17,11 +17,11 @@ jobs:
   checks:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
 
       - uses: dtolnay/rust-toolchain@stable
@@ -72,11 +72,11 @@ jobs:
           - { server: pa, os: ubuntu-24.04 }   # PulseAudio 16
           - { server: pa, os: ubuntu-22.04 }   # PulseAudio 15.99 (Ubuntu 22.04, Mint 21)
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
 
       - uses: dtolnay/rust-toolchain@stable
@@ -113,7 +113,7 @@ jobs:
 
       - name: Upload tile screenshots
         if: always() && matrix.server == 'pw'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: tiles
           path: tiles/
@@ -121,7 +121,7 @@ jobs:
 
       - name: Upload app log
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: routing-${{ matrix.server }}-${{ matrix.os }}-log
           path: /tmp/app.log
@@ -133,11 +133,11 @@ jobs:
   bundles:
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
 
       - uses: dtolnay/rust-toolchain@stable
@@ -175,7 +175,7 @@ jobs:
           fi
 
       - name: Upload AppImage
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: appimage
           path: src-tauri/target/release/bundle/appimage/*.AppImage
@@ -189,9 +189,9 @@ jobs:
     needs: bundles
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: appimage
           path: appimage
@@ -209,10 +209,10 @@ jobs:
   snap:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Build snap
-        uses: snapcore/action-build@v1
+        uses: ./.github/actions/build-snap
         id: snapcraft
 
       - name: Install test tools
@@ -226,7 +226,7 @@ jobs:
 
       - name: Upload snap and smoke-test output
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: snap
           path: |
@@ -242,9 +242,9 @@ jobs:
     needs: snap
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: snap
           path: snap-artifact
@@ -260,7 +260,7 @@ jobs:
 
       - name: Upload smoke-test output
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: snap-pulseaudio
           path: snap-smoke-pa/
