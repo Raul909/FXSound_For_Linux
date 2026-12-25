@@ -87,9 +87,16 @@ SNAPCRAFT_STORE_CREDENTIALS=... scripts/snap-store-listing.py
 `snapcraft.io` keeps the listing in its dashboard, separate from uploads, so
 text or screenshot changes between releases need that workflow run once.
 
-## Not set up yet
+## AUR
 
-There is no AUR package yet; contributions are welcome, see
-[CONTRIBUTING.md](CONTRIBUTING.md). There is no Flatpak: Flathub doesn't
-accept apps named after another company's product, and the bundle attached to
-an earlier release is no longer built.
+[`fxsound-linux-bin`](https://aur.archlinux.org/packages/fxsound-linux-bin)
+is maintained by @lcaohoanq in the AUR's own git repository, not by the release
+workflow. It downloads the release `.deb`, so after a release its `pkgver` and
+checksum need updating there. Two things here can break it: renaming the
+`.deb`, and replacing the `.deb` of a published release (the checksum stops
+matching). If it falls behind, use "Flag package out-of-date" on its AUR page.
+
+## Not available
+
+There is no Flatpak: Flathub doesn't accept apps named after another company's
+product, and the bundle attached to an earlier release is no longer built.
