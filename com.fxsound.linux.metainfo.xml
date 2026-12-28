@@ -50,6 +50,7 @@
       <description>
         <p>A light theme. The sun and moon switch at the top of the window changes between dark and light, and FXSound remembers your choice. Dark stays the default.</p>
         <p>The window can be drawn on the graphics card (Settings, GPU rendering). It is off by default, and FXSound goes back to software by itself if the window doesn't start that way.</p>
+        <p>Fixed: stopping FXSound while it was still starting, such as by logging out, could leave the computer without sound until FXSound was opened again.</p>
         <p>There is no Flatpak from this release on. The Snap, deb, rpm and AppImage packages stay.</p>
       </description>
     </release>
