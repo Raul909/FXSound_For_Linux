@@ -1,6 +1,6 @@
 name: fxsound-linux
 base: core22
-version: '1.6.0'
+version: '1.7.0'
 title: FXSound for Linux
 summary: Equalizer, bass boost and microphone noise suppression for Linux
 description: |
@@ -24,6 +24,7 @@ description: |
     your browser use it without setup.
   * Follows your speakers and headphones; volume keys keep working
   * Runs from the system tray with its window closed, and can start at login
+  * A dark and a light theme
   * English, Deutsch, Español, Français, Italiano, Polski, Português
     (Brasil), Türkçe, Русский, Українська, 日本語 and 简体中文
   * No account, no ads, no telemetry
