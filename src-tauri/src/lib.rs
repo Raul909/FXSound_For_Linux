@@ -1090,6 +1090,11 @@ pub fn run() {
                 engine.set_power(saved.powered);
             }
 
+            // Before any routing: a signal that came while the window was
+            // still being built used to end FXSound on the spot, and left its
+            // device behind as the default output, with nothing playing it.
+            exit_on_signals(app.handle().clone());
+
             let handle = app.handle().clone();
             let store = Arc::clone(&settings);
             let audio = AudioService::start(
@@ -1168,7 +1173,6 @@ pub fn run() {
                 show_window(app.handle());
             }
 
-            exit_on_signals(app.handle().clone());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
