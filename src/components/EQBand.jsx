@@ -150,17 +150,13 @@ const EQBand = memo(function EQBand({ freq, value, onChange, disabled }) {
                     style={{
                         top: `${fillTop}%`,
                         height: `${fillHeight}%`,
-                        opacity: disabled ? 0.15 : 1,
                     }}
                 />
 
                 {/* Draggable thumb */}
                 <div
                     className="eq-band__thumb"
-                    style={{
-                        top: `${100 - thumbPercent}%`,
-                        opacity: disabled ? 0.3 : 1,
-                    }}
+                    style={{ top: `${100 - thumbPercent}%` }}
                 />
             </div>
 

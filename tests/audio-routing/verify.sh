@@ -292,6 +292,20 @@ read -r WAKEUPS WEB_MS WEB_PROCS < <(python3 webload.py 4)
 echo "    web view in silence: $WAKEUPS wake-ups/s, $WEB_MS ms/s CPU, $WEB_PROCS process(es)"
 expect "there is a web process to measure" [ "${WEB_PROCS:-0}" -gt 0 ]
 expect "the web view idles in silence (under 120 wake-ups/s; 1.2.1: ~240)" [ "${WAKEUPS:-999}" -lt 120 ]
+# From the page's margin (--bg-deepest in src/index.css, under a faint shadow).
+page_is() { # dark|light
+    local red
+    red=$(import -window "$(window)" -crop 1x1+3+3 +repage -depth 8 rgb:- 2>/dev/null | od -An -tu1 -N1 | tr -d ' ')
+    case "$1" in
+        dark) [ "${red:-255}" -lt 10 ] ;;
+        light) [ "${red:-0}" -gt 200 ] ;;
+    esac
+}
+expect "the window is dark unless light is chosen" page_is dark
+eval "$(xdotool getwindowgeometry --shell "$(window)")"
+xdotool mousemove $((X + 461)) $((Y + 40)) click 1 # the theme switch, in the default 520x690 window
+expect "the theme switch makes the window light" wait_for 5 page_is light
+expect "and the choice is saved" wait_for 5 grep -q '"theme": "light"' "$SETTINGS"
 python3 xclose.py "$(window)"
 expect "with no tray icon, closing the window still quits" wait_for 5 sh -c "! kill -0 $APP 2>/dev/null"
 expect "and restores the system's output" default_is "$OUT"
@@ -307,6 +321,7 @@ BEFORE=$(routing_count)
 start_app
 expect "FXSound routes system audio" routed_again "$BEFORE"
 wait_for 10 sh -c '[ -n "$(xdotool search --name "FXSound for Linux" 2>/dev/null)" ]'
+expect "the window opens in the theme chosen last time" wait_for 5 page_is light
 sleep 1
 python3 xclose.py "$(window)"
 expect "the window closes" wait_for 5 no_window

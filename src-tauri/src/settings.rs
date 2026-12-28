@@ -74,6 +74,25 @@ pub struct Settings {
     /// Draw the window on the GPU instead of in software. Read before Tauri
     /// starts, by `graphics.rs`; takes effect on the next launch.
     pub gpu_rendering: bool,
+    /// The window's colours. `None` until the user chooses: then it is dark.
+    #[serde(deserialize_with = "known_theme")]
+    pub theme: Option<Theme>,
+}
+
+/// The colours themselves are in `src/index.css`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Theme {
+    #[default]
+    Dark,
+    Light,
+}
+
+/// A theme this version doesn't know counts as not chosen. As an error, it
+/// would make the whole settings file unreadable, presets included.
+fn known_theme<'de, D: serde::Deserializer<'de>>(value: D) -> Result<Option<Theme>, D::Error> {
+    let value = serde_json::Value::deserialize(value)?;
+    Ok(serde_json::from_value(value).ok())
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -163,6 +182,7 @@ impl Default for Settings {
             custom_presets: Vec::new(),
             mic: MicSettings::default(),
             gpu_rendering: false,
+            theme: None,
         }
     }
 }
@@ -446,11 +466,13 @@ pub fn has_mic_settings(text: &str) -> bool {
 /// and whether its graphics card draws the window),
 /// and never switches the microphone on or off: that records the user, so
 /// only they do it, in the Microphone tab. A file without microphone settings
-/// (`has_mic` false: from before 1.5.0) leaves them as they are.
+/// (`has_mic` false: from before 1.5.0) leaves them as they are, and so does
+/// one without a theme.
 pub fn apply_import(local: &Settings, imported: Settings, has_mic: bool) -> Settings {
     let mut next = imported;
     next.output_device = local.output_device.clone();
     next.gpu_rendering = local.gpu_rendering;
+    next.theme = next.theme.or(local.theme);
     if has_mic {
         next.mic.enabled = local.mic.enabled;
         next.mic.input = local.mic.input.clone();
@@ -707,6 +729,7 @@ mod tests {
         assert_eq!(s.run_in_background, None);
         assert_eq!(s.language, "en", "English unless chosen");
         assert!(!s.gpu_rendering, "software unless chosen");
+        assert_eq!(s.theme, None, "dark unless chosen");
         let _ = std::fs::remove_dir_all(path.parent().unwrap());
     }
 
@@ -717,6 +740,7 @@ mod tests {
             visualizer: false,
             run_in_background: Some(true),
             language: "pt-BR".into(),
+            theme: Some(Theme::Light),
             ..Settings::default()
         };
         s.eq[0] = 6.5;
@@ -834,6 +858,33 @@ mod tests {
         local.gpu_rendering = true;
         let next = apply_import(&local, import_json(&export_json(&sample())).unwrap(), true);
         assert!(next.gpu_rendering);
+    }
+
+    #[test]
+    fn an_unknown_theme_does_not_lose_the_settings() {
+        for theme in [r#""solarized""#, "7", "null"] {
+            let s: Settings =
+                serde_json::from_str(&format!(r#"{{"preset":"Movies","theme":{theme}}}"#)).unwrap();
+            assert_eq!((s.preset.as_str(), s.theme), ("Movies", None), "{theme}");
+        }
+        let s: Settings = serde_json::from_str(r#"{"theme":"light"}"#).unwrap();
+        assert_eq!(s.theme, Some(Theme::Light));
+    }
+
+    #[test]
+    fn import_changes_the_theme_only_if_the_file_has_one() {
+        let mut file = sample();
+        let mut local = sample();
+        file.theme = Some(Theme::Dark);
+        let next = apply_import(&local, import_json(&export_json(&file)).unwrap(), true);
+        assert_eq!(next.theme, Some(Theme::Dark));
+
+        // From before there were themes.
+        let mut value: serde_json::Value = serde_json::from_str(&export_json(&file)).unwrap();
+        value["settings"].as_object_mut().unwrap().remove("theme");
+        local.theme = Some(Theme::Light);
+        let next = apply_import(&local, import_json(&value.to_string()).unwrap(), true);
+        assert_eq!(next.theme, Some(Theme::Light));
     }
 
     #[test]

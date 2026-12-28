@@ -133,19 +133,13 @@ const EffectSlider = memo(function EffectSlider({ label, value, onChange, disabl
                 {/* Filled portion of the track */}
                 <div
                     className="effect-slider__fill"
-                    style={{
-                        width: `${value}%`,
-                        opacity: disabled ? 0.3 : 1,
-                    }}
+                    style={{ width: `${value}%` }}
                 />
 
                 {/* Draggable thumb */}
                 <div
                     className="effect-slider__thumb"
-                    style={{
-                        left: `${value}%`,
-                        opacity: disabled ? 0.3 : 1,
-                    }}
+                    style={{ left: `${value}%` }}
                 />
             </div>
 

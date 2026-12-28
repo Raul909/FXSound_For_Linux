@@ -49,6 +49,7 @@ Exact commands for each distro are on the [download page](https://fxsound-linux.
 - Microphone noise suppression for calls, in four modes like Discord's: Off, Light, Standard (RNNoise) and Voice isolation, plus Auto volume and Hear yourself.
 - Follows your output device and hot-plugged headphones. Volume keys keep working.
 - Keeps running from the tray with its window closed, and can start at login.
+- A dark and a light theme.
 - English, Deutsch, Español, Français, Italiano, Polski, Português (Brasil), Türkçe, Русский, Українська, 日本語 and 简体中文.
 - No account, no ads, no telemetry.
 

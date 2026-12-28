@@ -33,7 +33,7 @@ mod voice;
 
 use audio::{AudioEngine, EFFECT_NAMES};
 use pulse::{AudioService, RoutingStatus};
-use settings::{CustomPreset, Settings, SettingsStore};
+use settings::{CustomPreset, Settings, SettingsStore, Theme};
 
 /// The window's label in `tauri.conf.json`.
 const MAIN_WINDOW: &str = "main";
@@ -544,6 +544,15 @@ fn set_run_in_background(state: State<AppState>, enabled: bool) {
         .update(|s| s.run_in_background = Some(enabled));
 }
 
+/// Switch between the dark and the light theme. The page changes its own
+/// colours; this remembers the choice and brings GTK's parts in line.
+#[tauri::command]
+fn set_theme(state: State<AppState>, theme: Theme) {
+    state.settings.update(|s| s.theme = Some(theme));
+    #[cfg(target_os = "linux")]
+    apply_gtk_theme(theme);
+}
+
 /// Switch the interface language; the tray menu follows at once.
 #[tauri::command]
 fn set_language(state: State<AppState>, language: String) -> Result<(), String> {
@@ -774,6 +783,11 @@ async fn import_settings(
         imported = s.clone();
     });
     sync_mic(&app, Duration::ZERO);
+    #[cfg(target_os = "linux")]
+    {
+        let theme = imported.theme.unwrap_or_default();
+        let _ = app.run_on_main_thread(move || apply_gtk_theme(theme));
+    }
     // Power and language also show in the tray menu.
     apply_power(&app, imported.powered);
     if let Some(tray) = state.tray.get() {
@@ -829,7 +843,22 @@ fn show_window(app: &AppHandle) {
     // leave a note for the next launch (cleared by `ui_ready`).
     let state = app.state::<AppState>();
     graphics::arm(state.graphics, state.config_dir.as_deref());
-    match WebviewWindowBuilder::from_config(app, config).and_then(|b| b.build()) {
+    let theme = state
+        .settings
+        .get()
+        .and_then(|s| s.theme)
+        .unwrap_or_default();
+    #[cfg(target_os = "linux")]
+    apply_gtk_theme(theme);
+    // Set before the page draws: the settings only reach it a moment later,
+    // and until then a light window would flash dark.
+    let page_theme = match theme {
+        Theme::Dark => "document.documentElement.dataset.theme = 'dark'",
+        Theme::Light => "document.documentElement.dataset.theme = 'light'",
+    };
+    match WebviewWindowBuilder::from_config(app, config)
+        .and_then(|b| b.initialization_script(page_theme).build())
+    {
         Ok(window) => {
             #[cfg(target_os = "linux")]
             {
@@ -841,6 +870,29 @@ fn show_window(app: &AppHandle) {
             let _ = window.set_focus();
         }
         Err(e) => log::error!("Could not open the window: {e}"),
+    }
+}
+
+/// Give the parts of the window that GTK draws, not the page, the same theme:
+/// the title bar (on Wayland) and the lists that the selectors open. Must run
+/// on the main thread.
+#[cfg(target_os = "linux")]
+fn apply_gtk_theme(theme: Theme) {
+    use gtk::prelude::*;
+    let Some(gtk_settings) = gtk::Settings::default() else {
+        return;
+    };
+    gtk_settings.set_gtk_application_prefer_dark_theme(theme == Theme::Dark);
+    // A dark desktop theme such as Yaru-dark has no light variant of its own;
+    // Yaru has both.
+    if theme == Theme::Light {
+        let name = gtk_settings.gtk_theme_name().unwrap_or_default();
+        if let Some(both) = ["-dark", "-Dark"]
+            .iter()
+            .find_map(|suffix| name.strip_suffix(suffix))
+        {
+            gtk_settings.set_gtk_theme_name(Some(both));
+        }
     }
 }
 
@@ -1110,6 +1162,7 @@ pub fn run() {
             get_visualizer_data,
             get_app_options,
             set_visualizer,
+            set_theme,
             set_run_in_background,
             set_language,
             set_autostart,

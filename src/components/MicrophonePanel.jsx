@@ -142,7 +142,7 @@ export default function MicrophonePanel() {
                                 : <option value="">{off ? t("micOffDevice") : t("micNoDevice")}</option>}
                         </select>
                         <svg aria-hidden="true" className="dropdown__arrow" width="10" height="6" viewBox="0 0 10 6">
-                            <path d="M0 0l5 6 5-6z" fill={off || !devices.length ? "#444" : "#8a8a96"} />
+                            <path d="M0 0l5 6 5-6z" />
                         </svg>
                     </div>
                 </div>

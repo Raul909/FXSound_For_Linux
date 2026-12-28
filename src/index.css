@@ -1,8 +1,9 @@
 /* ============================================================
    FXSound for Linux — Global Styles
    ============================================================
-   Dark theme with one accent colour. Flat surfaces, no glows: the only
-   colour on screen marks what is on (power, fills, the spectrum).
+   A dark and a light theme with one accent colour. Flat surfaces, no
+   glows: the only colour on screen marks what is on (power, fills, the
+   spectrum).
    ============================================================ */
 
 /* Fonts are resolved locally — no webfont is fetched.
@@ -15,7 +16,14 @@
 
 /* ---- Design Tokens ---- */
 
+/* Every colour that differs between the themes is here, the spectrum's
+   included (Visualizer.jsx reads them). The names describe the dark theme,
+   the default: in the light one too, --bg-dark is the panel and --text-bright
+   the strongest text. */
+
 :root {
+  color-scheme: dark;
+
   --font-ui: 'Inter', 'Inter Variable', system-ui, -apple-system, 'Segoe UI',
              Cantarell, 'Noto Sans', 'DejaVu Sans', sans-serif;
 
@@ -28,6 +36,8 @@
   --border:       #1a1a25;
   --border-hover: #252535;
   --border-glow:  #2a2a3a;
+  --border-strong: #3a3a4c;
+  --divider:      #16161d;
 
   --text-dim:     #444;
   --text-muted:   #777;
@@ -36,12 +46,85 @@
 
   --accent:       #e63462;
   --accent-light: #f7546f;
+  /* The accent and error colours as text. */
+  --accent-text:  #e63462;
+  --error-text:   #f7546f;
 
   --green:        #28ca42;
+
+  --icon:         #8a8a96;
+  --icon-off:     #555;
+  --thumb:        #d8d8e0;
+  --thumb-hover:  #fff;
+  --bar-off:      #0d0d12;
+
+  --shadow-window: 0 24px 80px rgba(0, 0, 0, 0.8);
+  --shadow-menu:   0 16px 40px rgba(0, 0, 0, 0.6);
+  --shadow-thumb:  0 1px 3px rgba(0, 0, 0, 0.7);
 
   --radius-sm:    0.6rem;
   --radius-md:    1rem;
   --radius-lg:    1.6rem;
+}
+
+/* The website's paper and ink (landing/assets/site.css). The backend sets
+   data-theme before the page draws, App.jsx when it is switched. */
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --bg-deepest:   #e4e0d7;
+  --bg-deep:      #f0ede6;
+  --bg-dark:      #fbfaf7;
+  --bg-medium:    #f6f4ef;
+  --bg-elevated:  #fff;
+
+  --border:       #cbc6b9;
+  --border-hover: #aba596;
+  --border-glow:  #999384;
+  --border-strong: #827c6f;
+  --divider:      #e8e5dd;
+
+  --text-dim:     #6e6a63;
+  --text-muted:   #615e58;
+  --text-light:   #34343a;
+  --text-bright:  #121214;
+
+  /* A little deeper, for white text on it and for thin fills on paper. */
+  --accent:       #d62555;
+  --accent-light: #e63462;
+  --accent-text:  #c4194a;
+  --error-text:   #c4194a;
+
+  --green:        #1b7a33;
+
+  --icon:         #6b6964;
+  --icon-off:     #85817a;
+  --thumb:        #3c3c43;
+  --thumb-hover:  #121214;
+  --bar-off:      #bdb8aa;
+
+  --shadow-window: 0 12px 40px rgba(60, 50, 30, 0.16);
+  --shadow-menu:   0 12px 32px rgba(60, 50, 30, 0.2);
+  --shadow-thumb:  0 1px 2px rgba(60, 50, 30, 0.35);
+}
+
+/* What is switched off fades less than on black, where the same opacity
+   leaves more contrast to read by. */
+:root[data-theme="light"] .content--off,
+:root[data-theme="light"] .mic-panel__body--off > * {
+  opacity: 0.7;
+}
+
+:root[data-theme="light"] [aria-disabled="true"] > .eq-band__fill,
+:root[data-theme="light"] [aria-disabled="true"] > .eq-band__thumb,
+:root[data-theme="light"] [aria-disabled="true"] > .effect-slider__fill,
+:root[data-theme="light"] [aria-disabled="true"] > .effect-slider__thumb {
+  opacity: 0.6;
+}
+
+:root[data-theme="light"] .dropdown__select:disabled,
+:root[data-theme="light"] .header__brand {
+  opacity: 1;
 }
 
 /* ---- Scale ---- */
@@ -122,7 +205,7 @@ select option {
   background: var(--bg-dark);
   border-radius: var(--radius-lg);
   border: 1px solid var(--border);
-  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.8);
+  box-shadow: var(--shadow-window);
   overflow: hidden;
 }
 
@@ -155,7 +238,7 @@ select option {
 }
 
 .header__brand-fx {
-  color: var(--accent);
+  color: var(--accent-text);
   opacity: 1;
 }
 
@@ -195,7 +278,15 @@ select option {
 }
 
 .power-btn--off:hover {
-  border-color: #3a3a4c;
+  border-color: var(--border-strong);
+}
+
+.power-btn--on svg {
+  fill: #fff;
+}
+
+.power-btn--off svg {
+  fill: var(--icon-off);
 }
 
 .power-btn:focus-visible {
@@ -204,11 +295,77 @@ select option {
 }
 
 .header__dropdowns {
+  position: relative;
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 0.8rem;
+}
+
+
+/* ---- Theme switch ---- */
+
+/* On the first label's line, above the "⋯" button: it takes no room from
+   anything, and the Settings tab has none to spare. */
+.theme-switch {
+  position: absolute;
+  top: -0.8rem;
+  right: 0;
+  width: 3.6rem;
+  height: 1.8rem;
+  border-radius: 0.9rem;
+  border: 1px solid var(--border-hover);
+  background: var(--bg-deep);
+  cursor: pointer;
+  transition: border-color 0.2s;
+}
+
+/* Easier to hit than it is tall. */
+.theme-switch::before {
+  content: "";
+  position: absolute;
+  inset: -0.7rem -0.7rem -0.4rem;
+}
+
+.theme-switch:hover {
+  border-color: var(--border-strong);
+}
+
+.theme-switch__knob,
+.theme-switch__icon {
+  position: absolute;
+  top: 50%;
+  left: 0.2rem;
+}
+
+.theme-switch__knob {
+  width: 1.4rem;
+  height: 1.4rem;
+  margin-top: -0.7rem;
+  border-radius: 50%;
+  background: var(--thumb);
+  transition: transform 0.2s;
+}
+
+.theme-switch[aria-checked="true"] .theme-switch__knob,
+.theme-switch__icon--sun {
+  transform: translateX(1.6rem);
+}
+
+.theme-switch__icon {
+  width: 1rem;
+  height: 1rem;
+  margin: -0.5rem 0.2rem 0;
+  fill: var(--icon);
+  stroke: var(--icon);
+}
+
+/* The one in use, on the knob. */
+.theme-switch[aria-checked="false"] .theme-switch__icon--moon,
+.theme-switch[aria-checked="true"] .theme-switch__icon--sun {
+  fill: var(--bg-deep);
+  stroke: var(--bg-deep);
 }
 
 
@@ -264,6 +421,11 @@ select option {
   transform: translateY(-50%);
   pointer-events: none;
   transition: transform 0.2s ease;
+  fill: var(--icon);
+}
+
+.dropdown__select:disabled + .dropdown__arrow {
+  fill: var(--text-dim);
 }
 
 
@@ -377,6 +539,12 @@ select option {
   scrollbar-color: var(--border-hover) transparent;
 }
 
+/* The sound controls while bypassed. */
+.content--off {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
 /* Each tab fills the height it is given, and grows past it only to scroll. */
 .content > [role="tabpanel"] {
   flex: 1 0 auto;
@@ -399,7 +567,7 @@ select option {
   display: flex;
   justify-content: space-between;
   padding-top: 1.2rem;
-  border-top: 1px solid var(--bg-elevated);
+  border-top: 1px solid var(--divider);
 }
 
 .eq-footer__label {
@@ -484,14 +652,22 @@ select option {
   width: 1.8rem;
   height: 0.8rem;
   border-radius: 0.2rem;
-  background: #d8d8e0;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+  background: var(--thumb);
+  box-shadow: var(--shadow-thumb);
   z-index: 3;
   transition: background-color 0.15s;
 }
 
 .eq-band__track:hover .eq-band__thumb {
-  background: #fff;
+  background: var(--thumb-hover);
+}
+
+[aria-disabled="true"] > .eq-band__fill {
+  opacity: 0.15;
+}
+
+[aria-disabled="true"] > .eq-band__thumb {
+  opacity: 0.3;
 }
 
 .eq-band__freq {
@@ -559,13 +735,18 @@ select option {
   width: 1.2rem;
   height: 1.2rem;
   border-radius: 50%;
-  background: #d8d8e0;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+  background: var(--thumb);
+  box-shadow: var(--shadow-thumb);
   transition: background-color 0.15s;
 }
 
 .effect-slider:hover .effect-slider__thumb {
-  background: #fff;
+  background: var(--thumb-hover);
+}
+
+[aria-disabled="true"] > .effect-slider__fill,
+[aria-disabled="true"] > .effect-slider__thumb {
+  opacity: 0.3;
 }
 
 .effect-slider__value {
@@ -614,7 +795,7 @@ select option {
   align-items: center;
   gap: 1.6rem;
   padding: 0.5rem 0;
-  border-bottom: 1px solid var(--bg-elevated);
+  border-bottom: 1px solid var(--divider);
 }
 
 /* Settings has the most rows. Slightly tighter ones keep English and most
@@ -676,6 +857,7 @@ select option {
 }
 
 .switch:focus-visible,
+.theme-switch:focus-visible,
 .quit-btn:focus-visible,
 .settings-btn:focus-visible {
   outline: 2px solid var(--accent);
@@ -690,7 +872,7 @@ select option {
 .settings-panel__error {
   margin-top: 1rem;
   font-size: 1.05rem;
-  color: var(--accent-light);
+  color: var(--error-text);
 }
 
 .settings-panel__footer {
@@ -743,7 +925,7 @@ select option {
 }
 
 .option__desc--error {
-  color: var(--accent-light);
+  color: var(--error-text);
 }
 
 
@@ -807,7 +989,7 @@ select option {
 }
 
 .status-bar__text--error {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .status-bar__info {
@@ -915,7 +1097,7 @@ select option {
   background: var(--bg-elevated);
   border: 1px solid var(--border-hover);
   border-radius: var(--radius-md);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+  box-shadow: var(--shadow-menu);
 }
 
 .preset-menu__item {
@@ -945,7 +1127,7 @@ select option {
 }
 
 .preset-menu__item--danger {
-  color: var(--accent-light);
+  color: var(--error-text);
 }
 
 .preset-menu__form {
@@ -1008,7 +1190,7 @@ select option {
 }
 
 .preset-menu__notice--error {
-  color: var(--accent-light);
+  color: var(--error-text);
 }
 
 .preset-menu__hint {
@@ -1027,7 +1209,7 @@ select option {
   margin: 0.2rem 0 0.4rem;
   font-size: 1.05rem;
   line-height: 1.4;
-  color: var(--accent-light);
+  color: var(--error-text);
 }
 
 /* Its children are rows of the tab, like the switch above them. */
@@ -1248,7 +1430,7 @@ select option {
 
   .settings-panel__footer {
     padding-top: 0;
-    border-bottom: 1px solid var(--bg-elevated);
+    border-bottom: 1px solid var(--divider);
   }
 }
 

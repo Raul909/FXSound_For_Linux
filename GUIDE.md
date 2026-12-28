@@ -17,7 +17,7 @@
 - **Start at login** — in the background, without the window (`fxsound-linux --background`)
 - **12 languages** — English (default), Deutsch, Español, Français, Italiano, Polski, Português (Brasil), Türkçe, Русский, Українська, 日本語, 简体中文
 - **Battery friendly** — the visualizer pauses in silence and whenever the window is hidden or minimized, Wayland included, and can be switched off
-- **Authentic FXSound Dark UI** — black and red theme matching the original Windows app
+- **Dark and light themes** — FXSound's black and red look from the original Windows app, or a light one; the sun and moon switch at the top of the window changes between them
 - **Keyboard Accessible** — full keyboard navigation with ARIA roles on all sliders
 - **Native Linux App** — built with Tauri (Rust + React) for low resource usage
 
@@ -342,7 +342,7 @@ Microphone tab → **Process my microphone**. FXSound records your real micropho
 **Settings → Language.** English is the default. Translations live in `src/i18n.js` (window) and `src-tauri/src/tray.rs` (tray menu); corrections are welcome.
 
 **Can I change the visualizer colors or theme?**
-The app uses the authentic FXSound dark theme with red accents. Custom themes are not yet supported but are being considered for future releases.
+Click the sun and moon switch at the top right of the controls to change between the dark theme (the default) and the light one. FXSound remembers your choice. The title bar and the selectors' lists follow it where GTK draws them. Custom themes and colors are not supported; both themes are defined at the top of `src/index.css`.
 
 ---
 
