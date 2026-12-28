@@ -785,8 +785,11 @@ async fn import_settings(
     sync_mic(&app, Duration::ZERO);
     #[cfg(target_os = "linux")]
     {
-        let theme = imported.theme.unwrap_or_default();
-        let _ = app.run_on_main_thread(move || apply_gtk_theme(theme));
+        // Read when it runs: the switch may have been used in between.
+        let handle = app.clone();
+        let _ = app.run_on_main_thread(move || {
+            apply_gtk_theme(current_theme(&handle.state::<AppState>()));
+        });
     }
     // Power and language also show in the tray menu.
     apply_power(&app, imported.powered);
@@ -843,11 +846,7 @@ fn show_window(app: &AppHandle) {
     // leave a note for the next launch (cleared by `ui_ready`).
     let state = app.state::<AppState>();
     graphics::arm(state.graphics, state.config_dir.as_deref());
-    let theme = state
-        .settings
-        .get()
-        .and_then(|s| s.theme)
-        .unwrap_or_default();
+    let theme = current_theme(&state);
     #[cfg(target_os = "linux")]
     apply_gtk_theme(theme);
     // Set before the page draws: the settings only reach it a moment later,
@@ -873,25 +872,46 @@ fn show_window(app: &AppHandle) {
     }
 }
 
+/// The saved theme; dark until the user chooses.
+fn current_theme(state: &AppState) -> Theme {
+    state
+        .settings
+        .get()
+        .and_then(|s| s.theme)
+        .unwrap_or_default()
+}
+
 /// Give the parts of the window that GTK draws, not the page, the same theme:
 /// the title bar (on Wayland) and the lists that the selectors open. Must run
 /// on the main thread.
 #[cfg(target_os = "linux")]
 fn apply_gtk_theme(theme: Theme) {
     use gtk::prelude::*;
+    /// The desktop's dark theme, while its light sibling stands in for it.
+    static REPLACED: Mutex<Option<String>> = Mutex::new(None);
     let Some(gtk_settings) = gtk::Settings::default() else {
         return;
     };
+    let mut replaced = REPLACED.lock().unwrap_or_else(|e| e.into_inner());
     gtk_settings.set_gtk_application_prefer_dark_theme(theme == Theme::Dark);
-    // A dark desktop theme such as Yaru-dark has no light variant of its own;
-    // Yaru has both.
-    if theme == Theme::Light {
-        let name = gtk_settings.gtk_theme_name().unwrap_or_default();
-        if let Some(both) = ["-dark", "-Dark"]
-            .iter()
-            .find_map(|suffix| name.strip_suffix(suffix))
-        {
-            gtk_settings.set_gtk_theme_name(Some(both));
+    match theme {
+        // A dark desktop theme such as Yaru-dark has no light variant of its
+        // own: that is Yaru.
+        Theme::Light => {
+            let name = gtk_settings.gtk_theme_name().unwrap_or_default();
+            if let Some(light) = ["-dark", "-Dark"]
+                .iter()
+                .find_map(|suffix| name.strip_suffix(suffix))
+            {
+                gtk_settings.set_gtk_theme_name(Some(light));
+                *replaced = Some(name.to_string());
+            }
+        }
+        // Not every such sibling has a dark variant, so bring the theme back.
+        Theme::Dark => {
+            if let Some(name) = replaced.take() {
+                gtk_settings.set_gtk_theme_name(Some(&name));
+            }
         }
     }
 }
