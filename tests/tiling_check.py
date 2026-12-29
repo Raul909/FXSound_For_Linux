@@ -12,12 +12,13 @@ import numpy as np
 width, height, least = (int(a) for a in sys.argv[1:4])
 shot = np.frombuffer(sys.stdin.buffer.read(), np.uint8).reshape(height, width, 3).astype(int)
 
-# GTK draws its own light title bar where the compositor doesn't.
-light = shot.mean(axis=(1, 2)) > 110
-page = shot[int(np.argmin(light)):]
-
 # The page is #030305, darker where the panel casts its shadow; the panel is
-# brighter than both.
+# brighter than both. GTK draws its own title bar above the page where the
+# compositor doesn't: skip to the first row with the page's colour in the
+# margin left of the panel.
+margin = (shot[:, 8:12] - np.array([3, 3, 5]) <= 3).all(axis=(1, 2))
+page = shot[int(np.argmax(margin)):]
+
 ys, xs = np.nonzero((page - np.array([3, 3, 5]) > 3).any(axis=2))
 if not len(ys):
     sys.exit("nothing was drawn")

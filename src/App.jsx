@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useLayoutEffect, useCallback, useMemo } from "react";
 import { call, subscribe } from "./tauri";
 
 import { PRESETS, PRESET_EQ, PRESET_FX, EQ_BANDS, INITIAL_PRESET, APP_VERSION } from "./constants";
@@ -7,12 +7,16 @@ import EffectSlider from "./components/EffectSlider";
 import Visualizer from "./components/Visualizer";
 import SettingsPanel from "./components/SettingsPanel";
 import PresetMenu from "./components/PresetMenu";
+import ThemeSwitch from "./components/ThemeSwitch";
 import MicrophonePanel from "./components/MicrophonePanel";
 import { DEFAULT_LANGUAGE, I18nContext, translator } from "./i18n";
 
 // A built-in preset name. Checked as an own key, so one of your presets
 // called "constructor" or "toString" is never mistaken for a built-in one.
 const isBuiltIn = (name) => Object.prototype.hasOwnProperty.call(PRESET_EQ, name);
+
+// Dark unless light was chosen: the setting is null until then.
+const themeOf = (saved) => (saved === "light" ? "light" : "dark");
 
 const TABS = [
   { id: "eq", label: "tabEq" },
@@ -57,6 +61,11 @@ export default function App() {
   const [visualizer, setVisualizer] = useState(true);
   const [language, setLanguage] = useState(DEFAULT_LANGUAGE);
   const t = useMemo(() => translator(language), [language]);
+  // The backend has put the saved theme on the page before it was drawn.
+  const [theme, setTheme] = useState(() => themeOf(document.documentElement.dataset.theme));
+  useLayoutEffect(() => {
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
 
   /**
    * Bring the controls in line with settings the backend has already applied
@@ -72,6 +81,7 @@ export default function App() {
     setFx({ ...PRESET_FX.Flat, ...saved.effects });
     setVisualizer(saved.visualizer !== false);
     setLanguage(translator(saved.language).language);
+    setTheme(themeOf(saved.theme));
   }, []);
 
   // Restore the last session. The backend has already applied these values to
@@ -210,6 +220,12 @@ export default function App() {
     call("set_language", { language: code }).catch(console.error);
   }, []);
 
+  /** Switch between the dark and the light theme; remembered by the backend. */
+  const changeTheme = useCallback((next) => {
+    setTheme(next);
+    call("set_theme", { theme: next }).catch(console.error);
+  }, []);
+
   // ---------- Dropdown Data ----------
 
   // Configuration for the two dropdown selectors (preset + output device).
@@ -287,7 +303,7 @@ export default function App() {
               title={powered ? t("powerOff") : t("powerOn")}
               aria-pressed={powered}
             >
-              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill={powered ? "#fff" : "#555"}>
+              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24">
                 <path d="M13 3h-2v10h2V3zm4.83 2.17l-1.42 1.42C17.99 7.86 19 9.81 19 12c0 3.87-3.13 7-7 7s-7-3.13-7-7c0-2.19 1.01-4.14 2.58-5.42L6.17 5.17C4.23 6.82 3 9.26 3 12c0 4.97 4.03 9 9 9s9-4.03 9-9c0-2.74-1.23-5.18-3.17-6.83z" />
               </svg>
             </button>
@@ -320,7 +336,7 @@ export default function App() {
                       ))}
                     </select>
                     <svg aria-hidden="true" className="dropdown__arrow" width="10" height="6" viewBox="0 0 10 6">
-                      <path d="M0 0l5 6 5-6z" fill={disabled ? "#444" : "#8a8a96"} />
+                      <path d="M0 0l5 6 5-6z" />
                     </svg>
                   </div>
                   {id === "PRESET" && (
@@ -335,6 +351,7 @@ export default function App() {
                 </div>
               </div>
             ))}
+            <ThemeSwitch theme={theme} onChange={changeTheme} />
           </div>
         </div>
 
@@ -343,7 +360,7 @@ export default function App() {
             audio flows through FXSound then, and the window keeps its size. */}
         {audio.state === "error" && audio.hint
           ? <p className="notice" role="alert">{t.backend(audio.hint)}</p>
-          : <Visualizer powered={powered} enabled={visualizer} />}
+          : <Visualizer powered={powered} enabled={visualizer} theme={theme} />}
 
         {/* ---- Tab Buttons ---- */}
         <div className="tabs" role="tablist" aria-label={t("tabsLabel")}>
@@ -377,11 +394,7 @@ export default function App() {
         {/* The sound controls do nothing while bypassed; the microphone and
             the settings don't depend on it. */}
         <div
-          className={`content ${tab === "settings" || tab === "mic" ? "content--settings" : ""}`}
-          style={tab === "settings" || tab === "mic" ? undefined : {
-            opacity: powered ? 1 : 0.4,
-            pointerEvents: powered ? "auto" : "none",
-          }}
+          className={`content ${tab === "settings" || tab === "mic" ? "content--settings" : powered ? "" : "content--off"}`}
         >
           {/* Equalizer Tab */}
           {tab === "eq" && (
