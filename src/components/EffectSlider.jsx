@@ -1,5 +1,6 @@
-import { useRef, memo } from "react";
+import { memo } from "react";
 import { useT } from "../i18n";
+import { sliderHandlers } from "../slider";
 
 /**
  * A horizontal effect slider.
@@ -15,99 +16,11 @@ import { useT } from "../i18n";
  */
 const EffectSlider = memo(function EffectSlider({ label, value, onChange, disabled }) {
     const t = useT();
-    const trackRef = useRef(null);
-
-    // Convert a mouse X position to an effect value (0–100)
-    // Uses a cached rect to avoid layout thrashing during drag
-    function xToValueWithRect(mouseX, rect) {
-        const ratio = (mouseX - rect.left) / rect.width;
-        return Math.round(Math.max(0, Math.min(100, ratio * 100)));
-    }
-
-    // Handle keyboard interaction for accessibility
-    function handleKeyDown(event) {
-        if (disabled) return;
-
-        let newValue = value;
-        switch (event.key) {
-            case "ArrowRight":
-            case "ArrowUp":
-                newValue = Math.min(100, value + 5);
-                event.preventDefault();
-                break;
-            case "ArrowLeft":
-            case "ArrowDown":
-                newValue = Math.max(0, value - 5);
-                event.preventDefault();
-                break;
-            case "Home":
-                newValue = 0;
-                event.preventDefault();
-                break;
-            case "End":
-                newValue = 100;
-                event.preventDefault();
-                break;
-            case "PageUp":
-                newValue = Math.min(100, value + 10);
-                event.preventDefault();
-                break;
-            case "PageDown":
-                newValue = Math.max(0, value - 10);
-                event.preventDefault();
-                break;
-            default:
-                return;
-        }
-
-        if (newValue !== value) {
-            onChange(newValue);
-        }
-    }
-
-    // Handle drag interaction on the slider track
-    // Caches getBoundingClientRect on mousedown to prevent layout thrashing
-    function handleMouseDown(event) {
-        if (disabled) return;
-
-        const rect = trackRef.current.getBoundingClientRect();
-        let lastValue = xToValueWithRect(event.clientX, rect);
-        onChange(lastValue);
-
-        let rafId = null;
-        let latestClientX = event.clientX;
-
-        function handleMouseMove(moveEvent) {
-            latestClientX = moveEvent.clientX;
-            if (!rafId) {
-                rafId = requestAnimationFrame(() => {
-                    rafId = null;
-                    const newValue = xToValueWithRect(latestClientX, rect);
-                    if (newValue !== lastValue) {
-                        lastValue = newValue;
-                        onChange(newValue);
-                    }
-                });
-            }
-        }
-
-        function handleMouseUp() {
-            if (rafId) {
-                cancelAnimationFrame(rafId);
-                rafId = null;
-                const newValue = xToValueWithRect(latestClientX, rect);
-                if (newValue !== lastValue) {
-                    lastValue = newValue;
-                    onChange(newValue);
-                }
-            }
-            window.removeEventListener("mousemove", handleMouseMove);
-            window.removeEventListener("mouseup", handleMouseUp);
-        }
-
-        window.addEventListener("mousemove", handleMouseMove);
-        window.addEventListener("mouseup", handleMouseUp);
-    }
+    const handlers = sliderHandlers({
+        value, onChange, disabled,
+        min: 0, max: 100, step: 5, bigStep: 10,
+        fractionAt: (pointer, rect) => (pointer.clientX - rect.left) / rect.width,
+    });
 
     return (
         <div className="effect-slider">
@@ -116,9 +29,7 @@ const EffectSlider = memo(function EffectSlider({ label, value, onChange, disabl
 
             {/* Horizontal slider track */}
             <div
-                ref={trackRef}
-                onMouseDown={handleMouseDown}
-                onKeyDown={handleKeyDown}
+                {...handlers}
                 className="effect-slider__track"
                 style={{ cursor: disabled ? "default" : "pointer" }}
                 title={disabled ? t("powerOnToAdjust") : undefined}

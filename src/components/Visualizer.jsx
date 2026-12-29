@@ -44,7 +44,7 @@ function readPalette(ctx) {
 }
 
 // Drawing at the display's 60 Hz just repaints interpolation steps between
-// spectrum updates. WebKitGTK renders in software here (see lib.rs), where
+// spectrum updates. WebKitGTK renders in software by default (see graphics.rs), where
 // every frame costs real CPU: 30 fps looks the same and halves the drawing
 // work while music plays (#516).
 const FRAME_INTERVAL_MS = 1000 / 30;
@@ -64,7 +64,7 @@ const IDLE_POLL_INTERVAL_MS = 250;
 // Bars that hold still this long (a steady tone) go idle as silence does.
 const SETTLED_IDLE_MS = 500;
 // Frames drawn for this long, with no paint of the window in between, mean
-// the window is not on screen (see `get_visualizer_data` in lib.rs).
+// the window is not on screen (see `get_visualizer_data` in commands/sound.rs).
 const UNSEEN_AFTER_MS = 500;
 const UNSEEN_MIN_FRAMES = 4;
 // While unseen, draw a single frame this often to notice the window return.

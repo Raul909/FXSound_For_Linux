@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { call, subscribe } from "../tauri";
 import { useT } from "../i18n";
 import Option from "./Option";
+import Select from "./Select";
 
 const MODES = ["off", "light", "standard", "isolation"];
 
@@ -129,22 +130,17 @@ export default function MicrophonePanel() {
                     <div className="option__text">
                         <div className="option__label" id="mic-input-label">{t("micInput")}</div>
                     </div>
-                    <div className="dropdown__wrapper option__select option__select--wide">
-                        <select
-                            className="dropdown__select"
-                            value={status?.input ?? ""}
-                            onChange={(e) => call("set_mic_input", { source: e.target.value || null }).catch(console.error)}
-                            disabled={off || !devices.length}
-                            aria-labelledby="mic-input-label"
-                        >
-                            {devices.length
-                                ? devices.map((d) => <option key={d.name} value={d.name}>{d.description}</option>)
-                                : <option value="">{off ? t("micOffDevice") : t("micNoDevice")}</option>}
-                        </select>
-                        <svg aria-hidden="true" className="dropdown__arrow" width="10" height="6" viewBox="0 0 10 6">
-                            <path d="M0 0l5 6 5-6z" />
-                        </svg>
-                    </div>
+                    <Select
+                        className="option__select option__select--wide"
+                        value={status?.input ?? ""}
+                        onChange={(e) => call("set_mic_input", { source: e.target.value || null }).catch(console.error)}
+                        disabled={off || !devices.length}
+                        aria-labelledby="mic-input-label"
+                    >
+                        {devices.length
+                            ? devices.map((d) => <option key={d.name} value={d.name}>{d.description}</option>)
+                            : <option value="">{off ? t("micOffDevice") : t("micNoDevice")}</option>}
+                    </Select>
                 </div>
 
                 <Option
