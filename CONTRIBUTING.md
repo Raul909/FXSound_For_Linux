@@ -32,12 +32,16 @@ Merging to `main` redeploys the website (`.github/workflows/site.yml`), and the 
 
 | Path | What it is |
 |------|-----------|
-| `src/` | React frontend (UI, EQ sliders, effect sliders, visualizer) |
+| `src/App.jsx` | The window: its state, and how the parts below fit together |
+| `src/components/` | React components, one per file: the tabs, sliders, spectrum and switches |
 | `src/constants.js` | Presets, EQ band labels, effect definitions |
 | `src/i18n.js` | Interface languages (English is the default and fallback) |
 | `src-tauri/src/audio.rs` | Rust audio engine — EQ, effects, limiter, FFT |
 | `src-tauri/src/pulse.rs` | Audio routing: the FXSound device, capture and playback |
-| `src-tauri/src/lib.rs` | Tauri commands (the frontend ↔ backend IPC bridge), the window's lifecycle |
+| `src-tauri/src/mic.rs`, `voice.rs` | The FXSound Microphone: its device, and the noise removal |
+| `src-tauri/src/commands/` | Tauri commands (the frontend ↔ backend IPC bridge), one file per subject |
+| `src-tauri/src/settings.rs` | The saved settings, and the preset and configuration files |
+| `src-tauri/src/lib.rs`, `window.rs` | Starting up and shutting down; the window's lifecycle |
 | `src-tauri/src/tray.rs`, `autostart.rs` | Tray icon, running in the background, starting at login |
 | `src/index.css`, `src-tauri/src/theme.rs` | The dark and light themes: the page's colours, and the parts GTK draws |
 | `tests/` | End-to-end tests against real audio servers, the snap and the AppImage |
