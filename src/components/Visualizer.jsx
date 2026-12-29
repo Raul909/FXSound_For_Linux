@@ -10,29 +10,36 @@ const DESIGN_HEIGHT = 120;
 // Louder bars are stronger, in SHADES steps.
 const SHADES = 12;
 
+/** "#rrggbb" as [r, g, b]. */
+const toRgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+
+/** The solid colour that `front` makes at this opacity over `back`. */
+function blend(front, back, opacity) {
+    const under = toRgb(back);
+    const mixed = toRgb(front).map((c, i) => Math.round(under[i] + (c - under[i]) * opacity));
+    return `rgb(${mixed.join(", ")})`;
+}
+
 /**
- * The theme's colours (index.css), for the canvas. The bars are solid colours
- * already mixed with the background: a bar can then be drawn over part of
- * itself.
+ * The theme's colours (index.css), for the canvas. The bars are blended here,
+ * not drawn transparent: a bar can then be drawn over part of itself.
  */
 function readPalette(ctx) {
     const style = getComputedStyle(document.documentElement);
     // The canvas gives any solid colour back as #rrggbb.
-    const token = (name) => {
+    const colour = (name) => {
         ctx.fillStyle = style.getPropertyValue(name).trim();
         return ctx.fillStyle;
     };
-    const rgb = (name) => [1, 3, 5].map((i) => parseInt(token(name).slice(i, i + 2), 16));
-    const background = rgb("--bg-deep");
-    const accent = rgb("--accent");
+    const background = colour("--bg-deep");
+    const accent = colour("--accent");
     return {
-        background: token("--bg-deep"),
-        baseline: token("--border"),
-        off: token("--bar-off"),
-        bars: Array.from({ length: SHADES + 1 }, (_, i) => {
-            const alpha = 0.55 + (i / SHADES) * 0.45;
-            return `rgb(${background.map((c, j) => Math.round(c + (accent[j] - c) * alpha)).join(", ")})`;
-        }),
+        background,
+        baseline: colour("--border"),
+        off: colour("--bar-off"),
+        // From the quietest bar to the loudest.
+        bars: Array.from({ length: SHADES + 1 }, (_, shade) =>
+            blend(accent, background, 0.55 + (shade / SHADES) * 0.45)),
     };
 }
 
@@ -195,7 +202,8 @@ const Spectrum = React.memo(function Spectrum({ powered, theme }) {
         const scale = Math.min(scaleX, scaleY);
         const isPowered = poweredRef.current;
         const display = displayData.current;
-        const palette = (paletteRef.current ??= readPalette(ctx));
+        if (!paletteRef.current) paletteRef.current = readPalette(ctx);
+        const palette = paletteRef.current;
 
         // Narrow tiles combine adjacent bands without losing isolated peaks.
         const group = canvas.clientWidth < 560 ? 2 : 1;

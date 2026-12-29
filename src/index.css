@@ -16,10 +16,10 @@
 
 /* ---- Design Tokens ---- */
 
-/* Every colour that differs between the themes is here, the spectrum's
-   included (Visualizer.jsx reads them). The names describe the dark theme,
-   the default: in the light one too, --bg-dark is the panel and --text-bright
-   the strongest text. */
+/* Everything that differs between the themes is here, the spectrum's
+   colours included (Visualizer.jsx reads them). The names describe the dark
+   theme, the default: in the light one too, --bg-dark is the panel and
+   --text-bright the strongest text. */
 
 :root {
   color-scheme: dark;
@@ -61,6 +61,15 @@
   --shadow-window: 0 24px 80px rgba(0, 0, 0, 0.8);
   --shadow-menu:   0 16px 40px rgba(0, 0, 0, 0.6);
   --shadow-thumb:  0 1px 3px rgba(0, 0, 0, 0.7);
+
+  --brand-opacity: 0.8;
+
+  /* The opacity of what is switched off. */
+  --off-sound-tab: 0.4;
+  --off-mic-tab:   0.45;
+  --off-select:    0.6;
+  --off-eq-fill:   0.15;
+  --off-slider:    0.3;
 
   --radius-sm:    0.6rem;
   --radius-md:    1rem;
@@ -106,25 +115,15 @@
   --shadow-window: 0 12px 40px rgba(60, 50, 30, 0.16);
   --shadow-menu:   0 12px 32px rgba(60, 50, 30, 0.2);
   --shadow-thumb:  0 1px 2px rgba(60, 50, 30, 0.35);
-}
 
-/* What is switched off fades less than on black, where the same opacity
-   leaves more contrast to read by. */
-:root[data-theme="light"] .content--off,
-:root[data-theme="light"] .mic-panel__body--off > * {
-  opacity: 0.7;
-}
+  --brand-opacity: 1;
 
-:root[data-theme="light"] [aria-disabled="true"] > .eq-band__fill,
-:root[data-theme="light"] [aria-disabled="true"] > .eq-band__thumb,
-:root[data-theme="light"] [aria-disabled="true"] > .effect-slider__fill,
-:root[data-theme="light"] [aria-disabled="true"] > .effect-slider__thumb {
-  opacity: 0.6;
-}
-
-:root[data-theme="light"] .dropdown__select:disabled,
-:root[data-theme="light"] .header__brand {
-  opacity: 1;
+  /* Higher than on black, where a fainter control can still be read. */
+  --off-sound-tab: 0.7;
+  --off-mic-tab:   0.7;
+  --off-select:    1;
+  --off-eq-fill:   0.6;
+  --off-slider:    0.6;
 }
 
 /* ---- Scale ---- */
@@ -234,7 +233,7 @@ select option {
   font-weight: 700;
   color: var(--text-light);
   letter-spacing: 0.2rem;
-  opacity: 0.8;
+  opacity: var(--brand-opacity);
 }
 
 .header__brand-fx {
@@ -409,7 +408,7 @@ select option {
 .dropdown__select:disabled {
   cursor: default;
   color: var(--text-dim);
-  opacity: 0.6;
+  opacity: var(--off-select);
 }
 
 .dropdown__arrow {
@@ -541,7 +540,7 @@ select option {
 
 /* The sound controls while bypassed. */
 .content--off {
-  opacity: 0.4;
+  opacity: var(--off-sound-tab);
   pointer-events: none;
 }
 
@@ -663,11 +662,11 @@ select option {
 }
 
 [aria-disabled="true"] > .eq-band__fill {
-  opacity: 0.15;
+  opacity: var(--off-eq-fill);
 }
 
 [aria-disabled="true"] > .eq-band__thumb {
-  opacity: 0.3;
+  opacity: var(--off-slider);
 }
 
 .eq-band__freq {
@@ -746,7 +745,7 @@ select option {
 
 [aria-disabled="true"] > .effect-slider__fill,
 [aria-disabled="true"] > .effect-slider__thumb {
-  opacity: 0.3;
+  opacity: var(--off-slider);
 }
 
 .effect-slider__value {
@@ -1218,7 +1217,7 @@ select option {
 }
 
 .mic-panel__body--off > * {
-  opacity: 0.45;
+  opacity: var(--off-mic-tab);
 }
 
 .option--stack {

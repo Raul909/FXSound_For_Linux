@@ -286,6 +286,10 @@ export default function App() {
     audio.state === "error" ? "error"
       : audio.state === "running" && powered ? "active" : null;
 
+  // The sound controls do nothing while bypassed; the microphone and the
+  // settings don't depend on it.
+  const isSoundTab = tab === "eq" || tab === "fx";
+
   // ---------- Render ----------
 
   return (
@@ -391,11 +395,7 @@ export default function App() {
         </div>
 
         {/* ---- Tab Content ---- */}
-        {/* The sound controls do nothing while bypassed; the microphone and
-            the settings don't depend on it. */}
-        <div
-          className={`content ${tab === "settings" || tab === "mic" ? "content--settings" : powered ? "" : "content--off"}`}
-        >
+        <div className={`content ${isSoundTab ? "" : "content--settings"} ${isSoundTab && !powered ? "content--off" : ""}`}>
           {/* Equalizer Tab */}
           {tab === "eq" && (
             <div id="panel-eq" role="tabpanel" aria-labelledby="tab-eq">

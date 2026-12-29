@@ -219,15 +219,15 @@ fi
 kill "$MUSIC" 2>/dev/null; wait "$MUSIC" 2>/dev/null
 
 echo; echo "=== 6c. Stopped while it is still starting (its window isn't up yet)"
-LEFT=0
+UNCLEAN=0
 for _ in 1 2 3 4 5; do
     start_app
     for _ in $(seq 1 500); do [ "$(sink_count fxsound_sink)" -gt 0 ] && break; sleep 0.02; done
     kill -TERM "$APP"
-    wait_for 6 sh -c "! kill -0 $APP 2>/dev/null" || LEFT=$((LEFT + 1))
-    [ "$(sink_count fxsound_sink)" -eq 0 ] || LEFT=$((LEFT + 1))
+    wait_for 6 sh -c "! kill -0 $APP 2>/dev/null" || UNCLEAN=$((UNCLEAN + 1))
+    [ "$(sink_count fxsound_sink)" -eq 0 ] || UNCLEAN=$((UNCLEAN + 1))
 done
-expect "it always cleans up (5 tries)" [ "$LEFT" -eq 0 ]
+expect "it always cleans up (5 tries)" [ "$UNCLEAN" -eq 0 ]
 
 echo; echo "=== 7. Crash, then relaunch"
 pactl set-default-sink hw_speakers
