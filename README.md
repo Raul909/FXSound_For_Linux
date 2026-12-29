@@ -21,7 +21,7 @@ A 10-band EQ, bass boost, surround and presets for every app, and a cleaner voic
 <p align="center">
   <img src="docs/screenshots/equalizer.png" width="32%" alt="The Equalizer tab: ten faders on the Music preset under a live spectrum">
   <img src="docs/screenshots/effects.png" width="32%" alt="The Effects tab: Fidelity, Ambiance, Dynamic Boost, 3D Surround and HyperBass">
-  <img src="docs/screenshots/microphone.png" width="32%" alt="The Microphone tab: noise suppression modes from Off to Voice isolation, with live meters">
+  <img src="docs/screenshots/microphone-light.png" width="32%" alt="The Microphone tab in the light theme: noise suppression modes from Off to Voice isolation, with live meters">
 </p>
 
 FXSound adds an output device called **FXSound** and makes it the default, so everything your desktop plays (the browser, your music player, games, calls) goes through its equalizer and effects on the way to your speakers or headphones. Switch on the microphone and it also adds an **FXSound Microphone**: your voice with the background noise taken out, for Discord, Zoom, Meet and every other app. Quit it and your audio is back exactly as it was.
@@ -50,6 +50,7 @@ Exact commands for each distro are on the [download page](https://fxsound-linux.
 - Microphone noise suppression for calls, in four modes like Discord's: Off, Light, Standard (RNNoise) and Voice isolation, plus Auto volume and Hear yourself.
 - Follows your output device and hot-plugged headphones. Volume keys keep working.
 - Keeps running from the tray with its window closed, and can start at login.
+- A dark and a light theme.
 - English, Deutsch, Español, Français, Italiano, Polski, Português (Brasil), Türkçe, Русский, Українська, 日本語 and 简体中文.
 - No account, no ads, no telemetry.
 

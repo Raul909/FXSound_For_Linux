@@ -46,6 +46,14 @@
   <developer_name>FXSound Linux Contributors</developer_name>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.7.0" date="2026-12-30">
+      <description>
+        <p>A light theme. The sun and moon switch at the top of the window changes between dark and light, and FXSound remembers your choice. Dark stays the default.</p>
+        <p>The window can be drawn on the graphics card (Settings, GPU rendering). It is off by default, and FXSound goes back to software by itself if the window doesn't start that way.</p>
+        <p>Fixed: stopping FXSound while it was still starting, such as by logging out, could leave the computer without sound until FXSound was opened again.</p>
+        <p>There is no Flatpak from this release on. The Snap, deb, rpm and AppImage packages stay.</p>
+      </description>
+    </release>
     <release version="1.6.0" date="2026-12-20">
       <description>
         <p>FXSound for Linux is now available as a Flatpak for any distribution, with PipeWire or PulseAudio. It runs without network access, and exports and imports go through the desktop's file chooser.</p>

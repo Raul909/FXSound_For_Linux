@@ -1,6 +1,6 @@
 name: fxsound-linux
 base: core22
-version: '1.6.0'
+version: '1.7.0'
 title: FXSound for Linux
 summary: Equalizer, bass boost and microphone noise suppression for Linux
 description: |
@@ -24,6 +24,7 @@ description: |
     your browser use it without setup.
   * Follows your speakers and headphones; volume keys keep working
   * Runs from the system tray with its window closed, and can start at login
+  * A dark and a light theme
   * English, Deutsch, Español, Français, Italiano, Polski, Português
     (Brasil), Türkçe, Русский, Українська, 日本語 and 简体中文
   * No account, no ads, no telemetry
@@ -110,8 +111,8 @@ parts:
       curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path
       export PATH="$HOME/.cargo/bin:$PATH"
 
-      # Install Node.js 20
-      curl -fsSL https://deb.nodesource.com/setup_20.x | bash -
+      # Install Node.js 24
+      curl -fsSL https://deb.nodesource.com/setup_24.x | bash -
       apt-get install -y nodejs
 
       # Build frontend + Tauri binary (the snap needs no .deb/.rpm/AppImage)

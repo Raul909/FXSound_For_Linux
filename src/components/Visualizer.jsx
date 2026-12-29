@@ -7,16 +7,35 @@ const BAR_COUNT = 64;
 // bar heights (0-100) are in pixels of it. Anything drawn scales from here.
 const DESIGN_WIDTH = 456;
 const DESIGN_HEIGHT = 120;
-// Solid colours, already mixed with the background: a bar can then be drawn
-// over part of itself. Louder bars are brighter, in SHADES steps.
-const BACKGROUND = "#050507"; // --bg-deep
-const BASELINE = "#1a1a25";
-const overBackground = ([r, g, b], alpha) =>
-    `rgb(${[r - 5, g - 5, b - 7].map((c, i) => Math.round([5, 5, 7][i] + c * alpha)).join(", ")})`;
+// Louder bars are stronger, in SHADES steps.
 const SHADES = 12;
-const BAR_COLOURS = Array.from({ length: SHADES + 1 }, (_, i) =>
-    overBackground([230, 52, 98], 0.55 + (i / SHADES) * 0.45));
-const BAR_OFF = overBackground([30, 30, 42], 0.3);
+
+/**
+ * The theme's colours (index.css), for the canvas. The bars are solid colours
+ * already mixed with the background: a bar can then be drawn over part of
+ * itself.
+ */
+function readPalette(ctx) {
+    const style = getComputedStyle(document.documentElement);
+    // The canvas gives any solid colour back as #rrggbb.
+    const token = (name) => {
+        ctx.fillStyle = style.getPropertyValue(name).trim();
+        return ctx.fillStyle;
+    };
+    const rgb = (name) => [1, 3, 5].map((i) => parseInt(token(name).slice(i, i + 2), 16));
+    const background = rgb("--bg-deep");
+    const accent = rgb("--accent");
+    return {
+        background: token("--bg-deep"),
+        baseline: token("--border"),
+        off: token("--bar-off"),
+        bars: Array.from({ length: SHADES + 1 }, (_, i) => {
+            const alpha = 0.55 + (i / SHADES) * 0.45;
+            return `rgb(${background.map((c, j) => Math.round(c + (accent[j] - c) * alpha)).join(", ")})`;
+        }),
+    };
+}
+
 // Drawing at the display's 60 Hz just repaints interpolation steps between
 // spectrum updates. WebKitGTK renders in software here (see lib.rs), where
 // every frame costs real CPU: 30 fps looks the same and halves the drawing
@@ -76,8 +95,9 @@ const SUPPORTS_ROUND_RECT =
  *
  * Props:
  *   powered — when false, bars fall to the floor and polling stops
+ *   theme   — "dark" or "light": its colours are read again when it changes
  */
-const Spectrum = React.memo(function Spectrum({ powered }) {
+const Spectrum = React.memo(function Spectrum({ powered, theme }) {
     const canvasRef = useRef(null);
     const targetData = useRef(new Float32Array(BAR_COUNT));
     const fallSpeed = useRef(new Float32Array(BAR_COUNT));
@@ -86,7 +106,7 @@ const Spectrum = React.memo(function Spectrum({ powered }) {
     // Called when power comes back on, to leave the idle state at once.
     const wakeRef = useRef(null);
     // Forces a repaint after something other than bar movement changed the
-    // picture (power toggle, canvas resize).
+    // picture (power toggle, theme switch, canvas resize).
     const needsRepaintRef = useRef(true);
 
     useEffect(() => {
@@ -94,6 +114,14 @@ const Spectrum = React.memo(function Spectrum({ powered }) {
         needsRepaintRef.current = true;
         wakeRef.current?.();
     }, [powered]);
+
+    // Read when next painting, once the new theme is on the page.
+    const paletteRef = useRef(null);
+    useEffect(() => {
+        paletteRef.current = null;
+        needsRepaintRef.current = true;
+        wakeRef.current?.();
+    }, [theme]);
 
     // What is on the canvas now: each bar's top edge and colour, in device
     // pixels. Null after anything that invalidates the whole picture.
@@ -167,19 +195,21 @@ const Spectrum = React.memo(function Spectrum({ powered }) {
         const scale = Math.min(scaleX, scaleY);
         const isPowered = poweredRef.current;
         const display = displayData.current;
+        const palette = (paletteRef.current ??= readPalette(ctx));
 
         // Narrow tiles combine adjacent bands without losing isolated peaks.
         const group = canvas.clientWidth < 560 ? 2 : 1;
         const count = BAR_COUNT / group;
-        // Power off greys the bars, and a resize empties the canvas.
+        // Power off greys the bars, a theme changes every colour, and a
+        // resize empties the canvas.
         if (needsRepaintRef.current || drawnRef.current?.length !== count) drawnRef.current = null;
         needsRepaintRef.current = false;
         if (drawnRef.current === null) {
             drawnRef.current = Array.from({ length: count }, () => ({ top: h, shade: -1 }));
-            ctx.fillStyle = BACKGROUND;
+            ctx.fillStyle = palette.background;
             ctx.fillRect(0, 0, w, h);
             const line = Math.max(1, Math.round(scale));
-            ctx.fillStyle = BASELINE;
+            ctx.fillStyle = palette.baseline;
             ctx.fillRect(0, h - line, w, line);
         }
 
@@ -200,9 +230,9 @@ const Spectrum = React.memo(function Spectrum({ powered }) {
             // corners if only the height changed, or all of it in a new shade.
             const from = Math.min(top, was.top);
             const to = shade === was.shade ? Math.min(h, Math.max(top, was.top) + radius) : h;
-            ctx.fillStyle = BACKGROUND;
+            ctx.fillStyle = palette.background;
             ctx.fillRect(x, from, barW, to - from);
-            ctx.fillStyle = isPowered ? BAR_COLOURS[shade] : BAR_OFF;
+            ctx.fillStyle = isPowered ? palette.bars[shade] : palette.off;
             if (SUPPORTS_ROUND_RECT && radius > 0 && to - top >= radius) {
                 ctx.beginPath();
                 ctx.roundRect(x, top, barW, radius, [radius, radius, 0, 0]);
@@ -440,8 +470,9 @@ const Spectrum = React.memo(function Spectrum({ powered }) {
  * Props:
  *   powered — processing on (bars) or bypassed (bars fall)
  *   enabled — the Settings tab's "Visualizer" option
+ *   theme   — "dark" or "light"
  */
-const Visualizer = React.memo(function Visualizer({ powered, enabled = true }) {
+const Visualizer = React.memo(function Visualizer({ powered, enabled = true, theme }) {
     const t = useT();
     if (!enabled) {
         return (
@@ -451,7 +482,7 @@ const Visualizer = React.memo(function Visualizer({ powered, enabled = true }) {
             </div>
         );
     }
-    return <Spectrum powered={powered} />;
+    return <Spectrum powered={powered} theme={theme} />;
 });
 
 export default Visualizer;

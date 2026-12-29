@@ -1,0 +1,27 @@
+name: Build Snap
+description: Build the Snap in LXD for smoke tests and store releases
+outputs:
+  snap:
+    description: Path to the built Snap
+    value: ${{ steps.build.outputs.snap }}
+runs:
+  using: composite
+  steps:
+    - uses: canonical/setup-lxd@v1
+      with:
+        channel: latest/stable
+    - id: build
+      shell: bash
+      env:
+        SNAPCRAFT_BUILD_INFO: '1'
+        SNAPCRAFT_IMAGE_INFO: '{"build_url":"${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"}'
+      run: |
+        sudo snap install snapcraft --classic
+        snapcraft pack --use-lxd
+        shopt -s nullglob
+        snaps=(*.snap)
+        if (( ${#snaps[@]} != 1 )); then
+          echo "::error::Expected one Snap, found ${#snaps[@]}"
+          exit 1
+        fi
+        echo "snap=${snaps[0]}" >> "$GITHUB_OUTPUT"
