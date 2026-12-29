@@ -39,6 +39,7 @@ Merging to `main` redeploys the website (`.github/workflows/site.yml`), and the 
 | `src-tauri/src/pulse.rs` | Audio routing: the FXSound device, capture and playback |
 | `src-tauri/src/lib.rs` | Tauri commands (the frontend ↔ backend IPC bridge), the window's lifecycle |
 | `src-tauri/src/tray.rs`, `autostart.rs` | Tray icon, running in the background, starting at login |
+| `src/index.css`, `src-tauri/src/theme.rs` | The dark and light themes: the page's colours, and the parts GTK draws |
 | `tests/` | End-to-end tests against real audio servers, the snap and the AppImage |
 | `landing/` | Marketing site deployed to Cloudflare Pages |
 | `web/engine/` | `audio.rs` built for WebAssembly, so the website's EQ Lab runs the app's own engine (`scripts/build-web-engine.sh`) |
