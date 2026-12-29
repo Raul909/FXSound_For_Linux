@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [1.7.0] - 2026-12-28
+## [1.7.0] - 2026-12-30
 
 ### Added
 - **A light theme.** The sun and moon switch at the top right of the controls changes between dark and light at once, spectrum included. Dark stays the default and its colours are unchanged. The choice is remembered, and a light window opens light, without a dark flash first. The title bar and the lists that the selectors open are drawn by GTK, and now follow FXSound's theme instead of the desktop's: with the dark theme on a light desktop, they are now dark too. The theme is part of an exported configuration; importing a file saved before there were themes keeps the one in use.
