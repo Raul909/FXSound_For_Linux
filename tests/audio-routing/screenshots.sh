@@ -73,10 +73,16 @@ tab() { xdotool mousemove $((X + WIDTH * $1 / 1000)) $((Y + HEIGHT * 455 / 1000)
 tab 385
 import -window "$WIN" "$OUT/raw-effects.png"
 # Someone talking into the microphone, so its meters show a voice.
-( for _ in 1 2 3; do paplay --device=mic_feed "$HERE/../../src-tauri/tests/fixtures/speech-48k.wav"; done ) & TALK=$!
+( for _ in 1 2 3 4 5; do paplay --device=mic_feed "$HERE/../../src-tauri/tests/fixtures/speech-48k.wav"; done ) & TALK=$!
 tab 615
 sleep 2
 import -window "$WIN" "$OUT/raw-mic.png"
+# The same in the light theme, then back: the switch is at 461,40 of 520x690.
+# The pointer goes back to the tab, or the switch's tooltip would be in it.
+theme_switch() { xdotool mousemove $((X + WIDTH * 461 / 520)) $((Y + HEIGHT * 40 / 690)) click 1; tab 615; }
+theme_switch
+import -window "$WIN" "$OUT/raw-mic-light.png"
+theme_switch
 kill "$TALK" 2>/dev/null
 tab 846
 import -window "$WIN" "$OUT/raw-settings.png"
@@ -84,4 +90,4 @@ import -window "$WIN" "$OUT/raw-settings.png"
 kill "$PLAY" 2>/dev/null
 kill -TERM "$APP"; wait "$APP" 2>/dev/null
 kill "$WATCHER" 2>/dev/null
-echo "Saved raw-eq.png, raw-effects.png, raw-mic.png and raw-settings.png in $OUT (${WIDTH}x${HEIGHT})"
+echo "Saved raw-eq.png, raw-effects.png, raw-mic.png, raw-mic-light.png and raw-settings.png in $OUT (${WIDTH}x${HEIGHT})"

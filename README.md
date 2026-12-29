@@ -21,7 +21,7 @@ A 10-band EQ, bass boost, surround and presets for every app, and a cleaner voic
 <p align="center">
   <img src="docs/screenshots/equalizer.png" width="32%" alt="The Equalizer tab: ten faders on the Music preset under a live spectrum">
   <img src="docs/screenshots/effects.png" width="32%" alt="The Effects tab: Fidelity, Ambiance, Dynamic Boost, 3D Surround and HyperBass">
-  <img src="docs/screenshots/microphone.png" width="32%" alt="The Microphone tab: noise suppression modes from Off to Voice isolation, with live meters">
+  <img src="docs/screenshots/microphone-light.png" width="32%" alt="The Microphone tab in the light theme: noise suppression modes from Off to Voice isolation, with live meters">
 </p>
 
 FXSound adds an output device called **FXSound** and makes it the default, so everything your desktop plays (the browser, your music player, games, calls) goes through its equalizer and effects on the way to your speakers or headphones. Switch on the microphone and it also adds an **FXSound Microphone**: your voice with the background noise taken out, for Discord, Zoom, Meet and every other app. Quit it and your audio is back exactly as it was.
