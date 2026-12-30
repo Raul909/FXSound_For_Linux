@@ -1172,7 +1172,7 @@ pub(crate) fn client_proplist() -> Result<Proplist, String> {
     let mut props = Proplist::new().ok_or("could not create a property list")?;
     let _ = props.set_str("application.name", APP_NAME);
     let _ = props.set_str("application.id", "com.fxsound.linux");
-    let _ = props.set_str("application.icon_name", "com.fxsound.linux");
+    let _ = props.set_str("application.icon_name", "fxsound-linux");
     Ok(props)
 }
 
