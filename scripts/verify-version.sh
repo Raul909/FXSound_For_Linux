@@ -76,8 +76,8 @@ check "snapcraft.yaml" snap/snapcraft.yaml \
     "$(grep -m1 '^version:' snap/snapcraft.yaml | grep -oE '[0-9]+\.[0-9]+\.[0-9]+')"
 # AppStream: the newest <release> must be this version or software centres
 # show the wrong changelog.
-check "metainfo.xml (latest release)" com.fxsound.linux.metainfo.xml \
-    "$(grep -m1 '<release version=' com.fxsound.linux.metainfo.xml | sed 's/.*version="\([^"]*\)".*/\1/')"
+check "metainfo.xml (latest release)" packaging/com.fxsound.linux.metainfo.xml \
+    "$(grep -m1 '<release version=' packaging/com.fxsound.linux.metainfo.xml | sed 's/.*version="\([^"]*\)".*/\1/')"
 
 echo "🌐 Website & docs..."
 # These hardcode release asset filenames. If they lag, every download button

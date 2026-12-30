@@ -18,13 +18,19 @@
       <li>Keeps running from the system tray with its window closed, and can start at login</li>
       <li>Save your own presets and share them as a file or a link</li>
       <li>Microphone noise suppression for calls, from Light to Voice isolation, with Auto volume</li>
+      <li>A dark and a light theme</li>
       <li>In English, German, Spanish, French, Italian, Polish, Brazilian Portuguese, Turkish, Russian, Ukrainian, Japanese and Simplified Chinese</li>
     </ul>
     <p>
       FXSound adds an output device called "FXSound", makes it the default and plays the processed sound on your real speakers or headphones. It works with PipeWire and PulseAudio.
     </p>
+    <p>
+      An independent project inspired by FXSound for Windows, not affiliated with FXSound Ltd.
+    </p>
   </description>
-  <launchable type="desktop-id">com.fxsound.linux.desktop</launchable>
+  <launchable type="desktop-id">fxsound-linux.desktop</launchable>
+  <!-- Without the package's name, GNOME Software's Uninstall button does nothing. -->
+  <pkgname>fxsound-linux</pkgname>
   <url type="homepage">https://fxsound-linux.pages.dev/</url>
   <url type="help">https://fxsound-linux.pages.dev/help/</url>
   <url type="bugtracker">https://github.com/Raul909/FXSound_For_Linux/issues</url>

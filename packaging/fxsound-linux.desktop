@@ -2,8 +2,8 @@
 Name=FXSound for Linux
 Comment=Audio enhancer with 10-band EQ and effects
 Exec=fxsound-linux
-Icon=com.fxsound.linux
+StartupWMClass=fxsound-linux
+Icon=fxsound-linux
 Type=Application
 Categories=AudioVideo;Audio;Mixer;
 Terminal=false
-StartupNotify=true
