@@ -2,6 +2,15 @@ import React, { useEffect, useState, useCallback } from "react";
 import { call } from "../tauri";
 import { LANGUAGES, useT } from "../i18n";
 import Option from "./Option";
+import Select from "./Select";
+
+/** Why the GPU option is in the state it is: a key in i18n.js, or null. */
+function gpuNote(options) {
+    if (!options) return null;
+    if (options.gpuEnv) return "gpuEnv";
+    if (options.gpuFailed) return "gpuFailed";
+    return options.gpu === options.gpuInUse ? null : "gpuRestart";
+}
 
 /**
  * App options: the interface language, the visualizer, running in the
@@ -88,17 +97,14 @@ export default function SettingsPanel({ visualizer, onVisualizerChange, language
             .catch((err) => setFileNotice({ kind: "error", text: fileError(err) }))
             .finally(() => setFileBusy(false));
     }, [onImported, dialogText, fileError]);
+
     const setGpu = useCallback((enabled) => {
         setOptions((o) => ({ ...o, gpu: enabled, gpuFailed: false }));
         call("set_gpu_rendering", { enabled }).catch(console.error);
     }, []);
 
     const reopenHint = options?.tray ? t("reopenTray") : t("reopenMenu");
-    // Why the GPU option is in the state it is, after its description.
-    const gpuNote = !options ? ""
-        : options.gpuEnv ? t("gpuEnv")
-            : options.gpuFailed ? t("gpuFailed")
-                : options.gpu !== options.gpuInUse ? t("gpuRestart") : "";
+    const note = gpuNote(options);
 
     return (
         <div id="panel-settings" role="tabpanel" aria-labelledby="tab-settings">
@@ -107,22 +113,17 @@ export default function SettingsPanel({ visualizer, onVisualizerChange, language
                     <div className="option__label" id="opt-language-label">{t("language")}</div>
                     <div className="option__desc" id="opt-language-desc">{t("languageDesc")}</div>
                 </div>
-                <div className="dropdown__wrapper option__select">
-                    <select
-                        className="dropdown__select"
-                        value={language}
-                        onChange={(e) => onLanguageChange(e.target.value)}
-                        aria-labelledby="opt-language-label"
-                        aria-describedby="opt-language-desc"
-                    >
-                        {LANGUAGES.map(({ code, name }) => (
-                            <option key={code} value={code} lang={code}>{name}</option>
-                        ))}
-                    </select>
-                    <svg aria-hidden="true" className="dropdown__arrow" width="10" height="6" viewBox="0 0 10 6">
-                        <path d="M0 0l5 6 5-6z" />
-                    </svg>
-                </div>
+                <Select
+                    className="option__select"
+                    value={language}
+                    onChange={(e) => onLanguageChange(e.target.value)}
+                    aria-labelledby="opt-language-label"
+                    aria-describedby="opt-language-desc"
+                >
+                    {LANGUAGES.map(({ code, name }) => (
+                        <option key={code} value={code} lang={code}>{name}</option>
+                    ))}
+                </Select>
             </div>
             <Option
                 id="opt-visualizer"
@@ -175,7 +176,7 @@ export default function SettingsPanel({ visualizer, onVisualizerChange, language
             <Option
                 id="opt-gpu"
                 label={t("gpu")}
-                description={gpuNote ? `${t("gpuDesc")} ${gpuNote}` : t("gpuDesc")}
+                description={note ? `${t("gpuDesc")} ${t(note)}` : t("gpuDesc")}
                 checked={!!options?.gpu}
                 onChange={setGpu}
                 disabled={!options}

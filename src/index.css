@@ -259,7 +259,7 @@ select option {
 }
 
 /* Flat, no shadow. A blurred glow here once pulsed forever, and WebKitGTK
-   repaints in software (compositing is off, see lib.rs): re-blurring it every
+   repaints in software (compositing is off, see graphics.rs): re-blurring it every
    frame cost a quarter of a CPU core whenever the window was open. */
 .power-btn--on {
   background: var(--accent);
