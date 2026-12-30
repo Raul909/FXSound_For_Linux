@@ -52,6 +52,12 @@
   <developer_name>FXSound Linux Contributors</developer_name>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.7.1" date="2026-12-30">
+      <description>
+        <p>Fixed: on systems with the newest WebKitGTK, such as Fedora 45, every closed window left about 135 MB of memory in use until FXSound quit.</p>
+        <p>The app menu shows "FXSound for Linux" with the other audio apps, instead of "fxsound-linux". Software centres show its description and screenshots and can uninstall it, and volume mixers can show its icon.</p>
+      </description>
+    </release>
     <release version="1.7.0" date="2026-12-30">
       <description>
         <p>A light theme. The sun and moon switch at the top of the window changes between dark and light, and FXSound remembers your choice. Dark stays the default.</p>
