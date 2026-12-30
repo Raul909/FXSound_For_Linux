@@ -39,15 +39,15 @@
 ### Debian / Ubuntu / Pop!_OS / Mint
 
 ```bash
-wget https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux_1.7.0_amd64.deb
-sudo apt install ./fxsound-linux_1.7.0_amd64.deb
+wget https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux_1.7.1_amd64.deb
+sudo apt install ./fxsound-linux_1.7.1_amd64.deb
 ```
 
 ### Fedora / RHEL / openSUSE
 
 ```bash
-wget https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux-1.7.0-1.x86_64.rpm
-sudo dnf install ./fxsound-linux-1.7.0-1.x86_64.rpm   # openSUSE: sudo zypper install ./fxsound-linux-1.7.0-1.x86_64.rpm
+wget https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux-1.7.1-1.x86_64.rpm
+sudo dnf install ./fxsound-linux-1.7.1-1.x86_64.rpm   # openSUSE: sudo zypper install ./fxsound-linux-1.7.1-1.x86_64.rpm
 ```
 
 ### Snap (systems running PipeWire)
@@ -87,9 +87,9 @@ To remove it: `sudo pacman -Rs fxsound-linux-bin`.
 ### AppImage (any distro)
 
 ```bash
-wget https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux_1.7.0_amd64.AppImage
-chmod +x fxsound-linux_1.7.0_amd64.AppImage
-./fxsound-linux_1.7.0_amd64.AppImage
+wget https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux_1.7.1_amd64.AppImage
+chmod +x fxsound-linux_1.7.1_amd64.AppImage
+./fxsound-linux_1.7.1_amd64.AppImage
 ```
 
 ### Installed the Flatpak?
