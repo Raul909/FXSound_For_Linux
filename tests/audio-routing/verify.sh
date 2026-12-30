@@ -305,8 +305,10 @@ expect "there is a web process to measure" [ "${WEB_PROCS:-0}" -gt 0 ]
 expect "the web view idles in silence (under 120 wake-ups/s; 1.2.1: ~240)" [ "${WAKEUPS:-999}" -lt 120 ]
 # From the page's margin (--bg-deepest in src/index.css, under a faint shadow).
 page_is() { # dark|light
-    local red
-    red=$(import -window "$(window)" -crop 1x1+3+3 +repage -depth 8 rgb:- 2>/dev/null | od -An -tu1 -N1 | tr -d ' ')
+    local win red
+    win=$(window)
+    [ -n "$win" ] || return 1 # without a window, `import` waits for a click
+    red=$(import -window "$win" -crop 1x1+3+3 +repage -depth 8 rgb:- 2>/dev/null | od -An -tu1 -N1 | tr -d ' ')
     case "$1" in
         dark) [ "${red:-255}" -lt 10 ] ;;
         light) [ "${red:-0}" -gt 200 ] ;;
