@@ -44,7 +44,9 @@ Merging to `main` redeploys the website (`.github/workflows/site.yml`), and the 
 | `src-tauri/src/lib.rs`, `window.rs` | Starting up and shutting down; the window's lifecycle |
 | `src-tauri/src/tray.rs`, `autostart.rs` | Tray icon, running in the background, starting at login |
 | `src/index.css`, `src-tauri/src/theme.rs` | The dark and light themes: the page's colours, and the parts GTK draws |
-| `tests/` | End-to-end tests against real audio servers, the snap and the AppImage |
+| `packaging/` | The app menu entry and the software-centre description in the `.deb`, `.rpm` and AppImage |
+| `snap/` | The Snap: its recipe, menu entry and icon |
+| `tests/` | End-to-end tests against real audio servers, and checks of the packages |
 | `landing/` | Marketing site deployed to Cloudflare Pages |
 | `web/engine/` | `audio.rs` built for WebAssembly, so the website's EQ Lab runs the app's own engine (`scripts/build-web-engine.sh`) |
 | `.github/workflows/` | Release automation (GitHub Releases, Snap, Pages) |
