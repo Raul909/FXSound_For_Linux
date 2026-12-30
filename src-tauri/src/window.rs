@@ -66,6 +66,7 @@ pub fn show(app: &AppHandle) {
             #[cfg(target_os = "linux")]
             {
                 count_paints(app, &window);
+                end_web_process_with(&window);
                 if state.graphics.gpu {
                     watch_web_process(&window);
                 }
@@ -100,6 +101,25 @@ fn count_paints(app: &AppHandle, window: &tauri::WebviewWindow) {
             state.paints_counted.store(true, Ordering::Relaxed);
         }
         Err(e) => log::warn!("Cannot count the window's paints: {e}"),
+    }
+}
+
+/// End the window's web process when the window is destroyed.
+///
+/// Wry before 0.57.3 never lets go of a closed window's web view, and from
+/// WebKitGTK 2.54 on its process lives as long as the view does: every closed
+/// window left about 135 MB behind. Can go once Tauri uses a newer wry.
+#[cfg(target_os = "linux")]
+fn end_web_process_with(window: &tauri::WebviewWindow) {
+    let connected = window.with_webview(|webview| {
+        use gtk::prelude::WidgetExt;
+        use webkit2gtk::WebViewExt;
+        webview
+            .inner()
+            .connect_destroy(|view| view.terminate_web_process());
+    });
+    if let Err(e) = connected {
+        log::warn!("Cannot end the web process with its window: {e}");
     }
 }
 

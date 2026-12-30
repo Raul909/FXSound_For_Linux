@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The app menu shows FXSound for Linux under its real name.** The `.deb`, `.rpm` and AppImage listed it as "fxsound-linux", in no category; it is now "FXSound for Linux", with the other audio apps.
 - **Software centres know the app.** GNOME Software didn't list an installed FXSound at all. It now shows its page, with the description, screenshots and release notes, and can uninstall it. The `.deb` and `.rpm` also have a package description and a link to the website, which installers show. The description was in the project but in none of the packages.
 - Volume mixers can show FXSound's icon: it was announced under a name that no package installs.
+- **Closing the window frees its memory again** on systems with WebKitGTK 2.54, such as Fedora 45. Every time the window was closed and opened again while FXSound kept running, about 135 MB stayed in use until FXSound quit.
 
 ### Documentation
 - **Arch Linux: install from the AUR** (#539). The README, the guide and the download page now cover [`fxsound-linux-bin`](https://aur.archlinux.org/packages/fxsound-linux-bin), published and maintained by @lcaohoanq.
