@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Documentation
+- **Arch Linux: install from the AUR** (#539). The README, the guide and the download page now cover [`fxsound-linux-bin`](https://aur.archlinux.org/packages/fxsound-linux-bin), published and maintained by @lcaohoanq.
+
 ## [1.7.0] - 2026-12-30
 
 ### Added
