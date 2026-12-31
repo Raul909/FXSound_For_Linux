@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.2] - 2027-01-01
+
+The last version under this name, for the Snap only. The app is now called [Tonelynx](https://github.com/Raul909/Tonelynx).
+
+### Added
+- A line below the presets says that the app has a new name. "How to switch" opens the steps, in all 12 languages: export your settings, install Tonelynx, import them there, and remove this app. A Snap can't change its name, so this one doesn't turn into Tonelynx by itself.
+
 ## [1.7.1] - 2026-12-30
 
 Fixes only. Your settings and presets carry over from 1.7.0.

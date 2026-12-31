@@ -217,7 +217,9 @@ select option {
   border-bottom: 1px solid var(--border);
   display: flex;
   align-items: center;
-  gap: 1.6rem;
+  /* The new-name line (.moved) has a row of its own. */
+  flex-wrap: wrap;
+  gap: 1.2rem 1.6rem;
 }
 
 .header__left {
@@ -925,6 +927,108 @@ select option {
 
 .option__desc--error {
   color: var(--error-text);
+}
+
+
+/* ---- The new name (MovedNotice.jsx) ---- */
+
+.moved {
+  flex: 0 0 100%;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem 0.6rem 0.5rem 1.2rem;
+  border: 1px solid rgba(230, 52, 98, 0.3);
+  border-radius: var(--radius-sm);
+  background: rgba(230, 52, 98, 0.08);
+  color: var(--text-bright);
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.moved__open {
+  flex-shrink: 0;
+  padding: 0.5rem 1rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.moved__open:focus-visible,
+.moved__command:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.moved__dialog {
+  box-sizing: border-box;
+  width: min(46rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+  /* The reset at the top takes the browser's own centring away. */
+  margin: auto;
+  padding: 2rem;
+  border: 1px solid var(--border-hover);
+  border-radius: var(--radius-lg);
+  background: var(--bg-medium);
+  color: var(--text-light);
+  font-size: 1.2rem;
+  line-height: 1.5;
+  overflow-y: auto;
+}
+
+.moved__dialog::backdrop {
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.moved__dialog h2 {
+  margin: 0 0 0.8rem;
+  font-size: 1.6rem;
+  color: var(--text-bright);
+}
+
+.moved__dialog p {
+  margin: 0;
+}
+
+.moved__dialog ol {
+  margin: 1.4rem 0;
+  padding-left: 2rem;
+  display: grid;
+  gap: 1.2rem;
+}
+
+.moved__action,
+.moved__footer {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+
+.moved__action {
+  margin-top: 0.5rem;
+}
+
+.moved__command {
+  flex: 1;
+  min-width: 0;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--border-hover);
+  border-radius: var(--radius-sm);
+  background: var(--bg-deep);
+  color: var(--text-bright);
+  font-family: ui-monospace, 'Ubuntu Mono', 'DejaVu Sans Mono', monospace;
+  font-size: 1.15rem;
+}
+
+.moved__footer {
+  justify-content: space-between;
+  color: var(--text-muted);
+  font-size: 1.1rem;
 }
 
 

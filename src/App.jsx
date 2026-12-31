@@ -5,6 +5,7 @@ import { DEFAULT_LANGUAGE, I18nContext, translator } from "./i18n";
 import EffectsPanel from "./components/EffectsPanel";
 import EqualizerPanel from "./components/EqualizerPanel";
 import MicrophonePanel from "./components/MicrophonePanel";
+import MovedNotice from "./components/MovedNotice";
 import PowerButton from "./components/PowerButton";
 import PresetMenu from "./components/PresetMenu";
 import Select from "./components/Select";
@@ -294,6 +295,7 @@ export default function App() {
                             </Field>
                             <ThemeSwitch theme={theme} onChange={changeTheme} />
                         </div>
+                        <MovedNotice />
                     </div>
 
                     {/* An error the user must act on takes the visualizer's place: no

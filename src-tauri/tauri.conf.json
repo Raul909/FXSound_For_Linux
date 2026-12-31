@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "fxsound-linux",
-  "version": "1.7.1",
+  "version": "1.7.2",
   "identifier": "com.fxsound.linux",
   "build": {
     "frontendDist": "../dist",
@@ -16,7 +16,7 @@
         "create": false,
         "title": "FXSound for Linux",
         "width": 520,
-        "height": 690,
+        "height": 735,
         "minWidth": 320,
         "minHeight": 240,
         "resizable": true,
