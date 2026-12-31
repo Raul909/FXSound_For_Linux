@@ -4,7 +4,7 @@ import { listen } from "@tauri-apps/api/event";
 /**
  * `invoke()` that always returns a promise.
  *
- * Outside a Tauri runtime — `npm run dev` in a plain browser — the injected
+ * Outside a Tauri runtime — `bun run dev` in a plain browser — the injected
  * internals object is missing and `invoke` throws *synchronously*, before it
  * ever returns a promise. A trailing `.catch()` cannot see that, so the error
  * escaped out of the `useEffect` callbacks that called it. Normalising here

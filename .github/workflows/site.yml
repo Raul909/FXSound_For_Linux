@@ -47,10 +47,14 @@ jobs:
         name: Build the audio engine for the EQ Lab
         run: ./scripts/build-web-engine.sh
 
+      - uses: oven-sh/setup-bun@v2
+        if: steps.released.outputs.ok == 'true'
+
       - name: Deploy to Cloudflare Pages
         if: steps.released.outputs.ok == 'true'
         uses: cloudflare/wrangler-action@v4
         with:
+          packageManager: bun
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages deploy landing --project-name=tonelynx --branch=main

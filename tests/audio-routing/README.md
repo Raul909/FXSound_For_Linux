@@ -71,7 +71,8 @@ These scripts start their own audio server and wipe their runtime directory,
 so they refuse to run outside a container or CI. With Docker:
 
 ```bash
-npm ci && npm run build                   # the app embeds the built frontend
+bun install --frozen-lockfile
+bun run build                               # the app embeds the built frontend
 tests/audio-routing/run-in-docker.sh pw     # PipeWire 1.0 (Ubuntu 24.04)
 tests/audio-routing/run-in-docker.sh pa     # PulseAudio 16 (Ubuntu 24.04)
 tests/audio-routing/run-in-docker.sh pa22   # PulseAudio 15.99 (Ubuntu 22.04)

@@ -75,7 +75,9 @@ Every pull request runs end-to-end tests against real PipeWire and PulseAudio se
 
 ## Build from source
 
-Rust (stable), Node.js 20+, and the WebKitGTK 4.1, GTK 3 and PulseAudio development packages. On Debian or Ubuntu:
+Install stable Rust, Node.js 24, [Bun](https://bun.com/docs/installation)
+and the WebKitGTK 4.1, GTK 3 and PulseAudio development packages.
+On Debian or Ubuntu:
 
 ```bash
 sudo apt install libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev \
@@ -83,9 +85,9 @@ sudo apt install libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev
 
 git clone https://github.com/Raul909/Tonelynx.git
 cd Tonelynx
-npm install
-npm run tauri:dev     # run with hot reload
-npm run tauri:build   # AppImage, .deb and .rpm
+bun install --frozen-lockfile
+bun run tauri:dev     # run with hot reload
+bun run tauri:build   # AppImage, .deb and .rpm
 ```
 
 Fedora and Arch package names are in the [guide](GUIDE.md#build-from-source).

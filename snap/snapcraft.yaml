@@ -94,6 +94,7 @@ parts:
     build-packages:
       - curl
       - wget
+      - unzip
       - pkg-config
       - libpulse-dev
       - libssl-dev
@@ -115,9 +116,14 @@ parts:
       curl -fsSL https://deb.nodesource.com/setup_24.x | bash -
       apt-get install -y nodejs
 
+      # Use the same Bun version as CI.
+      BUN_VERSION=$(node -p "require('./package.json').packageManager.split('@')[1]")
+      curl -fsSL https://bun.sh/install | bash -s "bun-v$BUN_VERSION"
+      export PATH="$HOME/.bun/bin:$PATH"
+
       # Build frontend + Tauri binary (the snap needs no .deb/.rpm/AppImage)
-      npm ci
-      npm run tauri -- build --no-bundle
+      bun install --frozen-lockfile
+      bun run tauri build --no-bundle
 
       install -Dm755 src-tauri/target/release/tonelynx \
         "$SNAPCRAFT_PART_INSTALL/bin/tonelynx"

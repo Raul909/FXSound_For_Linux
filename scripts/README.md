@@ -30,4 +30,4 @@ Setting up a development machine is in [CONTRIBUTING.md](../CONTRIBUTING.md#deve
 | Script | What it does |
 |---|---|
 | `appimage-use-host-wayland.sh` | Makes the AppImage use the system's libwayland (#516). CI runs it on every AppImage. |
-| `cf-setup.mjs` | One-time Cloudflare Pages setup for the website (`npm run cf:setup`). |
+| `cf-setup.mjs` | One-time Cloudflare Pages setup for the website (`bun run cf:setup`). |

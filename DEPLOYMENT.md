@@ -77,7 +77,7 @@ GitHub social preview, the Snap Store banner and the website images. See
 
 ```bash
 # Website (production)
-npx wrangler pages deploy landing --project-name=tonelynx --branch=main
+bun run wrangler pages deploy landing --project-name=tonelynx --branch=main
 
 # Snap Store listing: run the "Snap Store listing" workflow from the Actions
 # tab, or locally with the same credentials CI uses:

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Automated Cloudflare Pages setup for Tonelynx.
- * Run: npm run cf:setup
+ * Run: bun run cf:setup
  *
  * Steps:
  *   1. Login to Cloudflare (opens browser)
@@ -32,9 +32,9 @@ console.log("\n🔧 Tonelynx — Cloudflare Pages Setup\n");
 
 // ── Step 1: Check wrangler is available ──────────────────────────────────
 try {
-  runCapture("npx wrangler --version");
+  runCapture("bun run wrangler --version");
 } catch {
-  console.error("❌ wrangler not found. Run: npm install");
+  console.error("❌ wrangler not found. Run: bun install --frozen-lockfile");
   process.exit(1);
 }
 
@@ -47,24 +47,24 @@ if (!existsSync(resolve(root, LANDING, "index.html"))) {
 // ── Step 3: Login (opens browser, skips if already logged in) ───────────
 console.log("📋 Step 1/3 — Cloudflare login (browser will open)...");
 try {
-  const whoami = runCapture("npx wrangler whoami 2>&1");
+  const whoami = runCapture("bun run wrangler whoami 2>&1");
   if (whoami.includes("You are logged in")) {
     console.log("✅ Already logged in.\n");
   } else {
-    run("npx wrangler login");
+    run("bun run wrangler login");
   }
 } catch {
-  run("npx wrangler login");
+  run("bun run wrangler login");
 }
 
 // ── Step 4: Create project (idempotent) ─────────────────────────────────
 console.log(`📋 Step 2/3 — Creating Pages project '${PROJECT}'...`);
 try {
-  const projects = runCapture("npx wrangler pages project list 2>&1");
+  const projects = runCapture("bun run wrangler pages project list 2>&1");
   if (projects.includes(PROJECT)) {
     console.log("✅ Project already exists.\n");
   } else {
-    run(`npx wrangler pages project create ${PROJECT} --production-branch=main`);
+    run(`bun run wrangler pages project create ${PROJECT} --production-branch=main`);
     console.log("✅ Project created.\n");
   }
 } catch (e) {
@@ -74,12 +74,12 @@ try {
 
 // ── Step 5: Deploy ───────────────────────────────────────────────────────
 console.log(`📋 Step 3/3 — Deploying ${LANDING}/ to Cloudflare Pages...`);
-run(`npx wrangler pages deploy ${LANDING} --project-name=${PROJECT}`);
+run(`bun run wrangler pages deploy ${LANDING} --project-name=${PROJECT}`);
 
 // ── Step 6: Get account ID for GitHub secrets ────────────────────────────
 let accountId = "";
 try {
-  const whoami = runCapture("npx wrangler whoami 2>&1");
+  const whoami = runCapture("bun run wrangler whoami 2>&1");
   const match = whoami.match(/Account ID[:\s]+([a-f0-9]{32})/i);
   if (match) accountId = match[1];
 } catch { /* ignore */ }
@@ -93,11 +93,11 @@ console.log(`
 To enable auto-deploy on GitHub releases, add these
 secrets to your repo (Settings → Secrets → Actions):
 
-  CLOUDFLARE_ACCOUNT_ID  →  ${accountId || "(run: npx wrangler whoami)"}
+  CLOUDFLARE_ACCOUNT_ID  →  ${accountId || "(run: bun run wrangler whoami)"}
   CLOUDFLARE_API_TOKEN   →  https://dash.cloudflare.com/profile/api-tokens
                              Create Token → "Edit Cloudflare Workers" template
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 To redeploy manually anytime:
-  npm run cf:deploy
+  bun run cf:deploy
 `);
