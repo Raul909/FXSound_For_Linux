@@ -1,23 +1,23 @@
-# Contributing to FXSound for Linux
+# Contributing to Tonelynx
 
 Thanks for helping. Bug fixes, presets, DSP work, packaging and docs are all
 welcome, whatever their size.
 
 ## Ways to contribute
 
-- **Report bugs**: open an [issue](https://github.com/Raul909/FXSound_For_Linux/issues) with your distro, desktop environment, and audio server (PipeWire or PulseAudio).
+- **Report bugs**: open an [issue](https://github.com/Raul909/Tonelynx/issues) with your distro, desktop environment, and audio server (PipeWire or PulseAudio).
 - **Add or tune presets**: see `src/constants.js` (`PRESET_EQ` / `PRESET_FX`).
 - **Translations**: the window's strings are in `src/i18n.js` and the tray menu's in `src-tauri/src/tray.rs` (`labels`). Fix a clumsy phrase, or add a language: one table in each file, plus its code in `LANGUAGES`. Missing strings fall back to English.
 - **UI polish**: the frontend lives in `src/` (React 19).
 - **DSP improvements**: the audio engine is `src-tauri/src/audio.rs` (Rust).
-- **Packaging**: the AppImage, Snap, `.deb` and `.rpm` builds, or a package for a distro we don't cover yet. There is no Flatpak: Flathub doesn't accept apps named after another company's product, and FXSound for Linux isn't affiliated with FXSound Ltd.
+- **Packaging**: the AppImage, Snap, `.deb` and `.rpm` builds, or a package for a distro we don't cover yet. There is no Flatpak at the moment.
 - **Docs**: the README, `GUIDE.md`, and this file.
 
 New here? Look for issues labelled **good first issue**.
 
 ## Community presets
 
-People submit presets from the [EQ Lab](https://fxsound-linux.pages.dev/eq/) with "Submit to the community", which opens an issue from `.github/ISSUE_TEMPLATE/preset.yml` with the preset filled in. To accept one, listen to it (the issue has an EQ Lab link), then add an entry to `landing/presets/community.json`:
+People submit presets from the [EQ Lab](https://tonelynx.pages.dev/eq/) with "Submit to the community", which opens an issue from `.github/ISSUE_TEMPLATE/preset.yml` with the preset filled in. To accept one, listen to it (the issue has an EQ Lab link), then add an entry to `landing/presets/community.json`:
 
 ```json
 { "name": "Late night", "author": "github-login", "description": "One line on what it suits.",
@@ -37,8 +37,8 @@ Merging to `main` redeploys the website (`.github/workflows/site.yml`), and the 
 | `src/constants.js` | Presets, EQ band labels, effect definitions |
 | `src/i18n.js` | Interface languages (English is the default and fallback) |
 | `src-tauri/src/audio.rs` | Rust audio engine — EQ, effects, limiter, FFT |
-| `src-tauri/src/pulse.rs` | Audio routing: the FXSound device, capture and playback |
-| `src-tauri/src/mic.rs`, `voice.rs` | The FXSound Microphone: its device, and the noise removal |
+| `src-tauri/src/pulse.rs` | Audio routing: the Tonelynx device, capture and playback |
+| `src-tauri/src/mic.rs`, `voice.rs` | The Tonelynx Microphone: its device, and the noise removal |
 | `src-tauri/src/commands/` | Tauri commands (the frontend ↔ backend IPC bridge), one file per subject |
 | `src-tauri/src/settings.rs` | The saved settings, and the preset and configuration files |
 | `src-tauri/src/lib.rs`, `window.rs` | Starting up and shutting down; the window's lifecycle |
@@ -68,8 +68,8 @@ sudo dnf install webkit2gtk4.1-devel gtk3-devel \
 Then:
 
 ```bash
-git clone https://github.com/Raul909/FXSound_For_Linux.git
-cd FXSound_For_Linux
+git clone https://github.com/Raul909/Tonelynx.git
+cd Tonelynx
 npm install
 npm run tauri:dev      # hot-reloading dev build
 ```
@@ -115,9 +115,9 @@ preservation, and reverb stability).
 ## Reporting security issues
 
 Please **do not** open a public issue for security vulnerabilities. Instead, report
-them privately via [GitHub Security Advisories](https://github.com/Raul909/FXSound_For_Linux/security/advisories/new).
+them privately via [GitHub Security Advisories](https://github.com/Raul909/Tonelynx/security/advisories/new).
 
 ## License
 
 By contributing, you agree that your contributions will be licensed under the
-project's [MIT License](https://github.com/Raul909/FXSound_For_Linux/blob/main/LICENSE).
+project's [MIT License](https://github.com/Raul909/Tonelynx/blob/main/LICENSE).

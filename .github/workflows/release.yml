@@ -118,8 +118,8 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           # --branch=main forces a PRODUCTION deploy. Tag pushes check out in
           # detached-HEAD, so without this wrangler deploys to a preview alias
-          # (head.fxsound-linux.pages.dev) and production silently stays stale.
-          command: pages deploy landing --project-name=fxsound-linux --branch=main
+          # (head.tonelynx.pages.dev) and production silently stays stale.
+          command: pages deploy landing --project-name=tonelynx --branch=main
 
   # ── 4. Snap Store listing: title, description, icon, screenshots, banner ──
   # The store keeps these from its dashboard, not from uploads.

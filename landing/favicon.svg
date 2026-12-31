@@ -1,4 +1,4 @@
-<!-- FXSound for Linux app icon: four EQ sliders in a "smile" curve (bass and treble up, low mids down), in the app's own colours. Source for every PNG/ICO/ICNS in this folder, the snap icon and the favicons; regenerate them with scripts/make-icons.sh. -->
+<!-- Tonelynx app icon: four EQ sliders in a "smile" curve (bass and treble up, low mids down), in the app's own colours. Source for every PNG/ICO/ICNS in this folder, the snap icon and the favicons; regenerate them with scripts/make-icons.sh. -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
 <defs>
 <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#23232e"/><stop offset="1" stop-color="#15151c"/></linearGradient>

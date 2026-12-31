@@ -1,16 +1,16 @@
-//! Your microphone, cleaned up: a virtual "FXSound Microphone" input.
+//! Your microphone, cleaned up: a virtual "Tonelynx Microphone" input.
 //!
 //! ```text
-//!   your mic ──record──▶ VoiceProcessor ──play──▶ FXSound mic feed ──monitor──▶ remap ──▶ "FXSound Microphone"
+//!   your mic ──record──▶ VoiceProcessor ──play──▶ Tonelynx mic feed ──monitor──▶ remap ──▶ "Tonelynx Microphone"
 //!                                                  (internal sink)                          ◀── calls, recorders
 //! ```
 //!
 //! An audio server has no device that one program writes into and others
 //! record from, except a sink's monitor; `module-remap-source` gives that
 //! monitor a microphone's name and class, so apps list it as a microphone and
-//! not as "Monitor of …". FXSound then makes it the default input, so calls
+//! not as "Monitor of …". Tonelynx then makes it the default input, so calls
 //! use it without any setup, and puts the previous default back when the
-//! microphone is switched off or FXSound quits. The internal sink is never
+//! microphone is switched off or Tonelynx quits. The internal sink is never
 //! offered as an output (see `pulse::is_output_candidate`).
 //!
 //! It runs beside the output routing, on its own thread and its own
@@ -38,12 +38,12 @@ use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender, TryRecvError};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant};
 
-/// The internal sink FXSound plays the processed voice into.
-pub const MIC_SINK: &str = "fxsound_mic_sink";
+/// The internal sink Tonelynx plays the processed voice into.
+pub const MIC_SINK: &str = "tonelynx_mic_sink";
 /// The microphone apps record from.
-pub const MIC_SOURCE: &str = "fxsound_mic";
-const MIC_SINK_DESCRIPTION: &str = "FXSound Microphone feed";
-const MIC_SOURCE_DESCRIPTION: &str = "FXSound Microphone";
+pub const MIC_SOURCE: &str = "tonelynx_mic";
+const MIC_SINK_DESCRIPTION: &str = "Tonelynx Microphone feed";
+const MIC_SOURCE_DESCRIPTION: &str = "Tonelynx Microphone";
 
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(3);
@@ -63,13 +63,13 @@ const REASSERT_WINDOW: Duration = Duration::from_secs(30);
 /// With no microphone plugged in, look again this often (a plugged-in one
 /// is also noticed at once, from the server's events).
 const NO_INPUT_RETRY: Duration = Duration::from_secs(2);
-/// Newer PipeWire takes a moment to report a default FXSound just set; until
+/// Newer PipeWire takes a moment to report a default Tonelynx just set; until
 /// then the old default is not the user picking another microphone.
 const DEFAULT_SETTLE: Duration = Duration::from_secs(2);
 /// A crash's leftover is removed in this many tries before giving up.
 const CLEANUP_TRIES: u32 = 4;
 
-/// A microphone FXSound can record from.
+/// A microphone Tonelynx can record from.
 #[derive(Clone, Debug, PartialEq, serde::Serialize)]
 pub struct AudioSource {
     pub name: String,
@@ -90,11 +90,11 @@ pub struct MicStatus {
     pub state: MicState,
     pub message: Option<String>,
     pub hint: Option<String>,
-    /// Real microphones; never FXSound's own, never monitors.
+    /// Real microphones; never Tonelynx's own, never monitors.
     pub devices: Vec<AudioSource>,
     /// The microphone being processed.
     pub input: Option<String>,
-    /// The one the user chose, in FXSound or the system settings.
+    /// The one the user chose, in Tonelynx or the system settings.
     pub preferred: Option<String>,
 }
 
@@ -202,7 +202,7 @@ impl MicService {
         let ended = Arc::new(Ended::default());
         let guard = EndGuard(Arc::clone(&ended));
         let thread = std::thread::Builder::new()
-            .name("fxsound-mic".into())
+            .name("tonelynx-mic".into())
             .spawn(move || service_thread(rx, voice, preferred, levels, publisher, guard))
             .expect("failed to spawn the microphone thread");
         Self {
@@ -214,7 +214,7 @@ impl MicService {
         }
     }
 
-    /// A crash can leave the FXSound Microphone behind with nothing feeding
+    /// A crash can leave the Tonelynx Microphone behind with nothing feeding
     /// it, also when the microphone is now switched off. This removes it
     /// (the server then picks another default if it was the default), records
     /// nothing, retries a few times if the server refuses, and ends.
@@ -225,7 +225,7 @@ impl MicService {
         let ended = Arc::new(Ended::default());
         let guard = EndGuard(Arc::clone(&ended));
         let spawned = std::thread::Builder::new()
-            .name("fxsound-mic-cleanup".into())
+            .name("tonelynx-mic-cleanup".into())
             .spawn(move || {
                 let mut wait = Duration::from_secs(1);
                 for attempt in 1..=CLEANUP_TRIES {
@@ -235,7 +235,7 @@ impl MicService {
                         return;
                     };
                     log::warn!(
-                        "Could not remove a leftover FXSound Microphone (try {attempt}): {e}"
+                        "Could not remove a leftover Tonelynx Microphone (try {attempt}): {e}"
                     );
                     if attempt == CLEANUP_TRIES {
                         guard.0.set(Err(e));
@@ -260,7 +260,7 @@ impl MicService {
                 asked: AtomicBool::new(false),
             }),
             Err(e) => {
-                log::warn!("Could not check for a leftover FXSound Microphone: {e}");
+                log::warn!("Could not check for a leftover Tonelynx Microphone: {e}");
                 None
             }
         }
@@ -353,7 +353,7 @@ enum End {
     Lost(String),
 }
 
-/// Connect, remove a crash's leftover FXSound Microphone, disconnect.
+/// Connect, remove a crash's leftover Tonelynx Microphone, disconnect.
 fn clean_up_leftovers() -> Result<(), String> {
     std::panic::catch_unwind(|| {
         let mut session = MicSession::connect(
@@ -369,7 +369,7 @@ fn clean_up_leftovers() -> Result<(), String> {
         let _ = session.close();
         removed
     })
-    .unwrap_or_else(|_| Err("internal error while removing a leftover FXSound Microphone".into()))
+    .unwrap_or_else(|_| Err("internal error while removing a leftover Tonelynx Microphone".into()))
 }
 
 fn service_thread(
@@ -490,9 +490,9 @@ struct MicSession {
     input: String,
     preferred: Option<String>,
     original_default: Option<String>,
-    /// The default microphone to give back when FXSound stops: the one from
-    /// before FXSound, or the one the user picked in the system settings
-    /// since. Never one picked only in FXSound (that is just what it records).
+    /// The default microphone to give back when Tonelynx stops: the one from
+    /// before Tonelynx, or the one the user picked in the system settings
+    /// since. Never one picked only in Tonelynx (that is just what it records).
     restore_to: Option<String>,
     devices: Vec<AudioSource>,
     reasserts: Vec<Instant>,
@@ -502,7 +502,7 @@ struct MicSession {
     no_input_until: Option<Instant>,
     /// Why the microphone in use can't be recorded, while it is retried.
     capture_error: Option<String>,
-    /// FXSound made itself the default and the server hasn't said so yet:
+    /// Tonelynx made itself the default and the server hasn't said so yet:
     /// until when, and the default it may still report meanwhile.
     stale_default: Option<(Instant, Option<String>)>,
     /// Why the default couldn't be given back on close, if it couldn't.
@@ -525,7 +525,7 @@ struct MicSession {
 }
 
 impl MicSession {
-    /// Set up the FXSound Microphone. On failure, `unresolved` says what the
+    /// Set up the Tonelynx Microphone. On failure, `unresolved` says what the
     /// rollback could not remove; on success, it is cleared (setting up
     /// removes any leftovers first).
     fn open(
@@ -803,15 +803,15 @@ impl MicSession {
             .context
             .introspect()
             .load_module(name, args, move |index| *fill.borrow_mut() = Some(index));
-        let index = self.wait_for("the FXSound Microphone to be created", &slot)?;
+        let index = self.wait_for("the Tonelynx Microphone to be created", &slot)?;
         if index == u32::MAX {
             let denied = is_access_denied(self.context.errno());
             return Err(match (denied, in_snap()) {
                 (true, true) => SNAP_PULSEAUDIO_DENIED.into(),
                 (true, false) => {
-                    "the audio server denied permission to create the FXSound Microphone".into()
+                    "the audio server denied permission to create the Tonelynx Microphone".into()
                 }
-                _ => format!("the audio server refused to create the FXSound Microphone ({name})"),
+                _ => format!("the audio server refused to create the Tonelynx Microphone ({name})"),
             });
         }
         Ok(index)
@@ -847,7 +847,7 @@ impl MicSession {
         }
     }
 
-    /// A previous run that crashed leaves its modules behind; FXSound is
+    /// A previous run that crashed leaves its modules behind; Tonelynx is
     /// single-instance (instance.rs), so any found now are stale.
     fn remove_leftovers(&mut self) -> Result<(), String> {
         let mut stale = Vec::new();
@@ -856,7 +856,7 @@ impl MicSession {
         }
         stale.extend(self.sink_owner(MIC_SINK)?);
         for index in stale {
-            log::info!("Removing leftover FXSound Microphone module #{index}");
+            log::info!("Removing leftover Tonelynx Microphone module #{index}");
             self.unload_module(index)?;
         }
         Ok(())
@@ -884,7 +884,7 @@ impl MicSession {
                 }
                 // Someone else's choice: leave it.
                 Ok(_) => {}
-                // Unknown, so not changed; removing the FXSound Microphone
+                // Unknown, so not changed; removing the Tonelynx Microphone
                 // below makes the server pick another if it was the default.
                 Err(e) => {
                     let e = format!("could not read the default microphone ({e})");
@@ -902,7 +902,7 @@ impl MicSession {
             }
             let _ = self.iterate(Duration::from_millis(10));
         } else if ours {
-            problems.push("the audio server connection was lost before the FXSound Microphone could be removed".into());
+            problems.push("the audio server connection was lost before the Tonelynx Microphone could be removed".into());
         }
         self.context.disconnect();
         for problem in &problems {
@@ -915,11 +915,11 @@ impl MicSession {
         }
     }
 
-    /// Make the microphone from before FXSound the default again. Only if
+    /// Make the microphone from before Tonelynx the default again. Only if
     /// there was none is the one being recorded used instead: one picked only
-    /// in FXSound must not become the system's choice because the old
+    /// in Tonelynx must not become the system's choice because the old
     /// default was unplugged meanwhile. Then the server picks one itself once
-    /// the FXSound Microphone is removed.
+    /// the Tonelynx Microphone is removed.
     fn restore_default(&mut self) -> Result<(), String> {
         match self.restore_to.clone() {
             Some(target) => {
@@ -945,7 +945,7 @@ impl MicSession {
         let _ = props.set_str("application.name", APP_NAME);
         if self.is_pipewire {
             // One graph for capture and feed, so the two never drift apart.
-            let _ = props.set_str("node.group", "fxsound-linux-mic");
+            let _ = props.set_str("node.group", "tonelynx-mic");
         }
         Stream::new_with_proplist(&mut self.context, name, &mono_spec(), None, &mut props)
             .ok_or_else(|| format!("could not create the {name} stream"))
@@ -953,7 +953,7 @@ impl MicSession {
 
     fn connect_feed(&mut self) -> Result<Stream, String> {
         self.ensure_ready()?;
-        let mut stream = self.new_stream("FXSound Microphone feed")?;
+        let mut stream = self.new_stream("Tonelynx Microphone feed")?;
         let attr = BufferAttr {
             maxlength: u32::MAX,
             tlength: bytes_for_ms(FEED_TARGET_MS),
@@ -978,10 +978,10 @@ impl MicSession {
     fn connect_capture(&mut self, source: &str) -> Result<Stream, String> {
         // Recording our own output would be a loop.
         if source == MIC_SOURCE || source.starts_with(MIC_SINK) {
-            return Err("refusing to record the FXSound Microphone itself".into());
+            return Err("refusing to record the Tonelynx Microphone itself".into());
         }
         self.ensure_ready()?;
-        let mut stream = self.new_stream("FXSound Microphone capture")?;
+        let mut stream = self.new_stream("Tonelynx Microphone capture")?;
         let attr = BufferAttr {
             maxlength: u32::MAX,
             tlength: u32::MAX,
@@ -1003,7 +1003,7 @@ impl MicSession {
     /// follows the user's output like any app.
     fn connect_monitor(&mut self) -> Result<Stream, String> {
         self.ensure_ready()?;
-        let mut stream = self.new_stream("FXSound Microphone (hear yourself)")?;
+        let mut stream = self.new_stream("Tonelynx Microphone (hear yourself)")?;
         let attr = BufferAttr {
             maxlength: u32::MAX,
             tlength: bytes_for_ms(40),
@@ -1113,7 +1113,7 @@ impl MicSession {
         }
 
         // Keep the feed's own queue short (see pulse.rs for why this
-        // measures FXSound's queue and not the total latency).
+        // measures Tonelynx's queue and not the total latency).
         if queue_answered.replace(false) {
             *queue_requested = false;
             if let Some(t) = feed.get_timing_info() {
@@ -1195,7 +1195,7 @@ impl MicSession {
                 .as_ref()
                 .is_some_and(|s| s.get_state() == StreamState::Ready)
             {
-                return End::Lost("the FXSound Microphone was removed".into());
+                return End::Lost("the Tonelynx Microphone was removed".into());
             }
             let capture_alive = self
                 .capture
@@ -1247,12 +1247,12 @@ impl MicSession {
         let server = self.server_info()?;
         let sources = self.sources()?;
         if !sources.iter().any(|s| s.name == MIC_SOURCE) {
-            return Err("the FXSound Microphone was removed".into());
+            return Err("the Tonelynx Microphone was removed".into());
         }
 
         match server.default_source.as_deref() {
             Some(MIC_SOURCE) => self.stale_default = None,
-            // The server hasn't caught up with FXSound's own change yet: the
+            // The server hasn't caught up with Tonelynx's own change yet: the
             // default from before is not a new choice (any other one is).
             Some(d)
                 if self
@@ -1299,7 +1299,7 @@ impl MicSession {
 
     /// The last microphone is gone. Say so (see `describe`), and look again
     /// every `NO_INPUT_RETRY`, or as soon as the server reports a new one.
-    /// The FXSound Microphone stays, silent, so calls keep their input.
+    /// The Tonelynx Microphone stays, silent, so calls keep their input.
     fn lose_input(&mut self) {
         if let Some(mut old) = self.capture.take() {
             let _ = old.disconnect();
@@ -1326,7 +1326,7 @@ impl MicSession {
         self.reasserts.push(now);
         match self.set_default_source(MIC_SOURCE) {
             Ok(()) => self.stale_default = Some((Instant::now() + DEFAULT_SETTLE, observed)),
-            Err(e) => log::warn!("Could not make the FXSound Microphone the default again: {e}"),
+            Err(e) => log::warn!("Could not make the Tonelynx Microphone the default again: {e}"),
         }
     }
 
@@ -1388,9 +1388,13 @@ impl MicSession {
     }
 }
 
-/// A real microphone: not a monitor of an output, not FXSound's own.
+/// A real microphone: not a monitor of an output, not Tonelynx's own (nor the
+/// old app's).
 fn is_mic_candidate(source: &SourceEntry) -> bool {
-    source.monitor_of.is_none() && source.name != MIC_SOURCE && !source.name.ends_with(".monitor")
+    source.monitor_of.is_none()
+        && source.name != MIC_SOURCE
+        && !source.name.ends_with(".monitor")
+        && !crate::legacy::is_device(&source.name)
 }
 
 fn mic_devices(sources: &[SourceEntry]) -> Vec<AudioSource> {
@@ -1405,7 +1409,7 @@ fn mic_devices(sources: &[SourceEntry]) -> Vec<AudioSource> {
 }
 
 /// The user's choice if it is plugged in, else the current one, else the
-/// default from before FXSound, else the highest-priority microphone.
+/// default from before Tonelynx, else the highest-priority microphone.
 fn choose_input(
     sources: &[SourceEntry],
     preferred: Option<&str>,
@@ -1432,7 +1436,7 @@ fn choose_input(
 }
 
 const SNAP_PULSEAUDIO_DENIED: &str = "PulseAudio's snap policy does not let snaps create audio \
-     devices, so the snap cannot add the FXSound Microphone";
+     devices, so the snap cannot add the Tonelynx Microphone";
 
 fn user_message(reason: &str) -> &'static str {
     let reason = reason.to_ascii_lowercase();
@@ -1454,12 +1458,12 @@ fn user_hint(reason: &str) -> Option<&'static str> {
     if reason.contains("snap policy") {
         Some(
             "Your system runs PulseAudio, which doesn't let snaps add audio devices. Install the \
-             .deb, .rpm or AppImage from fxsound-linux.pages.dev to use the FXSound Microphone.",
+             .deb, .rpm or AppImage from tonelynx.pages.dev to use the Tonelynx Microphone.",
         )
     } else if in_snap()
         && (reason.contains("could not record") || reason.contains("closed the stream"))
     {
-        Some("Allow the snap to record, then try again: sudo snap connect fxsound-linux:audio-record")
+        Some("Allow the snap to record, then try again: sudo snap connect tonelynx:audio-record")
     } else {
         None
     }
@@ -1483,7 +1487,7 @@ mod tests {
     fn never_records_itself_or_a_monitor() {
         let sources = vec![
             source(MIC_SOURCE, false, 9000),
-            source("fxsound_sink.monitor", true, 8000),
+            source("tonelynx_sink.monitor", true, 8000),
             source("alsa_output.pci.monitor", true, 7000),
             source("alsa_input.usb-headset", false, 100),
         ];
@@ -1495,7 +1499,7 @@ mod tests {
             choose_input(
                 &sources,
                 Some(MIC_SOURCE),
-                Some("fxsound_sink.monitor"),
+                Some("tonelynx_sink.monitor"),
                 None
             )
             .as_deref(),

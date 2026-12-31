@@ -29,7 +29,7 @@ npm version "$NEW" --no-git-tag-version >/dev/null
 
 # -i.bak works with both GNU and BSD sed; the backups are removed below.
 sed -i.bak -E "s/^version = \"$O\"/version = \"$NEW\"/" src-tauri/Cargo.toml
-perl -0pi -e "s/(name = \"fxsound-linux\"\nversion = \")$O\"/\${1}$NEW\"/" src-tauri/Cargo.lock
+perl -0pi -e "s/(name = \"tonelynx\"\nversion = \")$O\"/\${1}$NEW\"/" src-tauri/Cargo.lock
 sed -i.bak -E "s/\"version\": \"$O\"/\"version\": \"$NEW\"/" src-tauri/tauri.conf.json
 sed -i.bak -E "s/^version: '$O'/version: '$NEW'/" snap/snapcraft.yaml
 sed -i.bak "s/$O/$NEW/g" GUIDE.md
@@ -42,6 +42,6 @@ cat <<EOF
 Now write the release notes:
   - CHANGELOG.md: a "## [$NEW] - $(date +%Y-%m-%d)" section at the top
     (release.yml publishes it as the GitHub release notes);
-  - packaging/com.fxsound.linux.metainfo.xml: a <release version="$NEW"> entry first.
+  - packaging/io.github.raul909.tonelynx.metainfo.xml: a <release version="$NEW"> entry first.
 Then run scripts/verify-version.sh.
 EOF

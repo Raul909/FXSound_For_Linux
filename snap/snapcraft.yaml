@@ -1,10 +1,10 @@
-name: fxsound-linux
+name: tonelynx
 base: core22
-version: '1.7.1'
-title: FXSound for Linux
+version: '2.0.0'
+title: Tonelynx
 summary: Equalizer, bass boost and microphone noise suppression for Linux
 description: |
-  FXSound is a free, open-source equalizer and sound enhancer for the whole
+  Tonelynx is a free, open-source equalizer and sound enhancer for the whole
   Linux desktop. Pick a preset and everything you play sounds fuller and
   clearer: the browser, Spotify, games and video calls.
 
@@ -17,8 +17,8 @@ description: |
   * A live spectrum, and a bypass button for before-and-after comparisons
   * Save your own presets, and share them as a file or a link. Design one in
     the browser and hear it first in the EQ Lab:
-    https://fxsound-linux.pages.dev/eq/
-  * Microphone noise suppression for calls: one switch adds an "FXSound
+    https://tonelynx.pages.dev/eq/
+  * Microphone noise suppression for calls: one switch adds a "Tonelynx
     Microphone" with the background noise removed (RNNoise), in four modes
     from Light to Voice isolation, with Auto volume. Discord, Zoom, Meet and
     your browser use it without setup.
@@ -29,31 +29,31 @@ description: |
     (Brasil), Türkçe, Русский, Українська, 日本語 and 简体中文
   * No account, no ads, no telemetry
 
-  How it works: FXSound adds an output device called "FXSound" and makes it
-  the default. Apps play into it, and FXSound processes the sound once and
+  How it works: Tonelynx adds an output device called "Tonelynx" and makes it
+  the default. Apps play into it, and Tonelynx processes the sound once and
   plays it on your real speakers or headphones. Quitting puts your previous
   output back.
 
   This snap needs PipeWire, the default on Ubuntu 22.10 and newer, Fedora,
   Linux Mint 22 and most current distros. Ubuntu 22.04 and Linux Mint 21 run
   PulseAudio, which does not let snaps add an audio device; use the .deb or
-  AppImage from https://fxsound-linux.pages.dev/download/ there. On some
+  AppImage from https://tonelynx.pages.dev/download/ there. On some
   systems recording must be allowed once:
 
-      sudo snap connect fxsound-linux:audio-record
+      sudo snap connect tonelynx:audio-record
 
-  Features: https://fxsound-linux.pages.dev/features/
-  Help: https://fxsound-linux.pages.dev/help/
-  Linux equalizers compared: https://fxsound-linux.pages.dev/compare/
+  Features: https://tonelynx.pages.dev/features/
+  Help: https://tonelynx.pages.dev/help/
+  Linux equalizers compared: https://tonelynx.pages.dev/compare/
 
-  Free and open source (MIT). An independent project inspired by FXSound for
-  Windows, not affiliated with FXSound Ltd.
+  Free and open source (MIT). An independent project inspired by FxSound for
+  Windows, not affiliated with or endorsed by FxSound.
 license: MIT
-icon: snap/gui/fxsound-linux.png
-website: https://fxsound-linux.pages.dev
-source-code: https://github.com/Raul909/FXSound_For_Linux
-issues: https://github.com/Raul909/FXSound_For_Linux/issues
-contact: https://github.com/Raul909/FXSound_For_Linux/issues
+icon: snap/gui/tonelynx.png
+website: https://tonelynx.pages.dev
+source-code: https://github.com/Raul909/Tonelynx
+issues: https://github.com/Raul909/Tonelynx/issues
+contact: https://github.com/Raul909/Tonelynx/issues
 grade: stable
 confinement: strict
 
@@ -61,20 +61,20 @@ architectures:
   - build-on: amd64
 
 apps:
-  fxsound-linux:
-    command: bin/fxsound-linux
+  tonelynx:
+    command: bin/tonelynx
     # Menu entry and icon come from snap/gui/.
     extensions: [gnome]
     # "Start at login" in Settings writes this file to
     # $SNAP_USER_DATA/.config/autostart, and snapd starts the app from it
     # with the file's arguments (--background). Must match FILE_NAME in
     # src-tauri/src/autostart.rs.
-    autostart: fxsound-linux.desktop
+    autostart: tonelynx.desktop
     plugs:
       - audio-playback
       # Some audio servers (newer PipeWire builds, Ubuntu's PulseAudio) only
       # let snaps record with this connected; it is not connected
-      # automatically: sudo snap connect fxsound-linux:audio-record
+      # automatically: sudo snap connect tonelynx:audio-record
       - audio-record
       - pulseaudio
       - desktop
@@ -88,7 +88,7 @@ apps:
       - opengl
 
 parts:
-  fxsound-linux:
+  tonelynx:
     plugin: nil
     source: .
     build-packages:
@@ -119,5 +119,5 @@ parts:
       npm ci
       npm run tauri -- build --no-bundle
 
-      install -Dm755 src-tauri/target/release/fxsound-linux \
-        "$SNAPCRAFT_PART_INSTALL/bin/fxsound-linux"
+      install -Dm755 src-tauri/target/release/tonelynx \
+        "$SNAPCRAFT_PART_INSTALL/bin/tonelynx"

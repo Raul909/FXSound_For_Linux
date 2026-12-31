@@ -1,7 +1,7 @@
-//! Start FXSound when the user logs in, in the background (#518).
+//! Start Tonelynx when the user logs in, in the background (#518).
 //!
 //! This is the freedesktop autostart mechanism: a `.desktop` file in
-//! `~/.config/autostart` that the session starts at login. FXSound starts
+//! `~/.config/autostart` that the session starts at login. Tonelynx starts
 //! with `--background`, so it routes and processes audio without opening a
 //! window. The file's existence is the setting, so removing the entry in the
 //! desktop's own startup-apps tool turns the option off here as well.
@@ -19,12 +19,12 @@ use std::sync::Mutex;
 static CHANGING: Mutex<()> = Mutex::new(());
 
 /// Must match `autostart:` in `snap/snapcraft.yaml`.
-pub const FILE_NAME: &str = "fxsound-linux.desktop";
+pub const FILE_NAME: &str = "tonelynx.desktop";
 
 /// Command-line flag: start without opening the window.
 pub const BACKGROUND_FLAG: &str = "--background";
 
-/// Where FXSound's autostart entry lives for this install, if anywhere.
+/// Where Tonelynx's autostart entry lives for this install, if anywhere.
 pub fn entry_path() -> Option<PathBuf> {
     let env = |key: &str| std::env::var_os(key).map(PathBuf::from);
     autostart_dir(env("SNAP_USER_DATA"), env("XDG_CONFIG_HOME"), env("HOME"))
@@ -52,7 +52,7 @@ fn autostart_dir(
 /// the command and uses only the arguments.
 fn launch_command() -> Option<String> {
     if std::env::var_os("SNAP").is_some() {
-        return Some("fxsound-linux".into());
+        return Some("tonelynx".into());
     }
     let program = std::env::var_os("APPIMAGE")
         .map(PathBuf::from)
@@ -96,10 +96,10 @@ fn desktop_entry(command: &str) -> String {
     format!(
         "[Desktop Entry]\n\
          Type=Application\n\
-         Name=FXSound\n\
-         Comment=Process system audio with FXSound from login\n\
+         Name=Tonelynx\n\
+         Comment=Process system audio with Tonelynx from login\n\
          Exec={command} {BACKGROUND_FLAG}\n\
-         Icon=fxsound-linux\n\
+         Icon=tonelynx\n\
          Terminal=false\n\
          NoDisplay=false\n\
          X-GNOME-Autostart-enabled=true\n"
@@ -125,7 +125,7 @@ fn entry_keys(text: &str) -> impl Iterator<Item = (&str, &str)> {
 }
 
 /// Whether an entry file asks to be started: present and not switched off.
-fn entry_enabled(text: &str) -> bool {
+pub fn entry_enabled(text: &str) -> bool {
     !entry_keys(text).any(|(key, value)| {
         (key == "Hidden" && value.eq_ignore_ascii_case("true"))
             || (key == "X-GNOME-Autostart-enabled" && value.eq_ignore_ascii_case("false"))
@@ -175,7 +175,7 @@ pub fn set_enabled(enabled: bool) -> Result<(), String> {
     let _changing = CHANGING.lock().unwrap_or_else(|e| e.into_inner());
     let path = entry_path().ok_or("No autostart folder (HOME is not set)")?;
     if enabled {
-        let command = launch_command().ok_or("Could not find FXSound's own program path")?;
+        let command = launch_command().ok_or("Could not find Tonelynx's own program path")?;
         write_entry(&path, &desktop_entry(&command)).map_err(|e| e.to_string())
     } else {
         match std::fs::remove_file(&path) {
@@ -224,11 +224,11 @@ mod tests {
     fn snap_entries_go_where_snapd_looks() {
         assert_eq!(
             autostart_dir(
-                Some("/home/u/snap/fxsound-linux/7".into()),
+                Some("/home/u/snap/tonelynx/7".into()),
                 Some("/home/u/.config".into()),
                 Some("/home/u".into()),
             ),
-            Some("/home/u/snap/fxsound-linux/7/.config/autostart".into())
+            Some("/home/u/snap/tonelynx/7/.config/autostart".into())
         );
     }
 
@@ -249,12 +249,12 @@ mod tests {
     #[test]
     fn exec_arguments_are_quoted_per_the_desktop_entry_spec() {
         assert_eq!(
-            quote_exec_arg("/usr/bin/fxsound-linux").as_deref(),
-            Some("/usr/bin/fxsound-linux")
+            quote_exec_arg("/usr/bin/tonelynx").as_deref(),
+            Some("/usr/bin/tonelynx")
         );
         assert_eq!(
-            quote_exec_arg("/home/u/My Apps/fxsound.AppImage").as_deref(),
-            Some("\"/home/u/My Apps/fxsound.AppImage\"")
+            quote_exec_arg("/home/u/My Apps/tonelynx.AppImage").as_deref(),
+            Some("\"/home/u/My Apps/tonelynx.AppImage\"")
         );
         assert_eq!(
             quote_exec_arg("/a/$b\"c`d").as_deref(),
@@ -268,15 +268,15 @@ mod tests {
 
     #[test]
     fn entry_starts_in_the_background() {
-        let entry = desktop_entry("/usr/bin/fxsound-linux");
+        let entry = desktop_entry("/usr/bin/tonelynx");
         assert!(entry.starts_with("[Desktop Entry]\n"));
-        assert!(entry.contains("\nExec=/usr/bin/fxsound-linux --background\n"));
+        assert!(entry.contains("\nExec=/usr/bin/tonelynx --background\n"));
         assert!(entry_enabled(&entry));
     }
 
     #[test]
     fn entries_switched_off_by_the_desktop_count_as_off() {
-        let entry = desktop_entry("fxsound-linux");
+        let entry = desktop_entry("tonelynx");
         assert!(!entry_enabled(&format!("{entry}Hidden=true\n")));
         assert!(
             !entry_enabled(&format!("{entry}Hidden = true\n")),
@@ -296,16 +296,11 @@ mod tests {
     fn refreshing_changes_only_the_exec_line() {
         let entry = format!(
             "{}OnlyShowIn=KDE;\n",
-            desktop_entry("/home/u/fxsound-linux_1.2.1_amd64.AppImage")
+            desktop_entry("/home/u/tonelynx_1.2.1_amd64.AppImage")
         );
-        let updated = with_exec(
-            &entry,
-            "/home/u/fxsound-linux_1.3.0_amd64.AppImage --background",
-        )
-        .expect("a new path is written");
-        assert!(
-            updated.contains("\nExec=/home/u/fxsound-linux_1.3.0_amd64.AppImage --background\n")
-        );
+        let updated = with_exec(&entry, "/home/u/tonelynx_1.3.0_amd64.AppImage --background")
+            .expect("a new path is written");
+        assert!(updated.contains("\nExec=/home/u/tonelynx_1.3.0_amd64.AppImage --background\n"));
         assert!(
             updated.contains("\nOnlyShowIn=KDE;\n"),
             "the user's keys stay"
@@ -314,7 +309,7 @@ mod tests {
         assert_eq!(
             with_exec(
                 &updated,
-                "/home/u/fxsound-linux_1.3.0_amd64.AppImage --background"
+                "/home/u/tonelynx_1.3.0_amd64.AppImage --background"
             ),
             None,
             "nothing to do when it already matches"

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Build FXSound and run the audio-routing suite in a throwaway container.
+# Build Tonelynx and run the audio-routing suite in a throwaway container.
 # Usage: tests/audio-routing/run-in-docker.sh [pw|pa|pa22|tiles]
 #   pw    PipeWire 1.0 (Ubuntu 24.04)
 #   pa    PulseAudio 16 (Ubuntu 24.04)
@@ -21,16 +21,16 @@ case "$MODE" in
 esac
 [ -f "$ROOT/dist/index.html" ] || { echo "Build the frontend first: npm ci && npm run build" >&2; exit 1; }
 
-docker build --build-arg SERVER="$SERVER" --build-arg BASE="$BASE" -t "fxsound-routing-$MODE" "$ROOT/tests/audio-routing"
-docker volume create fxsound-routing-cargo >/dev/null
-docker volume create "fxsound-routing-target-$MODE" >/dev/null
-docker run --rm -u root -v fxsound-routing-cargo:/c -v "fxsound-routing-target-$MODE":/t \
-    "fxsound-routing-$MODE" chown -R tester:tester /c /t
+docker build --build-arg SERVER="$SERVER" --build-arg BASE="$BASE" -t "tonelynx-routing-$MODE" "$ROOT/tests/audio-routing"
+docker volume create tonelynx-routing-cargo >/dev/null
+docker volume create "tonelynx-routing-target-$MODE" >/dev/null
+docker run --rm -u root -v tonelynx-routing-cargo:/c -v "tonelynx-routing-target-$MODE":/t \
+    "tonelynx-routing-$MODE" chown -R tester:tester /c /t
 docker run --rm -v "$ROOT":/src \
-    -v fxsound-routing-cargo:/home/tester/.cargo/registry \
-    -v "fxsound-routing-target-$MODE":/home/tester/target \
+    -v tonelynx-routing-cargo:/home/tester/.cargo/registry \
+    -v "tonelynx-routing-target-$MODE":/home/tester/target \
     -e CARGO_TARGET_DIR=/home/tester/target \
-    -e APP_BIN=/home/tester/target/debug/fxsound-linux \
+    -e APP_BIN=/home/tester/target/debug/tonelynx \
     -e OUT=/src/tiles \
-    "fxsound-routing-$MODE" bash -c \
+    "tonelynx-routing-$MODE" bash -c \
     "cd /src/src-tauri && cargo build --features tauri/custom-protocol && /src/$TEST $SUITE"

@@ -7,8 +7,8 @@
 Every copy of the burst that reached the speakers shows up as a separate
 cross-correlation peak, so the report tells apart:
   * one arrival             -> correct (processed audio only)
-  * two arrivals ~0 + ~N ms -> doubling (original + FXSound copy)
-  * a train of arrivals     -> feedback (FXSound re-capturing its own output)
+  * two arrivals ~0 + ~N ms -> doubling (original + Tonelynx copy)
+  * a train of arrivals     -> feedback (Tonelynx re-capturing its own output)
 """
 import json
 import struct

@@ -8,7 +8,7 @@ as it was first set up. This replaces all of it from the repo:
   text    title, summary, description, licence  <- snap/snapcraft.yaml
   links   website, contact (+ source, issues)   <- snap/snapcraft.yaml
   search  categories, keywords                   <- CATEGORIES, KEYWORDS below
-  images  icon                                   <- snap/gui/fxsound-linux.png
+  images  icon                                   <- snap/gui/tonelynx.png
           screenshots (in this order)            <- docs/screenshots/{overview,equalizer,effects,microphone,settings}.png
           banner (1920x640)                      <- docs/snap-store-banner.png
 
@@ -36,10 +36,10 @@ import time
 import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SNAP = "fxsound-linux"
+SNAP = "tonelynx"
 DASHBOARD = "https://dashboard.snapcraft.io"
 MEDIA = [  # (type, key, file)
-    ("icon", "icon", "snap/gui/fxsound-linux.png"),
+    ("icon", "icon", "snap/gui/tonelynx.png"),
     ("screenshot", "screenshot-overview", "docs/screenshots/overview.png"),
     ("screenshot", "screenshot-equalizer", "docs/screenshots/equalizer.png"),
     ("screenshot", "screenshot-effects", "docs/screenshots/effects.png"),
@@ -53,7 +53,7 @@ CATEGORIES = ["music-and-audio", "utilities"]
 # "Proposed keywords to facilitate search" (dashboard API). Only words that
 # describe the app; no other products' names.
 KEYWORDS = ["equalizer", "eq", "bass boost", "bass booster", "sound enhancer",
-            "audio enhancer", "audio effects", "3d surround", "pipewire", "fxsound",
+            "audio enhancer", "audio effects", "3d surround", "pipewire", "tonelynx",
             "noise suppression", "noise cancellation", "microphone", "voice"]
 JSON = {"Content-Type": "application/json", "Accept": "application/json"}
 
@@ -88,7 +88,7 @@ def store_client():
         auth_url="https://login.ubuntu.com",
         endpoints=craft_store.endpoints.U1_SNAP_STORE,
         application_name="snapcraft",
-        user_agent="fxsound-linux store listing",
+        user_agent="tonelynx store listing",
         environment_auth="SNAPCRAFT_STORE_CREDENTIALS",
     )
 

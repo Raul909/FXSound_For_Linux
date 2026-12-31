@@ -1,16 +1,16 @@
-/* FXSound EQ Lab: design a preset, hear it, share it.
+/* Tonelynx EQ Lab: design a preset, hear it, share it.
    Runs entirely in the browser. Audio files you open are played from your
-   own computer and never uploaded. Needs assets/site.js (window.FXSound). */
+   own computer and never uploaded. Needs assets/site.js (window.Tonelynx). */
 (function () {
   "use strict";
-  var FX = window.FXSound;
+  var FX = window.Tonelynx;
   var root = document.querySelector("[data-lab]");
   if (!root || !FX) return;
 
   var BANDS = FX.BANDS, LABELS = FX.BAND_LABELS;
   var FX_KEYS = ["fidelity", "ambiance", "dynamic", "surround", "bass"];
   var FX_NAMES = { fidelity: "Fidelity", ambiance: "Ambiance", dynamic: "Dynamic Boost", surround: "3D Surround", bass: "HyperBass" };
-  var REPO = "https://github.com/Raul909/FXSound_For_Linux";
+  var REPO = "https://github.com/Raul909/Tonelynx";
   var BUILT_IN = Object.keys(FX.PRESETS).concat(["Custom"]);
   var $ = function (sel) { return root.querySelector(sel); };
   // Values keep a tenth of a dB, as the app's share links do; dragging and
@@ -275,16 +275,17 @@
   /* ── Files ────────────────────────────────────────────────────────── */
   function presetFile() {
     return JSON.stringify({
-      format: "fxsound-linux-preset", version: 1, name: displayName(), eq: state.eq,
+      format: "tonelynx-preset", version: 1, name: displayName(), eq: state.eq,
       effects: FX_KEYS.reduce(function (o, k) { o[k] = state.fx[k]; return o; }, {})
     }, null, 2) + "\n";
   }
   function fileName(name) {
     var base = name.trim().replace(/[^\p{L}\p{N} _()-]/gu, "-").trim();
-    return (base || "preset") + ".fxsound-preset.json";
+    return (base || "preset") + ".tonelynx-preset.json";
   }
   // The same checks as the app: a known format, a version this page
-  // understands (1), and exactly ten numeric gains.
+  // understands (1), and exactly ten numeric gains. Files from before the app
+  // was renamed (up to 1.7.1) say "fxsound-linux".
   var tenGains = function (eq) {
     return Array.isArray(eq) && eq.length === 10 && eq.every(function (g) { return typeof g === "number" && isFinite(g); });
   };
@@ -292,9 +293,10 @@
     var d = JSON.parse(text);
     if (!d || typeof d !== "object") throw new Error("not a preset");
     if (typeof d.version !== "number" || d.version > 1) throw new Error("newer");
-    if (d.format === "fxsound-linux-preset" && tenGains(d.eq)) return { name: d.name, eq: d.eq, fx: d.effects || {} };
+    var format = String(d.format).replace(/^fxsound-linux-/, "tonelynx-");
+    if (format === "tonelynx-preset" && tenGains(d.eq)) return { name: d.name, eq: d.eq, fx: d.effects || {} };
     // A configuration file exported from the app works too.
-    if (d.format === "fxsound-linux-config" && d.settings && tenGains(d.settings.eq)) {
+    if (format === "tonelynx-config" && d.settings && tenGains(d.settings.eq)) {
       return { name: d.settings.preset === "Custom" ? "" : d.settings.preset, eq: d.settings.eq, fx: d.settings.effects || {} };
     }
     throw new Error("not a preset");
@@ -314,7 +316,7 @@
     document.body.appendChild(a);
     a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-    say("Downloaded. In FXSound: ⋯ beside Preset → Import preset…", "ok");
+    say("Downloaded. In Tonelynx: ⋯ beside Preset → Import preset…", "ok");
     FX.track("lab_download");
   });
   $("[data-act=copy]").addEventListener("click", function () {
@@ -354,8 +356,8 @@
     }).catch(function (err) {
       if (request !== openRequest) return;
       say(err && err.message === "newer"
-        ? "That preset was saved by a newer FXSound. This page can’t open it yet."
-        : "That file isn’t an FXSound preset or an audio file.", "error");
+        ? "That preset was saved by a newer Tonelynx. This page can’t open it yet."
+        : "That file isn’t a Tonelynx preset or an audio file.", "error");
     });
   }
   // Drop a preset or an audio file anywhere on the lab.
@@ -368,7 +370,7 @@
   });
 
   /* ── Listening ──────────────────────────────────────────────────────
-     FXSound's own engine (engine.wasm, built from the app's audio.rs) runs in
+     Tonelynx's own engine (engine.wasm, built from the app's audio.rs) runs in
      an AudioWorklet, so every effect sounds as it does in the app. Browsers
      without AudioWorklet, or that won't run audio at 48 kHz, get the EQ and
      HyperBass through Web Audio filters instead. */
@@ -384,13 +386,13 @@
 
   function startEngine() {
     var fallback = function () {
-      if (engineNote) engineNote.textContent = "This browser can’t run FXSound’s engine, so the preview plays the EQ and HyperBass only. The other effects are saved with the preset and applied by FXSound.";
+      if (engineNote) engineNote.textContent = "This browser can’t run Tonelynx’s engine, so the preview plays the EQ and HyperBass only. The other effects are saved with the preset and applied by Tonelynx.";
       FX.track("lab_engine", { mode: "filters" });
     };
     if (ctx.sampleRate !== 48000 || !ctx.audioWorklet) { fallback(); return Promise.resolve(); }
     var timeout = new Promise(function (_, no) { setTimeout(function () { no(new Error("timeout")); }, 4000); });
     return Promise.all([wasmBytes, ctx.audioWorklet.addModule("/assets/engine-worklet.js")]).then(function (r) {
-      var node = new AudioWorkletNode(ctx, "fxsound-engine", {
+      var node = new AudioWorkletNode(ctx, "tonelynx-engine", {
         numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2],
         channelCount: 2, channelCountMode: "explicit", channelInterpretation: "speakers",
         processorOptions: { bytes: r[0] }
@@ -408,7 +410,7 @@
       node.connect(nodes.out);
       engine = node;
       applyAudio();
-      if (engineNote) engineNote.textContent = "You’re hearing FXSound’s own audio engine, compiled for the browser: the EQ and all five effects sound exactly as they do in the app.";
+      if (engineNote) engineNote.textContent = "You’re hearing Tonelynx’s own audio engine, compiled for the browser: the EQ and all five effects sound exactly as they do in the app.";
       FX.track("lab_engine", { mode: "wasm" });
     }).catch(fallback);
   }
@@ -553,7 +555,7 @@
   abBtn.addEventListener("click", function () {
     bypassed = !bypassed;
     abBtn.setAttribute("aria-pressed", String(!bypassed));
-    abBtn.textContent = bypassed ? "FXSound off" : "FXSound on";
+    abBtn.textContent = bypassed ? "Tonelynx off" : "Tonelynx on";
     applyAudio();
   });
   $("[data-act=demo]").addEventListener("click", function () {
@@ -699,7 +701,7 @@
     });
   }
   var builtIns = Object.keys(FX.PRESETS).map(function (n) {
-    return { name: n, note: "Built into FXSound", eq: FX.PRESETS[n].eq, fx: FX.PRESET_FX[n] };
+    return { name: n, note: "Built into Tonelynx", eq: FX.PRESETS[n].eq, fx: FX.PRESET_FX[n] };
   });
   cards(document.querySelector("[data-templates=built-in]"), builtIns, "built-in");
   cards(document.querySelector("[data-templates=starter]"), STARTERS, "starter");

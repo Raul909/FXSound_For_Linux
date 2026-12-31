@@ -1,4 +1,4 @@
-"""Check one screenshot of the FXSound window for tests/tiling.sh.
+"""Check one screenshot of the Tonelynx window for tests/tiling.sh.
 
 Usage: convert shot.png -depth 8 rgb:- | tiling_check.py WIDTH HEIGHT LEAST
 

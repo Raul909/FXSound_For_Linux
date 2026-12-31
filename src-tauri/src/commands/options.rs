@@ -12,10 +12,10 @@ use crate::{autostart, graphics, theme, tray, window};
 #[serde(rename_all = "camelCase")]
 pub struct AppOptions {
     visualizer: bool,
-    /// Whether closing the window leaves FXSound running.
+    /// Whether closing the window leaves Tonelynx running.
     run_in_background: bool,
     /// Whether a tray icon is shown, i.e. a way back to a closed window
-    /// other than opening FXSound from the app menu.
+    /// other than opening Tonelynx from the app menu.
     tray: bool,
     autostart: bool,
     /// The GPU rendering option as saved; it applies from the next launch.

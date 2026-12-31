@@ -1,9 +1,9 @@
-# FXSound's audio engine and microphone processor (src-tauri/src/audio.rs and
+# Tonelynx's audio engine and microphone processor (src-tauri/src/audio.rs and
 # voice.rs, the very same files) built for the browser, so the website's EQ Lab
 # and microphone demo sound exactly like the app.
 #   scripts/build-web-engine.sh  ->  landing/assets/engine.wasm
 [package]
-name = "fxsound-web-engine"
+name = "tonelynx-web-engine"
 version = "0.0.0"
 edition = "2021"
 publish = false

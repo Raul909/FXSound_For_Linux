@@ -1,10 +1,10 @@
 [package]
-name = "fxsound-linux"
-version = "1.7.1"
+name = "tonelynx"
+version = "2.0.0"
 description = "Audio enhancer for Linux with 10-band EQ and effects"
-authors = ["FXSound Linux Contributors"]
+authors = ["Tonelynx Contributors"]
 license = "MIT"
-repository = "https://github.com/Raul909/FXSound_For_Linux"
+repository = "https://github.com/Raul909/Tonelynx"
 edition = "2021"
 rust-version = "1.82"
 

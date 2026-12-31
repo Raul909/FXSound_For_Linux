@@ -39,12 +39,12 @@ function Field({ labelId, label, children }) {
 }
 
 /**
- * Root application component for FXSound.
+ * Root application component for Tonelynx.
  *
  * Manages the global state (power, preset, EQ values, effects, output device)
  * and renders the full UI: title bar, controls, visualizer, tabs, and content.
  *
- * The window can be closed while FXSound keeps running, and is then built
+ * The window can be closed while Tonelynx keeps running, and is then built
  * again from scratch, so all of this state is read back from the backend on
  * mount rather than kept here.
  */
@@ -126,7 +126,7 @@ export default function App() {
     }, []);
 
     // Tell the backend the window is drawing, a few seconds in. Until then a
-    // window started on the GPU counts as failed if FXSound dies, and the next
+    // window started on the GPU counts as failed if Tonelynx dies, and the next
     // launch goes back to software (graphics.rs). Two animation frames make
     // sure frames are really reaching the screen, not only that the page ran.
     useEffect(() => {
@@ -201,7 +201,7 @@ export default function App() {
     }, []);
 
     /**
-     * Play to a different output device. The backend moves FXSound's output
+     * Play to a different output device. The backend moves Tonelynx's output
      * there and remembers the choice for next time.
      */
     const changeDevice = useCallback((sinkName) => {
@@ -243,7 +243,7 @@ export default function App() {
                         <div className="header__left">
                             <PowerButton powered={powered} onToggle={togglePower} />
                             <span className="header__brand">
-                                <span className="header__brand-fx">FX</span>SOUND
+                                TONE<span className="header__brand-accent">LYNX</span>
                             </span>
                         </div>
                         <div className="header__dropdowns">
@@ -279,7 +279,7 @@ export default function App() {
                                 />
                             </Field>
                             <Field labelId="output-label" label={t("outputDevice")}>
-                                {/* Not tied to power: audio flows through FXSound when bypassed too.
+                                {/* Not tied to power: audio flows through Tonelynx when bypassed too.
                                     Devices are chosen by their PulseAudio name. */}
                                 <Select
                                     value={audio.output ?? ""}
@@ -297,7 +297,7 @@ export default function App() {
                     </div>
 
                     {/* An error the user must act on takes the visualizer's place: no
-                        audio flows through FXSound then, and the window keeps its size. */}
+                        audio flows through Tonelynx then, and the window keeps its size. */}
                     {audio.state === "error" && audio.hint
                         ? <p className="notice" role="alert">{t.backend(audio.hint)}</p>
                         : <Visualizer powered={powered} enabled={visualizer} theme={theme} />}

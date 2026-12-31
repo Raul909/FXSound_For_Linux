@@ -2,7 +2,7 @@ import React from "react";
 import { APP_VERSION } from "../constants";
 import { useT } from "../i18n";
 
-/** What FXSound is doing: a key in i18n.js, and the colour it is shown in. */
+/** What Tonelynx is doing: a key in i18n.js, and the colour it is shown in. */
 function statusOf(audio, powered) {
     if (audio.state === "error") return { label: "statusOffline", colour: "error" };
     if (audio.state === "starting") return { label: "statusStarting" };

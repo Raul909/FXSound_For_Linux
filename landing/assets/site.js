@@ -1,4 +1,4 @@
-/* FXSound for Linux — website behaviour. Plain JavaScript, no dependencies.
+/* Tonelynx — website behaviour. Plain JavaScript, no dependencies.
    Every page works without it; this only adds copy buttons, the GitHub star
    count, the preset response graph and the changelog. */
 (function () {
@@ -30,15 +30,15 @@
   if (starEls.length) {
     var show = function (n) { starEls.forEach(function (el) { el.textContent = "★ " + n; }); };
     var cached = null;
-    try { cached = JSON.parse(localStorage.getItem("fx-stars") || "null"); } catch (e) { /* private mode */ }
+    try { cached = JSON.parse(localStorage.getItem("tonelynx-stars") || "null"); } catch (e) { /* private mode */ }
     if (cached && Date.now() - cached.t < 3600e3) {
       show(cached.n);
     } else if (window.fetch) {
-      fetch("https://api.github.com/repos/Raul909/FXSound_For_Linux")
+      fetch("https://api.github.com/repos/Raul909/Tonelynx")
         .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
         .then(function (d) {
           show(d.stargazers_count);
-          try { localStorage.setItem("fx-stars", JSON.stringify({ n: d.stargazers_count, t: Date.now() })); } catch (e) { /* ignore */ }
+          try { localStorage.setItem("tonelynx-stars", JSON.stringify({ n: d.stargazers_count, t: Date.now() })); } catch (e) { /* ignore */ }
         })
         .catch(function () { /* the link still works without a count */ });
     }
@@ -94,7 +94,7 @@
     "Vocal Boost": [85, 35, 50, 25, 15], "Deep Bass": [45, 25, 70, 15, 95], "Treble Boost": [75, 45, 45, 35, 10],
     "Night Mode": [55, 60, 35, 40, 30]
   };
-  window.FXSound = {
+  window.Tonelynx = {
     BANDS: BANDS, BAND_LABELS: BAND_LABELS, PRESETS: PRESETS, PRESET_FX: PRESET_FX,
     response: response, SHELF_HZ: SHELF_HZ, SHELF_MAX_DB: SHELF_MAX_DB, Q: Q,
     track: function (name, params) { if (typeof window.gtag === "function") window.gtag("event", name, params || {}); }
@@ -105,8 +105,8 @@
     var a = e.target.closest && e.target.closest("a[href]");
     if (!a) return;
     var href = a.getAttribute("href");
-    if (/snapcraft\.io\/fxsound-linux/.test(href)) window.FXSound.track("install_click", { method: "snap" });
-    else if (/releases\/latest\/download\//.test(href)) window.FXSound.track("install_click", { method: href.split(".").pop().toLowerCase() });
+    if (/snapcraft\.io\/tonelynx/.test(href)) window.Tonelynx.track("install_click", { method: "snap" });
+    else if (/releases\/latest\/download\//.test(href)) window.Tonelynx.track("install_click", { method: href.split(".").pop().toLowerCase() });
   });
 
   document.querySelectorAll("[data-eq]").forEach(function (root) {
@@ -228,7 +228,7 @@
       if (inList) out.push("</ul>");
       return out.join("");
     };
-    fetch("https://api.github.com/repos/Raul909/FXSound_For_Linux/releases?per_page=12")
+    fetch("https://api.github.com/repos/Raul909/Tonelynx/releases?per_page=12")
       .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
       .then(function (releases) {
         list.innerHTML = releases.filter(function (r) { return !r.draft; }).map(function (r) {

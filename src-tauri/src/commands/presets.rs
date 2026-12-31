@@ -53,7 +53,7 @@ pub async fn import_preset(
     title: String,
     filter: String,
 ) -> Result<Option<Settings>, String> {
-    let texts = Texts { title, filter }.or("Import a preset", "FXSound preset");
+    let texts = Texts { title, filter }.or("Import a preset", "Tonelynx preset");
     let Some((path, text)) = file_dialog::open(
         &app,
         texts,
@@ -87,7 +87,7 @@ pub async fn import_preset(
 }
 
 /// Ask where to save, then write the sound in use as a preset file that
-/// another FXSound, or the website's EQ Lab, can open. `Ok(false)` means the
+/// another Tonelynx, or the website's EQ Lab, can open. `Ok(false)` means the
 /// dialog was cancelled.
 #[tauri::command]
 pub async fn export_preset(app: AppHandle, title: String, filter: String) -> Result<bool, String> {
@@ -103,7 +103,7 @@ pub async fn export_preset(app: AppHandle, title: String, filter: String) -> Res
         eq: current.eq,
         effects: current.effects,
     };
-    let texts = Texts { title, filter }.or("Export this preset", "FXSound preset");
+    let texts = Texts { title, filter }.or("Export this preset", "Tonelynx preset");
     let file_name = settings::preset_file_name(&preset.name);
     let Some(path) = file_dialog::save(&app, texts, &file_name, || settings::preset_json(&preset))?
     else {

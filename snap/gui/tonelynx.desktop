@@ -1,8 +1,8 @@
 [Desktop Entry]
-Name=FXSound for Linux
+Name=Tonelynx
 Comment=Audio enhancer with 10-band EQ and effects
-Exec=fxsound-linux
-Icon=${SNAP}/meta/gui/fxsound-linux.png
+Exec=tonelynx
+Icon=${SNAP}/meta/gui/tonelynx.png
 Type=Application
 Categories=AudioVideo;Audio;Mixer;
 Terminal=false

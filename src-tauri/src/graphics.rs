@@ -6,9 +6,9 @@
 //! EGL_BAD_PARAMETER", 1.1.x and #516), which took the audio down with it.
 //! So the GPU is opt-in, and every window built on it is guarded: a marker
 //! file is written before the window starts and removed once the page reports
-//! that it is drawing. If FXSound dies before that, the next launch finds the
+//! that it is drawing. If Tonelynx dies before that, the next launch finds the
 //! marker, turns the option back off and says so in Settings. Otherwise a
-//! broken GPU would leave FXSound unable to open even to undo the choice.
+//! broken GPU would leave Tonelynx unable to open even to undo the choice.
 //!
 //! The choice is made before Tauri starts: the environment variables only take
 //! effect if they are set before the first EGL display is created.
@@ -56,9 +56,9 @@ impl Wait {
         }
     }
 
-    /// The window is closed, or FXSound quits normally. Soon after the window
+    /// The window is closed, or Tonelynx quits normally. Soon after the window
     /// opened, that is the user's choice, not a failure. A window that stayed
-    /// open past `GRACE` without drawing failed, however FXSound ends after.
+    /// open past `GRACE` without drawing failed, however Tonelynx ends after.
     fn settled(self, now: Instant) -> Self {
         match self {
             Wait::Since(at) if now.saturating_duration_since(at) >= GRACE => Wait::Failed,
@@ -89,14 +89,14 @@ pub struct Choice {
 }
 
 /// The app's config directory, as Tauri's `app_config_dir()` resolves it
-/// (`$XDG_CONFIG_HOME/com.fxsound.linux`, which snapd points inside the
+/// (`$XDG_CONFIG_HOME/io.github.raul909.tonelynx`, which snapd points inside the
 /// snap). Needed before Tauri exists to read one setting.
 pub fn config_dir() -> Option<PathBuf> {
     let base = std::env::var_os("XDG_CONFIG_HOME")
         .map(PathBuf::from)
         .filter(|p| p.is_absolute())
         .or_else(|| std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".config")))?;
-    Some(base.join("com.fxsound.linux"))
+    Some(base.join("io.github.raul909.tonelynx"))
 }
 
 /// Whether the saved settings ask for the GPU. Anything unreadable means no.
@@ -198,7 +198,7 @@ pub fn ready(config_dir: Option<&Path>) {
 }
 
 /// WebKit's web process for the window ended. Wry then leaves the window
-/// blank with FXSound still running (#516 looked like this), so a quit from
+/// blank with Tonelynx still running (#516 looked like this), so a quit from
 /// the tray afterwards would otherwise pass for a normal one.
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 pub fn web_process_died() {
@@ -207,7 +207,7 @@ pub fn web_process_died() {
     }
 }
 
-/// The window was closed (FXSound may keep running in the tray), or FXSound
+/// The window was closed (Tonelynx may keep running in the tray), or Tonelynx
 /// is quitting normally: clear the marker unless the window failed.
 pub fn settle(config_dir: Option<&Path>) {
     if update(|wait| wait.settled(Instant::now())) == Wait::Failed {
@@ -254,7 +254,7 @@ mod tests {
     }
 
     #[test]
-    fn a_window_that_never_draws_fails_however_fxsound_ends() {
+    fn a_window_that_never_draws_fails_however_tonelynx_ends() {
         let t = Instant::now();
         // Open past GRACE without ui_ready (a wedged compositor), then quit
         // from the tray or by a signal.
@@ -276,7 +276,7 @@ mod tests {
 
     #[test]
     fn marker_round_trip() {
-        let dir = std::env::temp_dir().join(format!("fxsound-gpu-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("tonelynx-gpu-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("settings.json"), r#"{"gpu_rendering":true}"#).unwrap();
@@ -297,7 +297,7 @@ mod tests {
 
     #[test]
     fn deciding_leaves_the_marker_for_the_primary_instance() {
-        let dir = std::env::temp_dir().join(format!("fxsound-gpu-read-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("tonelynx-gpu-read-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join(PENDING), b"").unwrap();
@@ -308,7 +308,7 @@ mod tests {
 
     #[test]
     fn unreadable_settings_mean_software() {
-        let dir = std::env::temp_dir().join(format!("fxsound-gpu-bad-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("tonelynx-gpu-bad-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         assert!(!gpu_wanted(&dir));
         std::fs::create_dir_all(&dir).unwrap();

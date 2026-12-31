@@ -1,11 +1,11 @@
 # Audio-routing tests
 
-End-to-end checks of how FXSound routes system audio, run against a real
+End-to-end checks of how Tonelynx routes system audio, run against a real
 PipeWire or PulseAudio server. They exist because both bugs behind 1.1.4's
 broken release were invisible to unit tests:
 
 - **#510**: the window froze at launch, blocked on the audio server.
-- **#511**: applications kept playing to the speakers while FXSound played a
+- **#511**: applications kept playing to the speakers while Tonelynx played a
   processed copy into the same speakers and re-recorded it, so audio doubled
   and fed back on itself.
 
@@ -13,15 +13,15 @@ broken release were invisible to unit tests:
 
 `verify.sh` starts a headless audio session with two fake output devices
 ("Speakers" and "Headphones", null sinks whose monitors record exactly what
-each would play), launches FXSound under Xvfb and checks:
+each would play), launches Tonelynx under Xvfb and checks:
 
-1. It creates the FXSound device, makes it the default, records its monitor
+1. It creates the Tonelynx device, makes it the default, records its monitor
    and plays to the real device, and the UI thread is never blocked.
 2. A probe sound played like any application arrives at the speakers
    **exactly once**, and nothing is still sounding after it ends (no
    feedback). `analyze.py` cross-correlates the recording with the probe, so
    every copy of the sound appears as its own peak.
-   - The system volume and mute, which now act on the FXSound device, still
+   - The system volume and mute, which now act on the Tonelynx device, still
      reach the speakers.
    - The power button, pressed from the keyboard in the real window, plays
      the sound unprocessed and then processes it again.
@@ -29,39 +29,39 @@ each would play), launches FXSound under Xvfb and checks:
 4. Unplugging the device falls back to another, and plugging it back in
    returns to it.
 5. A second launch exits and leaves the first running.
-6. A clean exit (SIGTERM) removes the FXSound device, restores the default
+6. A clean exit (SIGTERM) removes the Tonelynx device, restores the default
    output and saves the settings. Music that was already playing when
-   FXSound started moves into it, and moves back when it quits.
+   Tonelynx started moves into it, and moves back when it quits.
 7. After a crash (SIGKILL) a relaunch cleans up the leftover device.
-8. The audio server restarting underneath FXSound is recovered from.
-9. A frozen audio server never blocks the UI, and FXSound recovers when it
+8. The audio server restarting underneath Tonelynx is recovered from.
+9. A frozen audio server never blocks the UI, and Tonelynx recovers when it
    responds again.
 10. Power use and the background mode (#518): in silence the web view stops
     drawing (`webload.py` counts its wake-ups); closing the window quits
     when there is no tray icon, and with "Keep running when closed" on it
     keeps processing audio with no web process at all, and comes back when
-    FXSound is opened again; `--background` starts without a window.
+    Tonelynx is opened again; `--background` starts without a window.
     `xclose.py` sends the close request a window manager would.
 11. The microphone (1.5.0): two fake microphones (a null sink each, its
-    monitor remapped into a source, as FXSound builds its own) play a person
+    monitor remapped into a source, as Tonelynx builds its own) play a person
     reading aloud over fan noise (`mic_analyze.py`, using the public-domain
     recording in `src-tauri/tests/fixtures`). With the microphone switched
-    on, the FXSound Microphone must appear once and become the default; the
-    sound you hear must still be processed; recording the FXSound Microphone
+    on, the Tonelynx Microphone must appear once and become the default; the
+    sound you hear must still be processed; recording the Tonelynx Microphone
     must show the pauses at least 15 dB quieter in Standard and 35 dB in
     Voice isolation with the voice within 4 dB of its level and under 100 ms
-    late; FXSound must follow a microphone picked in the system settings, and
+    late; Tonelynx must follow a microphone picked in the system settings, and
     give the system its microphone back on quit and after a crash: the default
-    from before FXSound, never one picked only in FXSound. With every
-    microphone unplugged it must say so, keep the (silent) FXSound Microphone
+    from before Tonelynx, never one picked only in Tonelynx. With every
+    microphone unplugged it must say so, keep the (silent) Tonelynx Microphone
     and wait without busy-polling the server, then process one plugged back
     in at once. Switched off, it must not touch the microphone at all, except
-    to remove a crash's leftover FXSound Microphone, and run no microphone
+    to remove a crash's leftover Tonelynx Microphone, and run no microphone
     thread. CPU: while processing a voice, the microphone must cost, and add to
-    FXSound with music playing, under 6% of a core in a release build (about
+    Tonelynx with music playing, under 6% of a core in a release build (about
     3.5% measured: under 1% for the noise removal, see `cost_of_processing`
     in voice.rs, the rest waking every 10 ms for a low delay) and under 15%
-    in a debug build; the music must keep playing through FXSound meanwhile.
+    in a debug build; the music must keep playing through Tonelynx meanwhile.
 12. No errors: outside sections 8 and 9, which break the server on purpose,
     the app must log no errors, and it must never panic.
 

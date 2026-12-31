@@ -35,26 +35,30 @@ pub struct Tray {
 /// languages of `src/i18n.js` (English for anything else).
 fn labels(language: &str) -> [&'static str; 3] {
     match language {
-        "de" => ["FXSound öffnen", "Audioverarbeitung", "FXSound beenden"],
+        "de" => ["Tonelynx öffnen", "Audioverarbeitung", "Tonelynx beenden"],
         "es" => [
-            "Abrir FXSound",
+            "Abrir Tonelynx",
             "Procesamiento de audio",
-            "Salir de FXSound",
+            "Salir de Tonelynx",
         ],
-        "fr" => ["Ouvrir FXSound", "Traitement audio", "Quitter FXSound"],
-        "it" => ["Apri FXSound", "Elaborazione audio", "Esci da FXSound"],
-        "pl" => ["Otwórz FXSound", "Przetwarzanie dźwięku", "Zakończ FXSound"],
+        "fr" => ["Ouvrir Tonelynx", "Traitement audio", "Quitter Tonelynx"],
+        "it" => ["Apri Tonelynx", "Elaborazione audio", "Esci da Tonelynx"],
+        "pl" => [
+            "Otwórz Tonelynx",
+            "Przetwarzanie dźwięku",
+            "Zakończ Tonelynx",
+        ],
         "pt-BR" => [
-            "Abrir o FXSound",
+            "Abrir o Tonelynx",
             "Processamento de áudio",
-            "Sair do FXSound",
+            "Sair do Tonelynx",
         ],
-        "tr" => ["FXSound'u aç", "Ses işleme", "FXSound'dan çık"],
-        "ru" => ["Открыть FXSound", "Обработка звука", "Выйти из FXSound"],
-        "uk" => ["Відкрити FXSound", "Обробка звуку", "Вийти з FXSound"],
-        "ja" => ["FXSound を開く", "音声処理", "FXSound を終了"],
-        "zh-CN" => ["打开 FXSound", "音效处理", "退出 FXSound"],
-        _ => ["Open FXSound", "Audio processing", "Quit FXSound"],
+        "tr" => ["Tonelynx'i aç", "Ses işleme", "Tonelynx'ten çık"],
+        "ru" => ["Открыть Tonelynx", "Обработка звука", "Выйти из Tonelynx"],
+        "uk" => ["Відкрити Tonelynx", "Обробка звуку", "Вийти з Tonelynx"],
+        "ja" => ["Tonelynx を開く", "音声処理", "Tonelynx を終了"],
+        "zh-CN" => ["打开 Tonelynx", "音效处理", "退出 Tonelynx"],
+        _ => ["Open Tonelynx", "Audio processing", "Quit Tonelynx"],
     }
 }
 
@@ -121,11 +125,11 @@ fn build(
     let menu = Menu::with_items(app, &[&show, &power, &separator, &quit])?;
 
     let power_item = power.clone();
-    let icon = TrayIconBuilder::with_id("fxsound")
+    let icon = TrayIconBuilder::with_id("tonelynx")
         .icon(tauri::image::Image::from_bytes(include_bytes!(
             "../icons/64x64.png"
         ))?)
-        .tooltip("FXSound")
+        .tooltip("Tonelynx")
         .menu(&menu)
         .show_menu_on_left_click(true)
         .on_menu_event(move |app, event| match event.id().as_ref() {

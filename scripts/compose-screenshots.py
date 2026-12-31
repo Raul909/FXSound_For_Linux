@@ -54,7 +54,7 @@ def headline(w, h, left, icon_y, icon, title_y, title_px, sub_y, sub_px, sub_gap
     return (
         SVG_OPEN.format(w=w, h=h) + BG + f'<rect width="{w}" height="{h}" fill="url(#bg)"/>'
         f'<svg x="{left - round(icon * 0.078)}" y="{icon_y}" width="{icon}" height="{icon}" viewBox="0 0 512 512">{icon_body()}</svg>'
-        f'<text x="{left}" y="{title_y}" font-family="Inter" font-weight="700" font-size="{title_px}" fill="#ececf2" letter-spacing="-1">FXSound for Linux</text>'
+        f'<text x="{left}" y="{title_y}" font-family="Inter" font-weight="700" font-size="{title_px}" fill="#ececf2" letter-spacing="-1">Tonelynx</text>'
         f'<text font-family="Inter" font-size="{sub_px}" fill="#9a9aa8">'
         f'<tspan x="{left}" y="{sub_y}">{sub[0]}</tspan>'
         f'<tspan x="{left}" y="{sub_y + sub_gap}">{sub[1]}</tspan></text>'

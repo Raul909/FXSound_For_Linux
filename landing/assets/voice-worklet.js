@@ -1,9 +1,9 @@
-/* FXSound's microphone processor in the browser's audio thread.
+/* Tonelynx's microphone processor in the browser's audio thread.
    engine.wasm includes src-tauri/src/voice.rs, the same noise suppression the
-   app applies to the FXSound Microphone (RNNoise, the voice gate, auto
+   app applies to the Tonelynx Microphone (RNNoise, the voice gate, auto
    volume). Messages in: {mode: 0-3, autoGain}. Messages out, about 15 a
    second: {input, output, voice} meter readings. */
-class FXSoundVoice extends AudioWorkletProcessor {
+class TonelynxVoice extends AudioWorkletProcessor {
   constructor(options) {
     super();
     this.ready = false;
@@ -64,4 +64,4 @@ class FXSoundVoice extends AudioWorkletProcessor {
   }
 }
 
-registerProcessor("fxsound-voice", FXSoundVoice);
+registerProcessor("tonelynx-voice", TonelynxVoice);

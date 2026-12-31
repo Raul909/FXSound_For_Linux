@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
-  <id>com.fxsound.linux</id>
+  <id>io.github.raul909.tonelynx</id>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>MIT</project_license>
-  <name>FXSound for Linux</name>
+  <name>Tonelynx</name>
   <summary>Equalizer, sound enhancer and microphone noise suppression</summary>
   <description>
     <p>
@@ -22,20 +22,20 @@
       <li>In English, German, Spanish, French, Italian, Polish, Brazilian Portuguese, Turkish, Russian, Ukrainian, Japanese and Simplified Chinese</li>
     </ul>
     <p>
-      FXSound adds an output device called "FXSound", makes it the default and plays the processed sound on your real speakers or headphones. It works with PipeWire and PulseAudio.
+      Tonelynx adds an output device called "Tonelynx", makes it the default and plays the processed sound on your real speakers or headphones. It works with PipeWire and PulseAudio.
     </p>
     <p>
-      An independent project inspired by FXSound for Windows, not affiliated with FXSound Ltd.
+      An independent project inspired by FxSound for Windows, not affiliated with or endorsed by FxSound.
     </p>
   </description>
-  <launchable type="desktop-id">fxsound-linux.desktop</launchable>
+  <launchable type="desktop-id">tonelynx.desktop</launchable>
   <!-- Without the package's name, GNOME Software's Uninstall button does nothing. -->
-  <pkgname>fxsound-linux</pkgname>
-  <url type="homepage">https://fxsound-linux.pages.dev/</url>
-  <url type="help">https://fxsound-linux.pages.dev/help/</url>
-  <url type="bugtracker">https://github.com/Raul909/FXSound_For_Linux/issues</url>
-  <url type="vcs-browser">https://github.com/Raul909/FXSound_For_Linux</url>
-  <url type="contribute">https://github.com/Raul909/FXSound_For_Linux/blob/main/CONTRIBUTING.md</url>
+  <pkgname>tonelynx</pkgname>
+  <url type="homepage">https://tonelynx.pages.dev/</url>
+  <url type="help">https://tonelynx.pages.dev/help/</url>
+  <url type="bugtracker">https://github.com/Raul909/Tonelynx/issues</url>
+  <url type="vcs-browser">https://github.com/Raul909/Tonelynx</url>
+  <url type="contribute">https://github.com/Raul909/Tonelynx/blob/main/CONTRIBUTING.md</url>
   <keywords>
     <keyword>equalizer</keyword>
     <keyword>EQ</keyword>
@@ -49,26 +49,32 @@
     <color type="primary" scheme_preference="light">#f7546f</color>
     <color type="primary" scheme_preference="dark">#8b1a2f</color>
   </branding>
-  <developer_name>FXSound Linux Contributors</developer_name>
+  <developer_name>Tonelynx Contributors</developer_name>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="2.0.0" date="2026-12-31">
+      <description>
+        <p>A new name: this app was called FXSound for Linux and is now Tonelynx. It is the same app by the same people.</p>
+        <p>The first start takes over your settings, presets and "Start at login". Preset and configuration files from the old app still open.</p>
+      </description>
+    </release>
     <release version="1.7.1" date="2026-12-30">
       <description>
-        <p>Fixed: on systems with the newest WebKitGTK, such as Fedora 45, every closed window left about 135 MB of memory in use until FXSound quit.</p>
-        <p>The app menu shows "FXSound for Linux" with the other audio apps, instead of "fxsound-linux". Software centres show its description and screenshots and can uninstall it, and volume mixers can show its icon.</p>
+        <p>Fixed: on systems with the newest WebKitGTK, such as Fedora 45, every closed window left about 135 MB of memory in use until Tonelynx quit.</p>
+        <p>The app menu shows the app with its real name and the other audio apps. Software centres show its description and screenshots and can uninstall it, and volume mixers can show its icon.</p>
       </description>
     </release>
     <release version="1.7.0" date="2026-12-30">
       <description>
-        <p>A light theme. The sun and moon switch at the top of the window changes between dark and light, and FXSound remembers your choice. Dark stays the default.</p>
-        <p>The window can be drawn on the graphics card (Settings, GPU rendering). It is off by default, and FXSound goes back to software by itself if the window doesn't start that way.</p>
-        <p>Fixed: stopping FXSound while it was still starting, such as by logging out, could leave the computer without sound until FXSound was opened again.</p>
+        <p>A light theme. The sun and moon switch at the top of the window changes between dark and light, and Tonelynx remembers your choice. Dark stays the default.</p>
+        <p>The window can be drawn on the graphics card (Settings, GPU rendering). It is off by default, and Tonelynx goes back to software by itself if the window doesn't start that way.</p>
+        <p>Fixed: stopping Tonelynx while it was still starting, such as by logging out, could leave the computer without sound until Tonelynx was opened again.</p>
         <p>There is no Flatpak from this release on. The Snap, deb, rpm and AppImage packages stay.</p>
       </description>
     </release>
     <release version="1.6.0" date="2026-12-20">
       <description>
-        <p>FXSound for Linux is now available as a Flatpak for any distribution, with PipeWire or PulseAudio. It runs without network access, and exports and imports go through the desktop's file chooser.</p>
+        <p>Tonelynx is now available as a Flatpak for any distribution, with PipeWire or PulseAudio. It runs without network access, and exports and imports go through the desktop's file chooser.</p>
         <p>A clearer spectrum: loud music no longer pushes most bars to the top together, bass notes stay distinct, and wide windows show 64 bars.</p>
       </description>
     </release>
@@ -84,7 +90,7 @@
     </release>
     <release version="1.5.0" date="2026-12-10">
       <description>
-        <p>Microphone noise suppression: one switch adds an "FXSound Microphone" with the background noise removed, for calls and recordings. Choose Light, Standard or Voice isolation, which silences everything between words, and turn on Auto volume for an even level.</p>
+        <p>Microphone noise suppression: one switch adds a "Tonelynx Microphone" with the background noise removed, for calls and recordings. Choose Light, Standard or Voice isolation, which silences everything between words, and turn on Auto volume for an even level.</p>
       </description>
     </release>
     <release version="1.4.0" date="2026-12-10">
@@ -101,8 +107,8 @@
     <release version="1.3.0" date="2026-12-02">
       <description>
         <p>Far less battery drain. The visualizer used to keep drawing whenever the window existed, even minimized, so the web view could keep a laptop several watts above idle. It now stops in silence, when bypassed, and when the window is hidden, minimized or covered, including on Wayland, and draws at half rate while another window has focus. It can also be switched off.</p>
-        <p>FXSound can now keep running in the background: closing the window leaves your sound enhanced, with a tray icon to reopen it, turn processing off or quit. It can start at login without opening its window. The window is closed for real in the background, so it costs nothing at all there.</p>
-        <p>A new Settings tab holds these options and a language choice: FXSound now speaks twelve languages, with English as the default.</p>
+        <p>Tonelynx can now keep running in the background: closing the window leaves your sound enhanced, with a tray icon to reopen it, turn processing off or quit. It can start at login without opening its window. The window is closed for real in the background, so it costs nothing at all there.</p>
+        <p>A new Settings tab holds these options and a language choice: Tonelynx now speaks twelve languages, with English as the default.</p>
       </description>
     </release>
     <release version="1.2.1" date="2026-11-30">
@@ -113,7 +119,7 @@
     </release>
     <release version="1.2.0" date="2026-10-04">
       <description>
-        <p>Fixes the window freezing a few seconds after launch, and audio playing twice and echoing. FXSound now adds its own "FXSound" output device: applications play into it and FXSound plays the enhanced result on your real speakers or headphones, exactly once. The Snap no longer aborts at launch with an EGL error and now appears in the applications menu.</p>
+        <p>Fixes the window freezing a few seconds after launch, and audio playing twice and echoing. Tonelynx now adds its own "Tonelynx" output device: applications play into it and Tonelynx plays the enhanced result on your real speakers or headphones, exactly once. The Snap no longer aborts at launch with an EGL error and now appears in the applications menu.</p>
         <p>Settings are remembered between launches, the output device follows your system's sound settings and hot-plugged headphones, and turning processing off is now a true bypass. EQ and preset changes no longer click, and quiet passages are no longer muted.</p>
       </description>
     </release>
@@ -151,7 +157,7 @@
     </release>
     <release version="1.0.2" date="2026-06-24">
       <description>
-        <p>Authentic FXSound dark theme and UI overhaul.</p>
+        <p>A new dark theme.</p>
       </description>
     </release>
     <release version="1.0.0" date="2026-03-04">
@@ -162,15 +168,15 @@
   </releases>
   <screenshots>
     <screenshot type="default">
-      <image>https://raw.githubusercontent.com/Raul909/FXSound_For_Linux/main/docs/screenshots/equalizer.png</image>
+      <image>https://raw.githubusercontent.com/Raul909/Tonelynx/main/docs/screenshots/equalizer.png</image>
       <caption>The equalizer on the Music preset, with the live spectrum</caption>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/Raul909/FXSound_For_Linux/main/docs/screenshots/effects.png</image>
+      <image>https://raw.githubusercontent.com/Raul909/Tonelynx/main/docs/screenshots/effects.png</image>
       <caption>The five effects</caption>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/Raul909/FXSound_For_Linux/main/docs/screenshots/settings.png</image>
+      <image>https://raw.githubusercontent.com/Raul909/Tonelynx/main/docs/screenshots/settings.png</image>
       <caption>Settings: language, visualizer, running in the background and starting at login</caption>
     </screenshot>
   </screenshots>

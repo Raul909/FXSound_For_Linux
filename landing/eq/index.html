@@ -3,20 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>EQ Lab: design, hear and share an EQ preset for Linux | FXSound</title>
-  <meta name="description" content="Shape a 10-band EQ curve in your browser, hear it on a demo loop or your own music, get a suggested starting point, and share it as a link or a preset file for FXSound for Linux.">
-  <link rel="canonical" href="https://fxsound-linux.pages.dev/eq/">
+  <title>EQ Lab: design, hear and share an EQ preset for Linux | Tonelynx</title>
+  <meta name="description" content="Shape a 10-band EQ curve in your browser, hear it on a demo loop or your own music, get a suggested starting point, and share it as a link or a preset file for Tonelynx.">
+  <link rel="canonical" href="https://tonelynx.pages.dev/eq/">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="preload" href="/assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/assets/site.css">
   <meta name="theme-color" content="#f3f1ec">
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="FXSound for Linux">
-  <meta property="og:url" content="https://fxsound-linux.pages.dev/eq/">
-  <meta property="og:title" content="EQ Lab: design, hear and share an EQ preset for Linux | FXSound">
-  <meta property="og:description" content="Shape a 10-band EQ curve in your browser, hear it on a demo loop or your own music, get a suggested starting point, and share it as a link or a preset file for FXSound for Linux.">
-  <meta property="og:image" content="https://fxsound-linux.pages.dev/og-image.png">
+  <meta property="og:site_name" content="Tonelynx">
+  <meta property="og:url" content="https://tonelynx.pages.dev/eq/">
+  <meta property="og:title" content="EQ Lab: design, hear and share an EQ preset for Linux | Tonelynx">
+  <meta property="og:description" content="Shape a 10-band EQ curve in your browser, hear it on a demo loop or your own music, get a suggested starting point, and share it as a link or a preset file for Tonelynx.">
+  <meta property="og:image" content="https://tonelynx.pages.dev/og-image.png">
   <meta name="twitter:card" content="summary_large_image">
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-MYEP23FWJC"></script>
   <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-MYEP23FWJC');</script>
@@ -29,13 +29,13 @@
       "@type": "ListItem",
       "position": 1,
       "name": "Home",
-      "item": "https://fxsound-linux.pages.dev/"
+      "item": "https://tonelynx.pages.dev/"
     },
     {
       "@type": "ListItem",
       "position": 2,
       "name": "EQ Lab",
-      "item": "https://fxsound-linux.pages.dev/eq/"
+      "item": "https://tonelynx.pages.dev/eq/"
     }
   ]
 }
@@ -44,8 +44,8 @@
 {
   "@context": "https://schema.org",
   "@type": "WebApplication",
-  "name": "FXSound EQ Lab",
-  "url": "https://fxsound-linux.pages.dev/eq/",
+  "name": "Tonelynx EQ Lab",
+  "url": "https://tonelynx.pages.dev/eq/",
   "applicationCategory": "MultimediaApplication",
   "browserRequirements": "Requires a browser with Web Audio",
   "offers": {
@@ -60,7 +60,7 @@
   <a class="skip" href="#main">Skip to content</a>
   <header class="top">
     <div class="wrap top__in">
-      <a class="brand" href="/"><img src="/favicon.svg" alt="" width="28" height="28">FXSound <span>for Linux</span></a>
+      <a class="brand" href="/"><img src="/favicon.svg" alt="" width="28" height="28">Tonelynx <span>for Linux</span></a>
       <nav class="nav" aria-label="Main">
         <a href="/features/">Features</a>
         <a href="/eq/" aria-current="page">EQ Lab</a>
@@ -68,7 +68,7 @@
         <a href="/compare/">Compare</a>
         <a href="/help/">Help</a>
         <a href="/changelog/">Changelog</a>
-        <a class="nav__gh" href="https://github.com/Raul909/FXSound_For_Linux">GitHub <span data-stars></span></a>
+        <a class="nav__gh" href="https://github.com/Raul909/Tonelynx">GitHub <span data-stars></span></a>
       </nav>
       <a class="btn" href="/download/">Download</a>
       <details class="menu">
@@ -80,7 +80,7 @@
           <a href="/compare/">Compare</a>
           <a href="/help/">Help</a>
           <a href="/changelog/">Changelog</a>
-          <a href="https://github.com/Raul909/FXSound_For_Linux">GitHub</a>
+          <a href="https://github.com/Raul909/Tonelynx">GitHub</a>
         </nav>
       </details>
     </div>
@@ -91,7 +91,7 @@
       <div class="wrap">
         <p class="crumbs"><a href="/">Home</a> / EQ Lab</p>
         <h1 class="page-title">EQ Lab</h1>
-        <p class="lead">Shape a curve and hear it through FXSound’s own audio engine, on a demo loop or your own music, then share it. It all runs in your browser: audio you open never leaves your computer.</p>
+        <p class="lead">Shape a curve and hear it through Tonelynx’s own audio engine, on a demo loop or your own music, then share it. It all runs in your browser: audio you open never leaves your computer.</p>
       </div>
     </section>
 
@@ -117,7 +117,7 @@
             <div class="eq__bands" aria-hidden="true"></div>
             <div class="lab__transport">
               <button class="btn btn--sm" type="button" data-act="play" aria-pressed="false">Play</button>
-              <button class="btn btn--sm btn--ghost" type="button" data-act="ab" aria-pressed="true" title="Compare with the original sound">FXSound on</button>
+              <button class="btn btn--sm btn--ghost" type="button" data-act="ab" aria-pressed="true" title="Compare with the original sound">Tonelynx on</button>
               <button class="btn btn--sm btn--ghost" type="button" data-act="demo">Demo loop</button>
               <button class="btn btn--sm btn--ghost" type="button" data-act="open-audio">Your own music…</button>
               <span class="label lab__source">Demo loop (generated in your browser)</span>
@@ -130,11 +130,11 @@
             <div class="panel">
               <h3>Effects</h3>
               <div class="lab__fx"></div>
-              <p class="note" style="margin:0" data-engine-note>Press Play: the preview runs FXSound’s own audio engine in your browser, so the EQ and every effect sound as they do in the app.</p>
+              <p class="note" style="margin:0" data-engine-note>Press Play: the preview runs Tonelynx’s own audio engine in your browser, so the EQ and every effect sound as they do in the app.</p>
             </div>
             <div class="panel">
               <h3>Share it</h3>
-              <button class="btn" type="button" data-act="download">Download for FXSound</button>
+              <button class="btn" type="button" data-act="download">Download for Tonelynx</button>
               <button class="btn btn--ghost" type="button" data-act="copy">Copy link</button>
               <button class="btn btn--ghost" type="button" data-act="submit" title="Opens a GitHub issue with the preset filled in">Submit to the community</button>
               <p class="lab__links"><button class="link-btn" type="button" data-act="open-preset">Open a preset file…</button> · <button class="link-btn" type="button" data-act="flat">Reset to flat</button></p>
@@ -142,13 +142,13 @@
               <p class="lab__status label" role="status" aria-live="polite"></p>
             </div>
             <div class="panel">
-              <h3>Use it in FXSound</h3>
+              <h3>Use it in Tonelynx</h3>
               <ol class="mini-steps">
-                <li>Download for FXSound.</li>
-                <li>In FXSound 1.4 or newer, click ⋯ beside Preset.</li>
+                <li>Download for Tonelynx.</li>
+                <li>In Tonelynx 1.4 or newer, click ⋯ beside Preset.</li>
                 <li>Choose Import preset. It is added under Your presets.</li>
               </ol>
-              <p class="note" style="margin:0">No FXSound yet? <a class="link" href="/download/">Install it</a>.</p>
+              <p class="note" style="margin:0">No Tonelynx yet? <a class="link" href="/download/">Install it</a>.</p>
             </div>
           </div>
         </div>
@@ -161,12 +161,12 @@
           <p class="label"><span class="idx">01</span> Start from</p>
           <div>
             <h2>Templates</h2>
-            <p class="lead">Every preset that ships with FXSound, plus starting points for common setups. Pick one, then shape it.</p>
+            <p class="lead">Every preset that ships with Tonelynx, plus starting points for common setups. Pick one, then shape it.</p>
           </div>
         </div>
         <h3 class="tpls-title">Starting points</h3>
         <div class="tpls" data-templates="starter"></div>
-        <h3 class="tpls-title">Built into FXSound</h3>
+        <h3 class="tpls-title">Built into Tonelynx</h3>
         <div class="tpls" data-templates="built-in"></div>
       </div>
     </section>
@@ -176,7 +176,7 @@
         <div class="grid section__head">
           <p class="label"><span class="idx">02</span> Community</p>
           <div>
-            <h2>Shared by people who use FXSound.</h2>
+            <h2>Shared by people who use Tonelynx.</h2>
             <p class="lead">Made something good? Use “Submit to the community”: it opens a GitHub issue with your preset filled in. Accepted presets are listed here for everyone.</p>
           </div>
         </div>
@@ -193,9 +193,9 @@
         </div>
         <div class="grid"><div class="body-col"><div class="rows">
           <div class="row"><h3>Links</h3><p>The curve, the effects and the name are written into the link itself, so nothing is stored on a server. Opening it here shows the exact curve, ready to play.</p></div>
-          <div class="row"><h3>Files</h3><p>“Download for FXSound” saves a small preset file. FXSound imports it with ⋯ → Import preset, and its own Export preset writes the same format, so files go both ways.</p></div>
+          <div class="row"><h3>Files</h3><p>“Download for Tonelynx” saves a small preset file. Tonelynx imports it with ⋯ → Import preset, and its own Export preset writes the same format, so files go both ways.</p></div>
           <div class="row"><h3>Community</h3><p>Submissions are public GitHub issues under the MIT License. Accepted presets are added to the collection on this page.</p></div>
-          <div class="row"><h3>The sound</h3><p>The preview runs FXSound’s actual audio engine, the same Rust code as the app compiled to WebAssembly, so what you hear here is what FXSound will do.</p></div>
+          <div class="row"><h3>The sound</h3><p>The preview runs Tonelynx’s actual audio engine, the same Rust code as the app compiled to WebAssembly, so what you hear here is what Tonelynx will do.</p></div>
           <div class="row"><h3>Your music</h3><p>Audio files are played by your browser from your own disk and never uploaded. The demo loop is synthesised on the spot, so there is nothing to download.</p></div>
         </div></div></div>
       </div>
@@ -205,8 +205,8 @@
     <div class="wrap">
       <div class="grid foot__cols">
         <div class="foot__about">
-          <p class="label">FXSound for Linux 1.7.1</p>
-          <p style="margin-top:10px">A free, open-source equalizer and sound enhancer for the Linux desktop. An independent project inspired by FXSound for Windows, not affiliated with FXSound Ltd.</p>
+          <p class="label">Tonelynx 2.0.0</p>
+          <p style="margin-top:10px">A free, open-source equalizer and sound enhancer for the Linux desktop. An independent project inspired by FxSound for Windows, not affiliated with or endorsed by FxSound.</p>
         </div>
         <div class="foot__col">
           <p class="label">Product</p>
@@ -218,13 +218,13 @@
         </div>
         <div class="foot__col">
           <p class="label">Elsewhere</p>
-          <a href="https://snapcraft.io/fxsound-linux">Snap Store</a>
-          <a href="https://github.com/Raul909/FXSound_For_Linux">GitHub</a>
+          <a href="https://snapcraft.io/tonelynx">Snap Store</a>
+          <a href="https://github.com/Raul909/Tonelynx">GitHub</a>
           <a href="/help/">Help</a>
-          <a href="https://github.com/Raul909/FXSound_For_Linux/issues">Report a bug</a>
+          <a href="https://github.com/Raul909/Tonelynx/issues">Report a bug</a>
         </div>
       </div>
-      <div class="foot__mark" aria-hidden="true">FXSound<span>.</span></div>
+      <div class="foot__mark" aria-hidden="true">Tonelynx<span>.</span></div>
       <div class="foot__base"><span>MIT License · No accounts, ads or telemetry in the app</span><span>Made by its contributors</span></div>
     </div>
   </footer>

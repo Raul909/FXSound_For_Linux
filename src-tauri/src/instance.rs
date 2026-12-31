@@ -1,10 +1,10 @@
-//! Keeps FXSound to one running copy.
+//! Keeps Tonelynx to one running copy.
 //!
-//! Two copies would both try to own the FXSound audio device, each treating
+//! Two copies would both try to own the Tonelynx audio device, each treating
 //! the other's as a leftover to clean up. The first copy listens on a Unix
 //! socket; a second launch finds it, asks it to show its window, and exits.
 //! That is also how a window closed into the background comes back when
-//! FXSound is opened from the app menu.
+//! Tonelynx is opened from the app menu.
 
 use std::io::{Read, Write};
 use std::os::unix::net::{UnixListener, UnixStream};
@@ -34,7 +34,7 @@ fn socket_path() -> PathBuf {
         .unwrap_or_else(std::env::temp_dir);
     // SAFETY: getuid() has no preconditions and cannot fail.
     let uid = unsafe { libc::getuid() };
-    dir.join(format!("fxsound-linux-{uid}.sock"))
+    dir.join(format!("tonelynx-{uid}.sock"))
 }
 
 /// Become the running copy, or hand over to the one already running. A
@@ -84,7 +84,7 @@ impl Primary {
             return;
         };
         let spawned = std::thread::Builder::new()
-            .name("fxsound-instance".into())
+            .name("tonelynx-instance".into())
             .spawn(move || {
                 for stream in listener.incoming().flatten() {
                     let mut stream = stream;

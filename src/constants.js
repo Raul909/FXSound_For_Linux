@@ -1,5 +1,5 @@
 /**
- * Audio preset and configuration constants for FXSound.
+ * Audio preset and configuration constants for Tonelynx.
  *
  * PRESETS        — ordered list of preset names shown in the dropdown
  * PRESET_EQ      — 10-band EQ gain values (dB) for each preset

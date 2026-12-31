@@ -1,8 +1,8 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "fxsound-linux",
-  "version": "1.7.1",
-  "identifier": "com.fxsound.linux",
+  "productName": "tonelynx",
+  "version": "2.0.0",
+  "identifier": "io.github.raul909.tonelynx",
   "build": {
     "frontendDist": "../dist",
     "devUrl": "http://localhost:5173",
@@ -14,7 +14,7 @@
       {
         "label": "main",
         "create": false,
-        "title": "FXSound for Linux",
+        "title": "Tonelynx",
         "width": 520,
         "height": 690,
         "minWidth": 320,
@@ -33,7 +33,7 @@
   "bundle": {
     "active": true,
     "targets": "all",
-    "homepage": "https://fxsound-linux.pages.dev/",
+    "homepage": "https://tonelynx.pages.dev/",
     "longDescription": "An equalizer and effects processor for everything your desktop plays: the browser, your music player, games and calls. It can also remove background noise from your microphone. Works with PipeWire and PulseAudio.",
     "icon": [
       "icons/32x32.png",
@@ -52,9 +52,15 @@
         "recommends": [
           "libayatana-appindicator3-1"
         ],
-        "desktopTemplate": "../packaging/fxsound-linux.desktop",
+        "conflicts": [
+          "fxsound-linux"
+        ],
+        "replaces": [
+          "fxsound-linux"
+        ],
+        "desktopTemplate": "../packaging/tonelynx.desktop",
         "files": {
-          "/usr/share/metainfo/com.fxsound.linux.metainfo.xml": "../packaging/com.fxsound.linux.metainfo.xml"
+          "/usr/share/metainfo/io.github.raul909.tonelynx.metainfo.xml": "../packaging/io.github.raul909.tonelynx.metainfo.xml"
         }
       },
       "rpm": {
@@ -64,14 +70,17 @@
         "recommends": [
           "libayatana-appindicator-gtk3"
         ],
-        "desktopTemplate": "../packaging/fxsound-linux.desktop",
+        "obsoletes": [
+          "fxsound-linux"
+        ],
+        "desktopTemplate": "../packaging/tonelynx.desktop",
         "files": {
-          "/usr/share/metainfo/com.fxsound.linux.metainfo.xml": "../packaging/com.fxsound.linux.metainfo.xml"
+          "/usr/share/metainfo/io.github.raul909.tonelynx.metainfo.xml": "../packaging/io.github.raul909.tonelynx.metainfo.xml"
         }
       },
       "appimage": {
         "files": {
-          "/usr/share/metainfo/com.fxsound.linux.metainfo.xml": "../packaging/com.fxsound.linux.metainfo.xml"
+          "/usr/share/metainfo/io.github.raul909.tonelynx.metainfo.xml": "../packaging/io.github.raul909.tonelynx.metainfo.xml"
         }
       }
     }

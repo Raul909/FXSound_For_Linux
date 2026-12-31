@@ -1,7 +1,7 @@
 {
-  "name": "fxsound-app",
+  "name": "tonelynx-app",
   "private": true,
-  "version": "1.7.1",
+  "version": "2.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -13,7 +13,7 @@
     "tauri:build": "tauri build",
     "cf:login": "wrangler login",
     "cf:setup": "node scripts/cf-setup.mjs",
-    "cf:deploy": "wrangler pages deploy landing --project-name=fxsound-linux",
+    "cf:deploy": "wrangler pages deploy landing --project-name=tonelynx",
     "cf:open": "wrangler pages project list"
   },
   "dependencies": {

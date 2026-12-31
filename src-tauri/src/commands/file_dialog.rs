@@ -10,7 +10,7 @@ use crate::settings;
 /// The dialog's texts, in the interface language: the page passes them.
 pub struct Texts {
     pub title: String,
-    /// What the files are called, e.g. "FXSound preset".
+    /// What the files are called, e.g. "Tonelynx preset".
     pub filter: String,
 }
 

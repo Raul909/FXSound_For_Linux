@@ -1,4 +1,4 @@
-//! Audio processing engine for FXSound.
+//! Audio processing engine for Tonelynx.
 //!
 //! Provides a 10-band equalizer using biquad peak filters, audio effects
 //! (fidelity, dynamic compression, bass boost, ambiance reverb, and 3D
@@ -736,7 +736,7 @@ impl AudioEngine {
         let target = if self.powered { 1.0 } else { 0.0 };
 
         // Fully bypassed: hand the original audio straight through. Audio
-        // reaches the speakers only via FXSound now, so this must never be
+        // reaches the speakers only via Tonelynx now, so this must never be
         // silence — the old engine muted here because, back then, the
         // unprocessed audio was also playing directly.
         if self.mix <= 0.0 && target <= 0.0 {

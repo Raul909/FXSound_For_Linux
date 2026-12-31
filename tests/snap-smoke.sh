@@ -1,6 +1,6 @@
 #!/bin/bash
 # Install a freshly built snap and check that, under strict confinement, it
-# starts without the EGL abort, creates the FXSound device and routes audio.
+# starts without the EGL abort, creates the Tonelynx device and routes audio.
 #
 # CI only: it installs snaps and enables a lingering systemd user session for
 # the current user. snapd places every app process in a systemd scope and
@@ -14,7 +14,7 @@
 # its device: it must keep running, leave the audio alone and say why. If the
 # policy is not in force, it must route correctly like under PipeWire.
 #
-# Usage: [AUDIO=pw|pa] tests/snap-smoke.sh path/to/fxsound-linux_*.snap
+# Usage: [AUDIO=pw|pa] tests/snap-smoke.sh path/to/tonelynx_*.snap
 set -u
 AUDIO="${AUDIO:-pw}"
 [ -n "${CI:-}" ] || { echo "snap-smoke.sh installs snaps and changes the user session; CI only." >&2; exit 1; }
@@ -44,10 +44,10 @@ sudo snap install --dangerous "$SNAP_FILE"
 # Content snaps from the gnome extension: installed automatically from the
 # store for published snaps, a local install needs them explicitly.
 sudo snap install gnome-42-2204 gtk-common-themes >/dev/null 2>&1 || true
-sudo snap connect fxsound-linux:gnome-42-2204 gnome-42-2204 2>/dev/null || true
-sudo snap connect fxsound-linux:gtk-3-themes gtk-common-themes:gtk-3-themes 2>/dev/null || true
-sudo snap connect fxsound-linux:icon-themes gtk-common-themes:icon-themes 2>/dev/null || true
-snap connections fxsound-linux
+sudo snap connect tonelynx:gnome-42-2204 gnome-42-2204 2>/dev/null || true
+sudo snap connect tonelynx:gtk-3-themes gtk-common-themes:gtk-3-themes 2>/dev/null || true
+sudo snap connect tonelynx:icon-themes gtk-common-themes:icon-themes 2>/dev/null || true
+snap connections tonelynx
 
 echo "=== user session"
 sudo loginctl enable-linger "$(id -un)"
@@ -82,26 +82,26 @@ Xvfb :99 -screen 0 1280x900x24 >/dev/null 2>&1 &
 export DISPLAY=:99
 python3 "$HERE/audio-routing/analyze.py" gen /tmp/probe.wav
 
-running() { systemctl --user is-active --quiet fxsound-smoke; }
+running() { systemctl --user is-active --quiet tonelynx-smoke; }
 launch() {
-    systemd-run --user --collect --unit=fxsound-smoke -E DISPLAY=:99 \
+    systemd-run --user --collect --unit=tonelynx-smoke -E DISPLAY=:99 \
         -p StandardOutput="append:$LOG" -p StandardError="append:$LOG" \
-        snap run fxsound-linux
+        snap run tonelynx
 }
 
 # Phase 1, a fresh install: only the automatically connected plugs. Whether
 # that may record depends on the audio server — PipeWire 1.0 (Ubuntu 24.04)
 # has no snap audio policy and allows it; newer builds and Ubuntu's
-# PulseAudio require audio-record. Either way FXSound must stay up, and
+# PulseAudio require audio-record. Either way Tonelynx must stay up, and
 # either route correctly or leave the system's output alone.
 echo "=== launching the snap without audio-record"
 launch
 sleep 25
 expect "keeps running on a fresh install" running
-if grep -q "Routing system audio through FXSound" "$LOG"; then
+if grep -q "Routing system audio through Tonelynx" "$LOG"; then
     echo "  (this audio server lets snaps record without audio-record)"
     expect "routes correctly on a fresh install" sh -c \
-        '[ "$(pactl get-default-sink)" = fxsound_sink ] && pactl list sink-inputs | grep -q "FXSound Output"'
+        '[ "$(pactl get-default-sink)" = tonelynx_sink ] && pactl list sink-inputs | grep -q "Tonelynx Output"'
 else
     expect "leaves the default output alone when it cannot route" \
         [ "$(pactl get-default-sink)" = hw_speakers ]
@@ -109,20 +109,20 @@ else
 fi
 echo "  what it reported:"; grep -E "WARN|ERROR|Routing" "$LOG" | grep -v "Permission denied" | tail -5 | sed 's/^/    /'
 import -window root "$SHOTS/snap-window-no-record.png" 2>/dev/null || true
-systemctl --user stop fxsound-smoke
-wait_for 10 sh -c '! systemctl --user is-active --quiet fxsound-smoke'
-expect "no FXSound device left behind" sh -c '! pactl list short sinks | grep -q fxsound_sink'
+systemctl --user stop tonelynx-smoke
+wait_for 10 sh -c '! systemctl --user is-active --quiet tonelynx-smoke'
+expect "no Tonelynx device left behind" sh -c '! pactl list short sinks | grep -q tonelynx_sink'
 set_default hw_speakers
 : >"$LOG"
 
 # Phase 2: exactly what the docs tell users to run.
-sudo snap connect fxsound-linux:audio-record
-snap connections fxsound-linux | grep -E "audio-|pulseaudio"
+sudo snap connect tonelynx:audio-record
+snap connections tonelynx | grep -E "audio-|pulseaudio"
 echo "=== launching the snap with audio-record connected"
 launch
 fx_output() {
     local idx
-    idx=$(pactl list sink-inputs | awk '/^Sink Input #/{s=""} /^\tSink: /{s=$2} /media.name = "FXSound Output"/{print s; exit}')
+    idx=$(pactl list sink-inputs | awk '/^Sink Input #/{s=""} /^\tSink: /{s=$2} /media.name = "Tonelynx Output"/{print s; exit}')
     pactl list short sinks | awk -v i="$idx" '$1==i{print $2}'
 }
 if [ "$AUDIO" = pa ] && wait_for 60 grep -q "snap policy" "$LOG"; then
@@ -133,31 +133,31 @@ if [ "$AUDIO" = pa ] && wait_for 60 grep -q "snap policy" "$LOG"; then
     expect "still running" running
     expect "reports why it cannot route" grep -q "snap policy does not let snaps create audio devices" "$LOG"
     expect "the default output is untouched" [ "$(pactl get-default-sink)" = hw_speakers ]
-    expect "no FXSound device was created" sh -c '! pactl list short sinks | grep -q fxsound_sink'
+    expect "no Tonelynx device was created" sh -c '! pactl list short sinks | grep -q tonelynx_sink'
     import -window root "$SHOTS/snap-window.png" 2>/dev/null || true
-    systemctl --user stop fxsound-smoke
-    expect "exits cleanly when stopped" wait_for 10 sh -c '! systemctl --user is-active --quiet fxsound-smoke'
+    systemctl --user stop tonelynx-smoke
+    expect "exits cleanly when stopped" wait_for 10 sh -c '! systemctl --user is-active --quiet tonelynx-smoke'
     echo "=== snap log"; grep -vE "dbind-WARNING" "$LOG" | tail -20
     echo "RESULT (snap, $AUDIO): $PASS passed, $FAIL failed"
     [ "$FAIL" -eq 0 ]; exit
 fi
-expect "routes system audio within 120 s" wait_for 120 grep -q "Routing system audio through FXSound" "$LOG"
+expect "routes system audio within 120 s" wait_for 120 grep -q "Routing system audio through Tonelynx" "$LOG"
 sleep 3
 expect "no EGL/Mesa abort" sh -c "! grep -qE 'libEGL fatal|DRI_Mesa|EGL_BAD|Aborting' '$LOG'"
 expect "still running" running
-expect "FXSound device is the system default" [ "$(pactl get-default-sink)" = fxsound_sink ]
-expect "FXSound plays to the speakers" [ "$(fx_output)" = hw_speakers ]
+expect "Tonelynx device is the system default" [ "$(pactl get-default-sink)" = tonelynx_sink ]
+expect "Tonelynx plays to the speakers" [ "$(fx_output)" = hw_speakers ]
 # The tray icon's library comes from the gnome-42-2204 runtime (#518).
 expect "the tray library loads under confinement" sh -c "! grep -qE 'no tray icon|Could not create the tray|tray icon panicked' '$LOG'"
 import -window root "$SHOTS/snap-window.png" 2>/dev/null || true
 OUT=$(cd "$HERE/audio-routing" && ./probe.sh hw_speakers --json | tail -1)
 echo "  probe: $OUT"
-expect "speakers receive exactly one copy, through FXSound" \
+expect "speakers receive exactly one copy, through Tonelynx" \
     [ "$(echo "$OUT" | python3 -c 'import json,sys; print(json.load(sys.stdin)["n_arrivals"])')" -eq 1 ]
-systemctl --user stop fxsound-smoke
-expect "exits cleanly when stopped" wait_for 10 sh -c '! systemctl --user is-active --quiet fxsound-smoke'
+systemctl --user stop tonelynx-smoke
+expect "exits cleanly when stopped" wait_for 10 sh -c '! systemctl --user is-active --quiet tonelynx-smoke'
 expect "default output restored" [ "$(pactl get-default-sink)" = hw_speakers ]
-expect "FXSound device removed" sh -c '! pactl list short sinks | grep -q fxsound_sink'
+expect "Tonelynx device removed" sh -c '! pactl list short sinks | grep -q tonelynx_sink'
 
 echo "=== snap log"; grep -vE "dbind-WARNING" "$LOG" | tail -40
 echo "RESULT (snap, $AUDIO): $PASS passed, $FAIL failed"
