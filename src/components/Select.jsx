@@ -1,7 +1,7 @@
 import React from "react";
 
 /**
- * A drop-down list with FXSound's own arrow. `className` goes to the box
+ * A drop-down list with Tonelynx's own arrow. `className` goes to the box
  * around it; everything else is passed on to the `<select>`.
  */
 export default function Select({ className = "", children, ...select }) {

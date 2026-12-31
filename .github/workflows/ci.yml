@@ -57,8 +57,8 @@ jobs:
 
       - name: App menu entry and software-centre description
         run: |
-          desktop-file-validate packaging/fxsound-linux.desktop
-          appstreamcli validate --no-net packaging/com.fxsound.linux.metainfo.xml
+          desktop-file-validate packaging/tonelynx.desktop
+          appstreamcli validate --no-net packaging/io.github.raul909.tonelynx.metainfo.xml
 
       # The website's EQ Lab compiles audio.rs for WebAssembly; keep it building.
       - name: Audio engine for the EQ Lab (WebAssembly)
@@ -244,7 +244,7 @@ jobs:
 
   # ── Snap on Ubuntu 22.04's PulseAudio ────────────────────────────────────
   # Ubuntu patches PulseAudio with a snap policy that lets only classic snaps
-  # load modules, so a strict snap can never add the FXSound device there. It
+  # load modules, so a strict snap can never add the Tonelynx device there. It
   # must still start, leave the system's audio alone and say why.
   snap-pulseaudio:
     needs: snap

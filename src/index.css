@@ -1,5 +1,5 @@
 /* ============================================================
-   FXSound for Linux — Global Styles
+   Tonelynx — Global Styles
    ============================================================
    A dark and a light theme with one accent colour. Flat surfaces, no
    glows: the only colour on screen marks what is on (power, fills, the
@@ -236,7 +236,7 @@ select option {
   opacity: var(--brand-opacity);
 }
 
-.header__brand-fx {
+.header__brand-accent {
   color: var(--accent-text);
   opacity: 1;
 }

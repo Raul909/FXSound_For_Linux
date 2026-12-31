@@ -1,13 +1,13 @@
-/* "Try it on your microphone": FXSound's microphone processing, live, in the
+/* "Try it on your microphone": Tonelynx's microphone processing, live, in the
    browser. The voice goes from the microphone through voice.rs (compiled to
    WebAssembly, assets/voice-worklet.js) to the headphones, and nowhere else.
-   Needs assets/site.js (window.FXSound) for analytics only. */
+   Needs assets/site.js (window.Tonelynx) for analytics only. */
 (function () {
   "use strict";
   var root = document.querySelector("[data-voice-lab]");
   if (!root) return;
   var $ = function (sel) { return root.querySelector(sel); };
-  var track = function (name, params) { if (window.FXSound) window.FXSound.track(name, params); };
+  var track = function (name, params) { if (window.Tonelynx) window.Tonelynx.track(name, params); };
   var MODES = ["off", "light", "standard", "isolation"];
   var DESCRIPTIONS = {
     off: "Your voice as the microphone records it, minus low rumble.",
@@ -111,7 +111,7 @@
       if (own.ctx.sampleRate !== 48000) throw new Error("rate");
       return own.ctx.audioWorklet.addModule("/assets/voice-worklet.js").then(function () {
         if (!current()) throw CANCELLED;
-        var n = new AudioWorkletNode(own.ctx, "fxsound-voice", {
+        var n = new AudioWorkletNode(own.ctx, "tonelynx-voice", {
           numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2],
           channelCount: 1, channelCountMode: "explicit",
           processorOptions: { bytes: r[1].slice(0), mode: state.mode, autoGain: state.autoGain }

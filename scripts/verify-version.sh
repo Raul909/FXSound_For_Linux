@@ -15,7 +15,7 @@ if [ -z "$VERSION" ]; then
     exit 1
 fi
 
-echo "🔍 FXSound Linux - Version Verification"
+echo "🔍 Tonelynx - Version Verification"
 echo "========================================"
 echo "Reference version (package.json): $VERSION"
 echo ""
@@ -63,7 +63,7 @@ echo "🦀 Rust crate..."
 check "Cargo.toml" src-tauri/Cargo.toml \
     "$(grep -m1 '^version' src-tauri/Cargo.toml | sed 's/version = "\(.*\)"/\1/')"
 check "Cargo.lock" src-tauri/Cargo.lock \
-    "$(grep -A1 'name = "fxsound-linux"' src-tauri/Cargo.lock | grep -m1 '^version' | sed 's/version = "\(.*\)"/\1/')"
+    "$(grep -A1 'name = "tonelynx"' src-tauri/Cargo.lock | grep -m1 '^version' | sed 's/version = "\(.*\)"/\1/')"
 
 echo "⚙️  Tauri..."
 check "tauri.conf.json" src-tauri/tauri.conf.json \
@@ -76,8 +76,8 @@ check "snapcraft.yaml" snap/snapcraft.yaml \
     "$(grep -m1 '^version:' snap/snapcraft.yaml | grep -oE '[0-9]+\.[0-9]+\.[0-9]+')"
 # AppStream: the newest <release> must be this version or software centres
 # show the wrong changelog.
-check "metainfo.xml (latest release)" packaging/com.fxsound.linux.metainfo.xml \
-    "$(grep -m1 '<release version=' packaging/com.fxsound.linux.metainfo.xml | sed 's/.*version="\([^"]*\)".*/\1/')"
+check "metainfo.xml (latest release)" packaging/io.github.raul909.tonelynx.metainfo.xml \
+    "$(grep -m1 '<release version=' packaging/io.github.raul909.tonelynx.metainfo.xml | sed 's/.*version="\([^"]*\)".*/\1/')"
 
 echo "🌐 Website & docs..."
 # These hardcode release asset filenames. If they lag, every download button

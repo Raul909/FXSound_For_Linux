@@ -1,11 +1,11 @@
 /** Share links into the website's EQ Lab (landing/eq/). */
 
-const EQ_LAB = "https://fxsound-linux.pages.dev/eq/";
+const EQ_LAB = "https://tonelynx.pages.dev/eq/";
 const FX_KEYS = ["fidelity", "ambiance", "dynamic", "surround", "bass"];
 
 /**
  * A link to the website's EQ Lab that opens with this sound loaded, so it can
- * be heard in a browser and saved into another FXSound. Same parameters as
+ * be heard in a browser and saved into another Tonelynx. Same parameters as
  * landing/eq/ reads: n (name), eq (ten gains), fx (five effect amounts).
  */
 export function shareLink(name, eq, fx) {

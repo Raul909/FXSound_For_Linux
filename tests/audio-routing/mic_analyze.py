@@ -8,7 +8,7 @@
                                                 voice level change of the recording
                                                 against the test signal; with <mic.wav>,
                                                 a recording of the real microphone made
-                                                at the same time, also FXSound's delay
+                                                at the same time, also Tonelynx's delay
 
 The speech is src-tauri/tests/fixtures/speech-48k.wav (public domain, see the
 README there). Everything is 48 kHz mono.
@@ -103,7 +103,7 @@ def measure(src, rec, mic=None):
     y = np.concatenate([y, np.zeros(max(0, lag + len(x) - len(y)), dtype=np.float32)])
     result = {}
     if mic:
-        # Both recordings started together, so their offset is FXSound's delay.
+        # Both recordings started together, so their offset is Tonelynx's delay.
         result["delay_ms"] = round(lag_of(read(mic), read(rec)) / SR * 1000, 1)
     result.update({
         "pause_reduction_db": round(rms_db(take(x, PAUSES_AT, 0)) - rms_db(take(y, PAUSES_AT, lag)), 1),

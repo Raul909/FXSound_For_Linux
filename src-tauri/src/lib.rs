@@ -1,4 +1,4 @@
-//! FXSound for Linux: starting up and shutting down.
+//! Tonelynx: starting up and shutting down.
 //!
 //! Wires the audio engine, the system audio routing (`pulse.rs`), the
 //! microphone (`mic.rs`, `voice.rs`) and the saved settings to the window
@@ -15,6 +15,7 @@ mod autostart;
 mod commands;
 mod graphics;
 mod instance;
+mod legacy;
 mod mic;
 mod pulse;
 mod settings;
@@ -39,7 +40,7 @@ fn on_tray_action(app: &AppHandle, action: tray::Action) {
 }
 
 /// Exit cleanly on SIGTERM, SIGINT and SIGHUP (logout, Ctrl+C, `kill`), so the
-/// FXSound device is removed and the system's own output restored. A second
+/// Tonelynx device is removed and the system's own output restored. A second
 /// signal, or a shutdown that hangs, exits immediately.
 fn exit_on_signals(handle: tauri::AppHandle) {
     use signal_hook::consts::{SIGHUP, SIGINT, SIGTERM};
@@ -51,7 +52,7 @@ fn exit_on_signals(handle: tauri::AppHandle) {
         }
     };
     let spawned = std::thread::Builder::new()
-        .name("fxsound-signals".into())
+        .name("tonelynx-signals".into())
         .spawn(move || {
             let mut signals = signals.forever();
             if let Some(signal) = signals.next() {
@@ -94,51 +95,50 @@ fn shut_down(state: &AppState) {
     }
     state.settings.flush();
     // A quit in the first seconds is not a GPU failure; a window that never
-    // drew is, even if FXSound is then quit normally. A crash never gets here
+    // drew is, even if Tonelynx is then quit normally. A crash never gets here
     // and keeps the marker.
     graphics::settle(state.config_dir.as_deref());
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    // Software rendering unless GPU rendering is turned on in Settings, and
-    // back to software if a GPU window ever failed to start (see graphics.rs).
-    // WebKitGTK's GPU path aborts at startup on some systems (newer
-    // Mesa/Wayland, NVIDIA drivers, VMs) with "Could not create default EGL
-    // display: EGL_BAD_PARAMETER", or wedges after the first paint.
-    let config_dir = graphics::config_dir();
-    let graphics = graphics::apply(config_dir.as_deref());
-
     // Started at login: process audio, but open no window.
     let background = std::env::args()
         .skip(1)
         .any(|arg| arg == autostart::BACKGROUND_FLAG);
 
     let instance = match instance::acquire(!background) {
-        instance::Instance::Primary(primary) => {
-            // This launch has read the marker (if any); clear it now that it
-            // is the one instance. `window::show` writes a new one. After a
-            // failed GPU launch it stays until the software window draws
-            // (`ui_ready`) or FXSound quits normally: the option is only
-            // turned off on disk a moment later, and if this launch died
-            // before that, the next one would try the GPU again.
-            if !graphics.previous_launch_failed {
-                graphics::disarm(config_dir.as_deref());
-            }
-            Arc::new(Mutex::new(Some(primary)))
-        }
+        instance::Instance::Primary(primary) => Arc::new(Mutex::new(Some(primary))),
         instance::Instance::Secondary => {
             if !background {
-                println!("FXSound is already running; bringing its window to the front.");
+                println!("Tonelynx is already running; bringing its window to the front.");
             }
             return;
         }
     };
     let instance_for_setup = Arc::clone(&instance);
 
+    let config_dir = graphics::config_dir();
+    let took_over = legacy::take_over(config_dir.as_deref());
+
+    // Software rendering unless GPU rendering is turned on in Settings, and
+    // back to software if a GPU window ever failed to start (see graphics.rs).
+    // WebKitGTK's GPU path aborts at startup on some systems (newer
+    // Mesa/Wayland, NVIDIA drivers, VMs) with "Could not create default EGL
+    // display: EGL_BAD_PARAMETER", or wedges after the first paint.
+    let graphics = graphics::apply(config_dir.as_deref());
+    // This launch has read the marker (if any), so clear it; `window::show`
+    // writes a new one. After a failed GPU launch it stays until the software
+    // window draws (`ui_ready`) or Tonelynx quits normally: the option is only
+    // turned off on disk a moment later, and if this launch died before that,
+    // the next one would try the GPU again.
+    if !graphics.previous_launch_failed {
+        graphics::disarm(config_dir.as_deref());
+    }
+
     let app = tauri::Builder::default()
         // Logs go to stdout and to the app's log directory
-        // (~/.local/share/com.fxsound.linux/logs), so bug reports can include them.
+        // (~/.local/share/io.github.raul909.tonelynx/logs), so bug reports can include them.
         .plugin(
             tauri_plugin_log::Builder::new()
                 .level(if cfg!(debug_assertions) {
@@ -163,6 +163,9 @@ pub fn run() {
             }
             let config_file = app_config_dir.map(|dir| dir.join("settings.json"));
             let settings = Arc::new(SettingsStore::open(config_file));
+            if took_over {
+                log::info!("First start under the new name: took over the old app's settings");
+            }
             if graphics.previous_launch_failed {
                 log::warn!("The last window drawn on the GPU never started; back to software");
                 settings.update(|s| s.gpu_rendering = false);
@@ -192,7 +195,7 @@ pub fn run() {
             }
 
             // Before any routing: a signal that came while the window was
-            // still being built used to end FXSound on the spot, and left its
+            // still being built used to end Tonelynx on the spot, and left its
             // device behind as the default output, with nothing playing it.
             exit_on_signals(app.handle().clone());
 
@@ -203,7 +206,7 @@ pub fn run() {
                 saved.as_ref().and_then(|s| s.output_device.clone()),
                 move |status| {
                     // A device picked in the system sound settings is followed
-                    // and remembered just like one picked in FXSound.
+                    // and remembered just like one picked in Tonelynx.
                     if status.preferred.is_some() {
                         store.update(|s| s.output_device = status.preferred.clone());
                     }
@@ -238,7 +241,7 @@ pub fn run() {
             });
             // The microphone comes back on if it was on last time (and then
             // removes a crash's leftovers itself); if it is off, a crash's
-            // leftover FXSound Microphone is removed on its own.
+            // leftover Tonelynx Microphone is removed on its own.
             if !saved.as_ref().is_some_and(|s| s.mic.enabled) {
                 *app.state::<AppState>()
                     .mic_stopping
@@ -269,7 +272,7 @@ pub fn run() {
             }
 
             if background {
-                log::info!("Started in the background; open FXSound again to show the window");
+                log::info!("Started in the background; open Tonelynx again to show the window");
             } else {
                 window::show(app.handle());
             }
@@ -331,7 +334,7 @@ pub fn run() {
                 .is_some_and(|state| window::keeps_running_when_closed(&state))
             {
                 api.prevent_exit();
-                log::info!("Window closed; FXSound keeps processing audio in the background");
+                log::info!("Window closed; Tonelynx keeps processing audio in the background");
             }
         }
         RunEvent::Exit => {

@@ -13,6 +13,8 @@ use std::sync::mpsc::{self, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use crate::legacy;
+
 /// Writes are coalesced: a slider drag produces dozens of changes a second,
 /// but the file is rewritten at most this often.
 const SAVE_DELAY: Duration = Duration::from_millis(400);
@@ -58,7 +60,7 @@ pub struct Settings {
     pub preset: String,
     pub eq: [f32; 10],
     pub effects: Effects,
-    /// Output device chosen by the user; `None` lets FXSound decide.
+    /// Output device chosen by the user; `None` lets Tonelynx decide.
     pub output_device: Option<String>,
     /// Draw the spectrum. Off saves the web view's drawing work (#518).
     pub visualizer: bool,
@@ -101,7 +103,7 @@ pub struct MicSettings {
     pub enabled: bool,
     pub mode: crate::voice::NoiseMode,
     pub auto_gain: bool,
-    /// The microphone the user chose; `None` lets FXSound decide. Belongs to
+    /// The microphone the user chose; `None` lets Tonelynx decide. Belongs to
     /// this machine, so it is never exported.
     pub input: Option<String>,
 }
@@ -226,7 +228,7 @@ pub fn clean_preset(preset: Option<String>) -> String {
 
 // ── Your presets ──
 
-/// Presets that ship with FXSound (`PRESETS` in `src/constants.js`) and the
+/// Presets that ship with Tonelynx (`PRESETS` in `src/constants.js`) and the
 /// "Custom" placeholder: a saved or imported preset can't take these names.
 pub const BUILT_IN_PRESETS: [&str; 11] = [
     "Flat",
@@ -324,7 +326,7 @@ pub fn importable_name(name: &str) -> String {
 
 // A preset file holds one preset, wrapped like a configuration file. The
 // website's EQ Lab (landing/eq/) writes the same format.
-const PRESET_FORMAT: &str = "fxsound-linux-preset";
+const PRESET_FORMAT: &str = "tonelynx-preset";
 const PRESET_VERSION: u32 = 1;
 
 #[derive(Serialize, Deserialize)]
@@ -353,7 +355,7 @@ pub fn preset_json(preset: &CustomPreset) -> String {
 /// values clamped; anything that isn't a preset file is refused.
 pub fn read_preset(text: &str) -> Result<CustomPreset, String> {
     let file: PresetFile = serde_json::from_str(text).map_err(|_| ERR_NOT_PRESET.to_string())?;
-    if file.format != PRESET_FORMAT {
+    if ![PRESET_FORMAT, legacy::PRESET_FORMAT].contains(&file.format.as_str()) {
         return Err(ERR_NOT_PRESET.into());
     }
     if file.version > PRESET_VERSION {
@@ -383,7 +385,7 @@ pub fn preset_file_name(name: &str) -> String {
         .collect();
     let base = base.trim();
     format!(
-        "{}.fxsound-preset.json",
+        "{}.tonelynx-preset.json",
         if base.is_empty() { "preset" } else { base }
     )
 }
@@ -392,9 +394,9 @@ pub fn preset_file_name(name: &str) -> String {
 //
 // A configuration file is the settings wrapped with a format name and a
 // version, so that an unrelated JSON file is refused instead of being read as
-// all defaults, and an older FXSound can tell a file it does not understand.
+// all defaults, and an older Tonelynx can tell a file it does not understand.
 
-const EXPORT_FORMAT: &str = "fxsound-linux-config";
+const EXPORT_FORMAT: &str = "tonelynx-config";
 const EXPORT_VERSION: u32 = 1;
 
 /// Errors the window translates (keys in `src/i18n.js`).
@@ -436,7 +438,7 @@ pub fn export_json(settings: &Settings) -> String {
 /// hand-edited settings file, and the output device is never taken from it.
 pub fn import_json(text: &str) -> Result<Settings, String> {
     let file: ExportFile = serde_json::from_str(text).map_err(|_| ERR_NOT_CONFIG.to_string())?;
-    if file.format != EXPORT_FORMAT {
+    if ![EXPORT_FORMAT, legacy::CONFIG_FORMAT].contains(&file.format.as_str()) {
         return Err(ERR_NOT_CONFIG.into());
     }
     if file.version > EXPORT_VERSION {
@@ -553,7 +555,7 @@ impl SettingsStore {
                 let (tx, rx) = mpsc::channel::<()>();
                 let current = Arc::clone(&current);
                 let writer = std::thread::Builder::new()
-                    .name("fxsound-settings".into())
+                    .name("tonelynx-settings".into())
                     .spawn(move || {
                         while rx.recv().is_ok() {
                             // Let a burst of changes settle, then write once.
@@ -654,7 +656,7 @@ mod tests {
     }
 
     fn temp_path(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("fxsound-test-{name}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("tonelynx-test-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         dir.join("settings.json")
     }
@@ -935,12 +937,24 @@ mod tests {
     #[test]
     fn the_website_format_reads() {
         // What landing/eq/ downloads; effects may be missing.
-        let text = r#"{"format":"fxsound-linux-preset","version":1,"name":"Laptop",
+        let text = r#"{"format":"tonelynx-preset","version":1,"name":"Laptop",
             "eq":[-4,-2,0,0,0,1,3,3,2,1]}"#;
         let p = read_preset(text).unwrap();
         assert_eq!(p.name, "Laptop");
         assert_eq!(p.eq[6], 3.0);
         assert_eq!(p.effects, Effects::default());
+    }
+
+    #[test]
+    fn files_from_the_old_app_still_read() {
+        let preset_file = preset_json(&preset("Warm vinyl"));
+        let config_file = export_json(&sample());
+        let old =
+            |file: &str| file.replace("\"format\": \"tonelynx-", "\"format\": \"fxsound-linux-");
+        assert_ne!(old(&preset_file), preset_file);
+        assert_eq!(read_preset(&old(&preset_file)), read_preset(&preset_file));
+        assert_eq!(import_json(&old(&config_file)), import_json(&config_file));
+        assert!(import_json(&old(&config_file)).is_ok());
     }
 
     #[test]
@@ -952,9 +966,9 @@ mod tests {
         );
         let newer = preset_json(&preset("X")).replace("\"version\": 1", "\"version\": 2");
         assert_eq!(read_preset(&newer).unwrap_err(), ERR_NEWER_PRESET);
-        let short = r#"{"format":"fxsound-linux-preset","version":1,"name":"X","eq":[1,2,3]}"#;
+        let short = r#"{"format":"tonelynx-preset","version":1,"name":"X","eq":[1,2,3]}"#;
         assert_eq!(read_preset(short).unwrap_err(), ERR_NOT_PRESET);
-        let loud = r#"{"format":"fxsound-linux-preset","version":1,"name":"X",
+        let loud = r#"{"format":"tonelynx-preset","version":1,"name":"X",
             "eq":[99,0,0,0,0,0,0,0,0,-99],"effects":{"bass":500}}"#;
         let p = read_preset(loud).unwrap();
         assert_eq!((p.eq[0], p.eq[9], p.effects.bass), (12.0, -12.0, 100.0));
@@ -1120,10 +1134,10 @@ mod tests {
     fn preset_file_names_are_safe() {
         assert_eq!(
             preset_file_name("Warm vinyl"),
-            "Warm vinyl.fxsound-preset.json"
+            "Warm vinyl.tonelynx-preset.json"
         );
-        assert_eq!(preset_file_name("a/b:c"), "a-b-c.fxsound-preset.json");
-        assert_eq!(preset_file_name("  "), "preset.fxsound-preset.json");
+        assert_eq!(preset_file_name("a/b:c"), "a-b-c.tonelynx-preset.json");
+        assert_eq!(preset_file_name("  "), "preset.tonelynx-preset.json");
     }
 
     #[test]

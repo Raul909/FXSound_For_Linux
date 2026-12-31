@@ -17,12 +17,12 @@ pub async fn export_settings(
     title: String,
     filter: String,
 ) -> Result<bool, String> {
-    let texts = Texts { title, filter }.or("Export configuration", "FXSound configuration");
+    let texts = Texts { title, filter }.or("Export configuration", "Tonelynx configuration");
     let current = || {
         let state = app.state::<AppState>();
         settings::export_json(&state.settings.get().unwrap_or_default())
     };
-    let Some(path) = file_dialog::save(&app, texts, "fxsound-config.json", current)? else {
+    let Some(path) = file_dialog::save(&app, texts, "tonelynx-config.json", current)? else {
         return Ok(false);
     };
     log::info!("Exported the configuration to {}", path.display());
@@ -38,7 +38,7 @@ pub async fn import_settings(
     title: String,
     filter: String,
 ) -> Result<Option<Settings>, String> {
-    let texts = Texts { title, filter }.or("Import configuration", "FXSound configuration");
+    let texts = Texts { title, filter }.or("Import configuration", "Tonelynx configuration");
     let Some((path, text)) = file_dialog::open(
         &app,
         texts,

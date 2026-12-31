@@ -1,25 +1,25 @@
-//! System-wide audio routing through a virtual "FXSound" output device.
+//! System-wide audio routing through a virtual "Tonelynx" output device.
 //!
 //! ## Why a virtual device
 //!
-//! Up to 1.1.4 FXSound recorded the default sink's monitor and played the
+//! Up to 1.1.4 Tonelynx recorded the default sink's monitor and played the
 //! processed copy back into that same sink. Applications kept playing to the
 //! speakers directly, so the processed copy arrived on top of the original —
-//! and FXSound then recorded its own output again, every pass louder: a
+//! and Tonelynx then recorded its own output again, every pass louder: a
 //! feedback loop (#511).
 //!
-//! Now FXSound creates a null sink called "FXSound" and makes it the system
-//! default. Applications play into it; FXSound records its monitor, processes
+//! Now Tonelynx creates a null sink called "Tonelynx" and makes it the system
+//! default. Applications play into it; Tonelynx records its monitor, processes
 //! the audio and plays the result on the real output device:
 //!
 //! ```text
-//!   apps ──▶ FXSound sink ──monitor──▶ AudioEngine ──▶ speakers / headphones
+//!   apps ──▶ Tonelynx sink ──monitor──▶ AudioEngine ──▶ speakers / headphones
 //! ```
 //!
-//! Applications never reach the hardware directly and FXSound never hears its
+//! Applications never reach the hardware directly and Tonelynx never hears its
 //! own output. Both streams are opened with `DONT_MOVE`, so the server can
-//! never re-route FXSound's output into its own sink (which would rebuild the
-//! loop) — if the output device disappears, FXSound picks another itself.
+//! never re-route Tonelynx's output into its own sink (which would rebuild the
+//! loop) — if the output device disappears, Tonelynx picks another itself.
 //!
 //! ## Threading
 //!
@@ -48,11 +48,11 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 /// Node name of the virtual sink.
-pub const VIRTUAL_SINK: &str = "fxsound_sink";
+pub const VIRTUAL_SINK: &str = "tonelynx_sink";
 /// What desktop sound settings show for it.
-const VIRTUAL_SINK_DESCRIPTION: &str = "FXSound";
+const VIRTUAL_SINK_DESCRIPTION: &str = "Tonelynx";
 /// Application name on the PulseAudio connection and both streams.
-pub(crate) const APP_NAME: &str = "FXSound";
+pub(crate) const APP_NAME: &str = "Tonelynx";
 
 /// How long to wait for the server to accept the connection.
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
@@ -65,7 +65,7 @@ const POLL_INTERVAL: Duration = Duration::from_millis(20);
 /// own buffering this keeps the added latency around 50 ms.
 const CAPTURE_FRAGMENT_MS: u32 = 10;
 const PLAYBACK_TARGET_MS: u32 = 40;
-/// If FXSound's own playback queue grows past this (after a stall, or as two
+/// If Tonelynx's own playback queue grows past this (after a stall, or as two
 /// devices' clocks drift apart), skip ahead to the target instead of lagging
 /// further.
 const QUEUE_LIMIT_MS: u64 = 150;
@@ -78,13 +78,13 @@ const QUEUE_SETTLE_TIME: Duration = Duration::from_secs(5);
 /// Consecutive over-limit, non-draining measurements before skipping ahead.
 const QUEUE_STRIKES: u8 = 3;
 
-/// At most this many times per `REASSERT_WINDOW` will FXSound put its device
+/// At most this many times per `REASSERT_WINDOW` will Tonelynx put its device
 /// back as the default after something else changed it. Prevents an endless
 /// tug-of-war with another tool that also insists on being the default.
 const MAX_REASSERTS: usize = 3;
 const REASSERT_WINDOW: Duration = Duration::from_secs(30);
 
-/// An output device FXSound can play to.
+/// An output device Tonelynx can play to.
 #[derive(Clone, Debug, PartialEq, serde::Serialize)]
 pub struct AudioSink {
     /// Stable server-side name; what the playback stream is opened against.
@@ -96,9 +96,9 @@ pub struct AudioSink {
 #[derive(Clone, Copy, Debug, PartialEq, serde::Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum ServiceState {
-    /// Connecting to the audio server and setting up the FXSound device.
+    /// Connecting to the audio server and setting up the Tonelynx device.
     Starting,
-    /// Audio is flowing through FXSound.
+    /// Audio is flowing through Tonelynx.
     Running,
     /// Not processing; `message` says why. Retries automatically.
     Error,
@@ -112,9 +112,9 @@ pub struct RoutingStatus {
     /// A longer explanation for errors the user has to act on, shown above
     /// the status bar. `None` for errors that resolve themselves.
     pub hint: Option<String>,
-    /// Devices FXSound can play to. Never includes FXSound's own sink.
+    /// Devices Tonelynx can play to. Never includes Tonelynx's own sink.
     pub devices: Vec<AudioSink>,
-    /// The device FXSound is currently playing to.
+    /// The device Tonelynx is currently playing to.
     pub output: Option<String>,
     /// The device the user asked for, if any; remembered across restarts.
     pub preferred: Option<String>,
@@ -134,7 +134,7 @@ impl RoutingStatus {
 }
 
 enum Command {
-    /// Play to this device, or let FXSound choose when `None`.
+    /// Play to this device, or let Tonelynx choose when `None`.
     SetOutput(Option<String>),
     /// Give the system its normal routing back, then stop.
     Shutdown(Sender<()>),
@@ -165,7 +165,7 @@ impl AudioService {
             on_change: Box::new(on_change),
         };
         let thread = std::thread::Builder::new()
-            .name("fxsound-audio".into())
+            .name("tonelynx-audio".into())
             .spawn(move || service_thread(rx, engine, publisher, preferred_output))
             .expect("failed to spawn the audio thread");
         Self {
@@ -259,7 +259,10 @@ fn service_thread(
                 Err(e) => return Err(e),
             };
             publisher.update(|s| session.describe(s));
-            log::info!("Routing system audio through FXSound to {}", session.output);
+            log::info!(
+                "Routing system audio through Tonelynx to {}",
+                session.output
+            );
             let end = session.run(&rx, &publisher);
             preferred = session.preferred.clone();
             session.close();
@@ -318,7 +321,7 @@ struct ServerSnapshot {
     default_sink: Option<String>,
 }
 
-/// One connection to the audio server with FXSound's device set up on it.
+/// One connection to the audio server with Tonelynx's device set up on it.
 struct Session {
     // Field order is drop order, and here it matters: streams before their
     // context, the context before its main loop. Freeing the main loop first
@@ -335,14 +338,14 @@ struct Session {
     pending: Rc<RefCell<Pending>>,
     is_pipewire: bool,
 
-    /// Index of the module providing the FXSound sink, once loaded.
+    /// Index of the module providing the Tonelynx sink, once loaded.
     module: Option<u32>,
 
     /// Hardware device being played to.
     output: String,
-    /// Device the user chose, in FXSound or in the system sound settings.
+    /// Device the user chose, in Tonelynx or in the system sound settings.
     preferred: Option<String>,
-    /// The system default before FXSound took over.
+    /// The system default before Tonelynx took over.
     original_default: Option<String>,
     devices: Vec<AudioSink>,
     reasserts: Vec<Instant>,
@@ -378,7 +381,7 @@ fn sample_spec() -> Spec {
 }
 
 impl Session {
-    /// Connect, set up the FXSound device and start the streams.
+    /// Connect, set up the Tonelynx device and start the streams.
     fn open(engine: Arc<Mutex<AudioEngine>>, preferred: Option<String>) -> Result<Self, String> {
         let mainloop = Mainloop::new().ok_or("could not create a PulseAudio main loop")?;
         let props = client_proplist()?;
@@ -621,7 +624,7 @@ impl Session {
         }
     }
 
-    // ── Setting up and tearing down the FXSound device ──
+    // ── Setting up and tearing down the Tonelynx device ──
 
     fn create_virtual_sink(&mut self) -> Result<(), String> {
         self.ensure_ready()?;
@@ -641,7 +644,7 @@ impl Session {
             .load_module("module-null-sink", &args, move |index| {
                 *fill.borrow_mut() = Some(index)
             });
-        let index = self.wait_for("the FXSound device to be created", &slot)?;
+        let index = self.wait_for("the Tonelynx device to be created", &slot)?;
         if index == u32::MAX {
             // Ubuntu's PulseAudio (20.04, 22.04 and derivatives such as Mint
             // 21) carries a snap policy module that lets only classic-confined
@@ -651,9 +654,9 @@ impl Session {
             return Err(match (denied, in_snap()) {
                 (true, true) => SNAP_PULSEAUDIO_DENIED.into(),
                 (true, false) => {
-                    "the audio server denied permission to create the FXSound device".into()
+                    "the audio server denied permission to create the Tonelynx device".into()
                 }
-                _ => "the audio server refused to create the FXSound device (module-null-sink)"
+                _ => "the audio server refused to create the Tonelynx device (module-null-sink)"
                     .into(),
             });
         }
@@ -661,18 +664,27 @@ impl Session {
         Ok(())
     }
 
-    /// Remove an FXSound device left behind by a previous run that did not
-    /// shut down cleanly — but not one that a running FXSound is using.
+    /// Remove a Tonelynx device left behind by a previous run that did not
+    /// shut down cleanly — but not one that a running Tonelynx is using. The
+    /// old app's goes too, unless it still runs (a snap can't ask it to quit).
     fn remove_leftovers(&mut self) -> Result<(), String> {
-        let sinks = self.sinks()?;
-        let Some(old) = sinks.into_iter().find(|s| s.name == VIRTUAL_SINK) else {
-            return Ok(());
-        };
-
-        if self.someone_records(old.monitor_source)? {
+        if !self.remove_leftover(VIRTUAL_SINK)? {
             return Err(
-                "FXSound is already running (another copy is using the FXSound device)".into(),
+                "Tonelynx is already running (another copy is using the Tonelynx device)".into(),
             );
+        }
+        self.remove_leftover(crate::legacy::SINK)?;
+        Ok(())
+    }
+
+    /// Unload the device called `sink`, if there is one. Returns false, and
+    /// leaves it, if a running app uses it.
+    fn remove_leftover(&mut self, sink: &str) -> Result<bool, String> {
+        let Some(old) = self.sinks()?.into_iter().find(|s| s.name == sink) else {
+            return Ok(true);
+        };
+        if self.someone_records(old.monitor_source)? {
+            return Ok(false);
         }
 
         let mut stale: Vec<u32> = old.owner_module.into_iter().collect();
@@ -680,18 +692,19 @@ impl Session {
         // name with scripts/setup-audio.sh; clear any such loopback too, or it
         // would end up looping a monitor straight back into the speakers.
         for (index, name, argument) in self.modules()? {
-            if name.contains("loopback") && argument.contains(VIRTUAL_SINK) {
+            if name.contains("loopback") && argument.contains(sink) {
                 stale.push(index);
             }
         }
         for index in stale {
-            log::info!("Removing leftover FXSound module #{index}");
+            log::info!("Removing leftover Tonelynx module #{index}");
             self.unload_module(index)?;
         }
-        Ok(())
+        Ok(true)
     }
 
-    /// Whether a live FXSound process (other than this one) records `source`.
+    /// Whether a live Tonelynx process (other than this one), or the old app,
+    /// records `source`.
     fn someone_records(&mut self, source: u32) -> Result<bool, String> {
         self.ensure_ready()?;
         let found = Rc::new(RefCell::new(false));
@@ -708,7 +721,8 @@ impl Session {
                             .get_str("application.name")
                             .unwrap_or_default();
                         let pid = info.proplist.get_str("application.process.id");
-                        if app == APP_NAME && pid.as_deref() != Some(own_pid.as_str()) {
+                        let ours = [APP_NAME, crate::legacy::APP_NAME].contains(&app.as_str());
+                        if ours && pid.as_deref() != Some(own_pid.as_str()) {
                             let alive = pid
                                 .and_then(|p| p.parse::<i32>().ok())
                                 .is_none_or(process_alive);
@@ -745,10 +759,10 @@ impl Session {
     }
 
     /// Put the system back the way it was: the hardware device as default,
-    /// FXSound's device gone. Best effort — the server may already be gone.
+    /// Tonelynx's device gone. Best effort — the server may already be gone.
     fn close(&mut self) {
         // Stop the streams first. A short silence while applications move is
-        // better than a moment of them playing on top of FXSound's buffered
+        // better than a moment of them playing on top of Tonelynx's buffered
         // output.
         for stream in [self.capture.take(), self.playback.take()]
             .into_iter()
@@ -775,7 +789,7 @@ impl Session {
             }
             if let Some(module) = self.module.take() {
                 if let Err(e) = self.unload_module(module) {
-                    log::warn!("Could not remove the FXSound device: {e}");
+                    log::warn!("Could not remove the Tonelynx device: {e}");
                 }
             }
             // Let the server process the requests before hanging up.
@@ -792,21 +806,21 @@ impl Session {
         let _ = props.set_str("application.name", APP_NAME);
         if self.is_pipewire {
             // Schedule capture and playback in one PipeWire graph, driven by
-            // the output device's clock. Otherwise the FXSound sink runs on
+            // the output device's clock. Otherwise the Tonelynx sink runs on
             // the system timer and the two clocks slowly drift apart.
-            let _ = props.set_str("node.group", "fxsound-linux");
+            let _ = props.set_str("node.group", "tonelynx");
         }
         Stream::new_with_proplist(&mut self.context, name, &sample_spec(), None, &mut props)
             .ok_or_else(|| format!("could not create the {name} stream"))
     }
 
     fn connect_playback(&mut self, sink: &str) -> Result<Stream, String> {
-        // Never let FXSound play into its own device: that is the loop.
+        // Never let Tonelynx play into its own device: that is the loop.
         if sink == VIRTUAL_SINK {
-            return Err("refusing to play into the FXSound device itself".into());
+            return Err("refusing to play into the Tonelynx device itself".into());
         }
         self.ensure_ready()?;
-        let mut stream = self.new_stream("FXSound Output")?;
+        let mut stream = self.new_stream("Tonelynx Output")?;
         let attr = BufferAttr {
             maxlength: u32::MAX,
             tlength: bytes_for_ms(PLAYBACK_TARGET_MS),
@@ -826,7 +840,7 @@ impl Session {
 
     fn connect_capture(&mut self, monitor: &str) -> Result<Stream, String> {
         self.ensure_ready()?;
-        let mut stream = self.new_stream("FXSound Capture")?;
+        let mut stream = self.new_stream("Tonelynx Capture")?;
         let attr = BufferAttr {
             maxlength: u32::MAX,
             tlength: u32::MAX,
@@ -939,7 +953,7 @@ impl Session {
             }
         }
 
-        // Measure FXSound's own playback queue with a fresh timing update. The
+        // Measure Tonelynx's own playback queue with a fresh timing update. The
         // total latency is no use here: it includes the device's latency,
         // which other programs can raise and which skipping input can never
         // shrink. Interpolated figures are no better — between automatic
@@ -1029,7 +1043,7 @@ impl Session {
                 .as_ref()
                 .is_some_and(|s| s.get_state() == StreamState::Ready);
             if !capture_alive {
-                return End::Lost("the FXSound device was removed".into());
+                return End::Lost("the Tonelynx device was removed".into());
             }
 
             let playback_alive = self
@@ -1057,7 +1071,7 @@ impl Session {
         let server = self.server_info()?;
         let sinks = self.sinks()?;
         if !sinks.iter().any(|s| s.name == VIRTUAL_SINK) {
-            return Err("the FXSound device was removed".into());
+            return Err("the Tonelynx device was removed".into());
         }
 
         match server.default_sink.as_deref() {
@@ -1065,7 +1079,7 @@ impl Session {
             Some(other) if is_output_candidate(other) && sinks.iter().any(|s| s.name == other) => {
                 // Someone chose a real device as the default — most likely the
                 // user in the system sound settings, or a headset that just
-                // connected. Follow them: play to that device, and put FXSound
+                // connected. Follow them: play to that device, and put Tonelynx
                 // back in front of it so it stays enhanced.
                 log::info!("System default changed to {other}; following it");
                 self.preferred = Some(other.to_string());
@@ -1104,7 +1118,7 @@ impl Session {
         }
         self.reasserts.push(now);
         if let Err(e) = self.set_default_sink(VIRTUAL_SINK) {
-            log::warn!("Could not make FXSound the default output again: {e}");
+            log::warn!("Could not make Tonelynx the default output again: {e}");
         }
     }
 
@@ -1152,27 +1166,32 @@ impl Session {
     }
 }
 
-/// Whether FXSound may play to a sink: anything but its own device and the
+/// Whether Tonelynx may play to a sink: anything but its own device and the
 /// "Dummy Output" placeholder servers list when there is no real device
 /// (pipewire-pulse refuses streams to it, and it would play nowhere anyway).
 fn is_output_candidate(name: &str) -> bool {
     // The microphone's internal sink (mic.rs) is never an output: playing
     // the system's sound into it would send it down the user's microphone.
-    name != VIRTUAL_SINK && name != "auto_null" && name != crate::mic::MIC_SINK
+    // Nor is the old app's device, should a copy still run: its sound would
+    // then be processed twice.
+    name != VIRTUAL_SINK
+        && name != "auto_null"
+        && name != crate::mic::MIC_SINK
+        && !crate::legacy::is_device(name)
 }
 
 /// Why the snap cannot work under Ubuntu's PulseAudio (see
 /// `create_virtual_sink`).
 const SNAP_PULSEAUDIO_DENIED: &str = "PulseAudio's snap policy does not let snaps create audio \
-     devices, so the snap cannot add the FXSound device";
+     devices, so the snap cannot add the Tonelynx device";
 
-/// How FXSound introduces itself to the audio server; the main session and
+/// How Tonelynx introduces itself to the audio server; the main session and
 /// the microphone's (mic.rs) both use it.
 pub(crate) fn client_proplist() -> Result<Proplist, String> {
     let mut props = Proplist::new().ok_or("could not create a property list")?;
     let _ = props.set_str("application.name", APP_NAME);
-    let _ = props.set_str("application.id", "com.fxsound.linux");
-    let _ = props.set_str("application.icon_name", "fxsound-linux");
+    let _ = props.set_str("application.id", "io.github.raul909.tonelynx");
+    let _ = props.set_str("application.icon_name", "tonelynx");
     Ok(props)
 }
 
@@ -1195,13 +1214,13 @@ fn user_message(reason: &str) -> &'static str {
     if reason.contains("snap policy") {
         "PulseAudio doesn't allow this in a snap"
     } else if reason.contains("denied permission to create") {
-        "No permission to create the FXSound device"
+        "No permission to create the Tonelynx device"
     } else if reason.contains("already running") {
-        "FXSound is already running"
+        "Tonelynx is already running"
     } else if reason.contains("no audio output device") {
         "No output device found"
-    } else if reason.contains("refused to create the fxsound device") {
-        "The audio server won't create the FXSound device"
+    } else if reason.contains("refused to create the tonelynx device") {
+        "The audio server won't create the Tonelynx device"
     } else if reason.contains("audio server") || reason.contains("pulseaudio") {
         "Waiting for the audio server…"
     } else {
@@ -1215,14 +1234,14 @@ fn user_hint(reason: &str) -> Option<&'static str> {
         .to_ascii_lowercase()
         .contains("snap policy")
         .then_some(
-            "Your system runs PulseAudio, which only lets snaps play and record. FXSound needs \
+            "Your system runs PulseAudio, which only lets snaps play and record. Tonelynx needs \
          to add an audio device, so install the .deb, .rpm or AppImage from \
-         fxsound-linux.pages.dev instead. Systems running PipeWire (Ubuntu 22.10 and \
+         tonelynx.pages.dev instead. Systems running PipeWire (Ubuntu 22.10 and \
          newer) can use the snap.",
         )
 }
 
-/// Devices FXSound may play to.
+/// Devices Tonelynx may play to.
 fn hardware_sinks(sinks: &[SinkEntry]) -> Vec<AudioSink> {
     sinks
         .iter()
@@ -1235,7 +1254,7 @@ fn hardware_sinks(sinks: &[SinkEntry]) -> Vec<AudioSink> {
 }
 
 /// Pick the device to play to: the user's choice if it is plugged in, else
-/// the current one, else whatever was the default before FXSound, else the
+/// the current one, else whatever was the default before Tonelynx, else the
 /// highest-priority device left.
 fn choose_output(
     sinks: &[SinkEntry],
@@ -1313,7 +1332,7 @@ mod tests {
             choose_output(&sinks, Some("usb"), Some("headphones"), Some("speakers")).as_deref(),
             Some("headphones")
         );
-        // ...then the device that was the default before FXSound...
+        // ...then the device that was the default before Tonelynx...
         assert_eq!(
             choose_output(&sinks, None, None, Some("headphones")).as_deref(),
             Some("headphones")
@@ -1338,7 +1357,7 @@ mod tests {
     }
 
     #[test]
-    fn device_list_hides_the_fxsound_sink_and_placeholders() {
+    fn device_list_hides_the_tonelynx_sink_and_placeholders() {
         let sinks = [
             sink("speakers", 0),
             sink(VIRTUAL_SINK, 0),
@@ -1367,8 +1386,8 @@ mod tests {
             "No output device found"
         );
         assert_eq!(
-            user_message("FXSound is already running (another copy ...)"),
-            "FXSound is already running"
+            user_message("Tonelynx is already running (another copy ...)"),
+            "Tonelynx is already running"
         );
         assert_eq!(
             user_message("something unexpected"),
@@ -1379,8 +1398,8 @@ mod tests {
             "PulseAudio doesn't allow this in a snap"
         );
         assert_eq!(
-            user_message("the audio server denied permission to create the FXSound device"),
-            "No permission to create the FXSound device"
+            user_message("the audio server denied permission to create the Tonelynx device"),
+            "No permission to create the Tonelynx device"
         );
     }
 

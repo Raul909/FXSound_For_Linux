@@ -149,7 +149,7 @@ pub fn get_audio_status(state: State<AppState>) -> RoutingStatus {
     state.audio.status()
 }
 
-/// Play to a specific output device, or let FXSound choose when `sink` is
+/// Play to a specific output device, or let Tonelynx choose when `sink` is
 /// `None` or empty.
 #[tauri::command]
 pub fn set_output_device(state: State<AppState>, sink: Option<String>) -> Result<(), String> {

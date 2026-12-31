@@ -1,4 +1,4 @@
-//! A WebAssembly front for FXSound's audio engine.
+//! A WebAssembly front for Tonelynx's audio engine.
 //!
 //! `audio.rs` is compiled as it is: the EQ, every effect, the limiter and the
 //! crossfaded bypass behave exactly as in the app. The EQ Lab's AudioWorklet

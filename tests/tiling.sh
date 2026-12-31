@@ -15,7 +15,7 @@
 HERE="$(cd "$(dirname "$0")" && pwd)"
 cd "$HERE/audio-routing" || exit 1
 source ./session.sh "${1:-pw}" >/dev/null || exit 1
-APP_BIN="${APP_BIN:-$HERE/../src-tauri/target/debug/fxsound-linux}"
+APP_BIN="${APP_BIN:-$HERE/../src-tauri/target/debug/tonelynx}"
 OUT="${OUT:-/tmp/tiles}"
 mkdir -p "$OUT"
 

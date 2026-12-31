@@ -1,7 +1,7 @@
-//! What FXSound does to your voice before calls and recordings hear it.
+//! What Tonelynx does to your voice before calls and recordings hear it.
 //!
 //! ```text
-//!   microphone ─▶ rumble filter ─▶ RNNoise ─▶ voice gate ─▶ auto volume ─▶ limiter ─▶ "FXSound Microphone"
+//!   microphone ─▶ rumble filter ─▶ RNNoise ─▶ voice gate ─▶ auto volume ─▶ limiter ─▶ "Tonelynx Microphone"
 //!                                     └─ the unprocessed voice, delayed to match, mixed back in Light/Off
 //! ```
 //!

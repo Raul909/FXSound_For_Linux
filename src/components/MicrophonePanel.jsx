@@ -20,7 +20,7 @@ function Meter({ label, db }) {
 }
 
 /**
- * The microphone: a cleaned-up "FXSound Microphone" for calls and
+ * The microphone: a cleaned-up "Tonelynx Microphone" for calls and
  * recordings (mic.rs, voice.rs). Off until switched on.
  *
  * The meters poll the backend only while this tab is open, the microphone is

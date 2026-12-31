@@ -1,10 +1,10 @@
-/* FXSound's audio engine in the browser's audio thread.
+/* Tonelynx's audio engine in the browser's audio thread.
    engine.wasm is src-tauri/src/audio.rs compiled for WebAssembly
    (scripts/build-web-engine.sh), so the EQ Lab hears exactly what the app
    does: the ten EQ bands, every effect, the limiter and the crossfaded
    bypass. The page sends the whole state in one message, applied at once:
    {eq: [ten gains], fx: [fidelity, ambiance, dynamic, surround, bass], on}. */
-class FXSoundEngine extends AudioWorkletProcessor {
+class TonelynxEngine extends AudioWorkletProcessor {
   constructor(options) {
     super();
     this.ready = false;
@@ -80,4 +80,4 @@ class FXSoundEngine extends AudioWorkletProcessor {
   }
 }
 
-registerProcessor("fxsound-engine", FXSoundEngine);
+registerProcessor("tonelynx-engine", TonelynxEngine);

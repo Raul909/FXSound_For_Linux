@@ -46,16 +46,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "fxsound-web-engine"
-version = "0.0.0"
-dependencies = [
- "log",
- "nnnoiseless",
- "rustfft",
- "serde",
-]
-
-[[package]]
 name = "generic_singleton"
 version = "0.5.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -269,6 +259,16 @@ dependencies = [
  "proc-macro2",
  "quote",
  "unicode-ident",
+]
+
+[[package]]
+name = "tonelynx-web-engine"
+version = "0.0.0"
+dependencies = [
+ "log",
+ "nnnoiseless",
+ "rustfft",
+ "serde",
 ]
 
 [[package]]

@@ -1,10 +1,10 @@
-//! FXSound's window: building it, bringing it back, and whether FXSound keeps
+//! Tonelynx's window: building it, bringing it back, and whether Tonelynx keeps
 //! running without it.
 //!
-//! The window is only a control panel (#518). Closing it can leave FXSound
+//! The window is only a control panel (#518). Closing it can leave Tonelynx
 //! running in the background, and `--background` starts without it. It is then
 //! destroyed, not hidden: that ends its WebKit web process, which drew the
-//! visualizer and was most of FXSound's CPU and power use. Opening FXSound
+//! visualizer and was most of Tonelynx's CPU and power use. Opening Tonelynx
 //! again from the tray or the app menu builds a fresh window, which reads its
 //! state back from the backend.
 
@@ -24,7 +24,7 @@ pub fn tray_shown(state: &AppState) -> bool {
     state.tray.get().is_some() && tray::host_running()
 }
 
-/// Whether closing the window should leave FXSound running. Until the user
+/// Whether closing the window should leave Tonelynx running. Until the user
 /// chooses, that is the case wherever the tray icon can bring it back.
 pub fn keeps_running_when_closed(state: &AppState) -> bool {
     state
@@ -53,7 +53,7 @@ pub fn show(app: &AppHandle) {
         log::error!("No window named {MAIN_WINDOW} in tauri.conf.json");
         return;
     };
-    // If the GPU cannot draw this window, FXSound may not survive to say so:
+    // If the GPU cannot draw this window, Tonelynx may not survive to say so:
     // leave a note for the next launch (cleared by `ui_ready`).
     let state = app.state::<AppState>();
     graphics::arm(state.graphics, state.config_dir.as_deref());
@@ -124,7 +124,7 @@ fn end_web_process_with(window: &tauri::WebviewWindow) {
 }
 
 /// Tell the GPU guard if WebKit's web process for the window ends: the window
-/// then stays blank, and FXSound keeps running.
+/// then stays blank, and Tonelynx keeps running.
 #[cfg(target_os = "linux")]
 fn watch_web_process(window: &tauri::WebviewWindow) {
     let watched = window.with_webview(|webview| {

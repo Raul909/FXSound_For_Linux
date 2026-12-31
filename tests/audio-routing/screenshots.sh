@@ -1,6 +1,6 @@
 #!/bin/bash
 # Capture the README / store screenshots from the real app: a real PipeWire
-# session, real audio playing through FXSound, the window rendered by
+# session, real audio playing through Tonelynx, the window rendered by
 # WebKitGTK at 2x. Nothing is mocked up.
 #
 # Usage (in the routing test container, see README.md):
@@ -10,7 +10,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 cd "$HERE"
 source ./session.sh pw >/dev/null || exit 1
 OUT="${OUT:-/tmp/shots}"; mkdir -p "$OUT"
-APP_BIN="${APP_BIN:-$HERE/../../src-tauri/target/debug/fxsound-linux}"
+APP_BIN="${APP_BIN:-$HERE/../../src-tauri/target/debug/tonelynx}"
 
 # The device most laptops show under PipeWire.
 add_hw hw_builtin "Built-in Audio Analog Stereo"
@@ -27,8 +27,8 @@ for _ in $(seq 1 50); do
 done
 
 # Start on the Music preset, playing to that device.
-mkdir -p "$HOME/.config/com.fxsound.linux"
-cat >"$HOME/.config/com.fxsound.linux/settings.json" <<'EOF'
+mkdir -p "$HOME/.config/io.github.raul909.tonelynx"
+cat >"$HOME/.config/io.github.raul909.tonelynx/settings.json" <<'EOF'
 {
   "powered": true,
   "preset": "Music",
@@ -64,7 +64,8 @@ sox -m /tmp/brown.wav /tmp/pink.wav /tmp/music.wav tremolo 1.2 30 2>/dev/null
 paplay /tmp/music.wav & PLAY=$!
 sleep 6
 
-WIN=$(xdotool search --name "FXSound for Linux" | head -1)
+# Only the visible one: GTK keeps hidden windows named after the program.
+WIN=$(xdotool search --onlyvisible --name '^Tonelynx$' | head -1)
 import -window "$WIN" "$OUT/raw-eq.png"
 eval "$(xdotool getwindowgeometry --shell "$WIN")"
 # The tabs sit 45.5% of the way down; four across the 480 px panel in a 520 px

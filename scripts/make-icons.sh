@@ -15,7 +15,7 @@ for f in 32x32.png 64x64.png 128x128.png 128x128@2x.png icon.png icon.icns icon.
 done
 
 # Snap: menu entry icon (snap/gui) and the store/App Center icon.
-rsvg-convert -w 512 -h 512 "$SVG" -o snap/gui/fxsound-linux.png
+rsvg-convert -w 512 -h 512 "$SVG" -o snap/gui/tonelynx.png
 # Web: the app's own favicon and the landing page's.
 cp "$SVG" public/favicon.svg
 cp "$SVG" landing/favicon.svg

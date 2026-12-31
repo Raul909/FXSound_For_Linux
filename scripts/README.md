@@ -7,7 +7,7 @@ Setting up a development machine is in [CONTRIBUTING.md](../CONTRIBUTING.md#deve
 
 | Script | What it does |
 |---|---|
-| `reset-audio.sh [output-device]` | Removes a leftover "FXSound" output device and restores your usual default output. Only needed after FXSound was killed or crashed; starting FXSound again cleans up too. |
+| `reset-audio.sh [output-device]` | Removes a leftover "Tonelynx" output device and restores your usual default output. Only needed after Tonelynx was killed or crashed; starting Tonelynx again cleans up too. |
 
 ## Releasing
 

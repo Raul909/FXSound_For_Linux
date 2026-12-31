@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Automated Cloudflare Pages setup for FXSound Linux.
+ * Automated Cloudflare Pages setup for Tonelynx.
  * Run: npm run cf:setup
  *
  * Steps:
@@ -17,7 +17,7 @@ import { fileURLToPath } from "url";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = resolve(__dirname, "..");
-const PROJECT = "fxsound-linux";
+const PROJECT = "tonelynx";
 const LANDING = "landing";
 
 function run(cmd, opts = {}) {
@@ -28,7 +28,7 @@ function runCapture(cmd) {
   return run(cmd, { silent: true }).toString().trim();
 }
 
-console.log("\n🔧 FXSound Linux — Cloudflare Pages Setup\n");
+console.log("\n🔧 Tonelynx — Cloudflare Pages Setup\n");
 
 // ── Step 1: Check wrangler is available ──────────────────────────────────
 try {

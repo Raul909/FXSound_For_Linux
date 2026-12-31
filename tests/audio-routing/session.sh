@@ -30,9 +30,9 @@ if [ "$MODE" = "pw" ]; then
     # The first file is for WirePlumber 0.4 (Ubuntu), the second for 0.5+.
     mkdir -p "$HOME/.config/wireplumber/bluetooth.lua.d" "$HOME/.config/wireplumber/wireplumber.conf.d"
     printf 'bluez_monitor.enabled = false\nbluez_midi_monitor.enabled = false\n' \
-        >"$HOME/.config/wireplumber/bluetooth.lua.d/60-fxsound-tests.lua"
+        >"$HOME/.config/wireplumber/bluetooth.lua.d/60-tonelynx-tests.lua"
     printf 'wireplumber.profiles = { main = { monitor.bluez = disabled, monitor.bluez-midi = disabled } }\n' \
-        >"$HOME/.config/wireplumber/wireplumber.conf.d/60-fxsound-tests.conf"
+        >"$HOME/.config/wireplumber/wireplumber.conf.d/60-tonelynx-tests.conf"
     pipewire >/tmp/pipewire.log 2>&1 &
     sleep 0.5
     wireplumber >/tmp/wireplumber.log 2>&1 &

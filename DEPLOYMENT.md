@@ -1,4 +1,4 @@
-# Releasing FXSound for Linux
+# Releasing Tonelynx
 
 One tag publishes everything: the GitHub Release, the Snap Store and the
 website all come from the same commit and carry the same version.
@@ -11,7 +11,7 @@ website all come from the same commit and carry the same version.
 | Rust crate | `src-tauri/Cargo.toml` (+ `Cargo.lock`) | `scripts/verify-version.sh` |
 | Bundles | `src-tauri/tauri.conf.json` | 〃 |
 | Snap | `snap/snapcraft.yaml` | 〃 (the store rejects a re-used version) |
-| Software centres | `packaging/com.fxsound.linux.metainfo.xml`, newest `<release>` | 〃 |
+| Software centres | `packaging/io.github.raul909.tonelynx.metainfo.xml`, newest `<release>` | 〃 |
 | Website | every `landing/**/*.html`: download file names, structured data | 〃, no stale version allowed |
 | Guide | `GUIDE.md` | 〃 |
 | Release notes | `CHANGELOG.md`, top `## [x.y.z]` section | 〃 |
@@ -33,7 +33,7 @@ request, so a mismatch can't be merged.
 
    ```bash
    git checkout main && git pull
-   git tag -a v1.4.0 -m "FXSound for Linux 1.4.0"
+   git tag -a v1.4.0 -m "Tonelynx 1.4.0"
    git push origin v1.4.0
    ```
 
@@ -54,11 +54,11 @@ Secrets it needs: `SNAPCRAFT_TOKEN` (from `snapcraft export-login`),
 ```bash
 V=1.4.0
 gh release view v$V --json tagName,assets --jq '.tagName, .assets[].name'
-curl -s -H 'Snap-Device-Series: 16' https://api.snapcraft.io/v2/snaps/info/fxsound-linux \
+curl -s -H 'Snap-Device-Series: 16' https://api.snapcraft.io/v2/snaps/info/tonelynx \
   | jq -r '."channel-map"[] | select(.channel.name=="stable") | .version'
-curl -sL https://fxsound-linux.pages.dev/download/ | grep -o "fxsound-linux_${V}_amd64.deb" | head -1
+curl -sL https://tonelynx.pages.dev/download/ | grep -o "tonelynx_${V}_amd64.deb" | head -1
 curl -sIL -o /dev/null -w '%{http_code}\n' \
-  https://github.com/Raul909/FXSound_For_Linux/releases/latest/download/fxsound-linux_${V}_amd64.deb
+  https://github.com/Raul909/Tonelynx/releases/latest/download/tonelynx_${V}_amd64.deb
 ```
 
 ## Website between releases
@@ -77,7 +77,7 @@ GitHub social preview, the Snap Store banner and the website images. See
 
 ```bash
 # Website (production)
-npx wrangler pages deploy landing --project-name=fxsound-linux --branch=main
+npx wrangler pages deploy landing --project-name=tonelynx --branch=main
 
 # Snap Store listing: run the "Snap Store listing" workflow from the Actions
 # tab, or locally with the same credentials CI uses:
@@ -89,14 +89,11 @@ text or screenshot changes between releases need that workflow run once.
 
 ## AUR
 
-[`fxsound-linux-bin`](https://aur.archlinux.org/packages/fxsound-linux-bin)
-is maintained by @lcaohoanq in the AUR's own git repository, not by the release
-workflow. It downloads the release `.deb`, so after a release its `pkgver` and
-checksum need updating there. Two things here can break it: renaming the
-`.deb`, and replacing the `.deb` of a published release (the checksum stops
-matching). If it falls behind, use "Flag package out-of-date" on its AUR page.
+There is no AUR package under the name Tonelynx yet. `fxsound-linux-bin`, by
+@lcaohoanq, has the old app. A new one would download the release `.deb`, so
+its version and checksum would need updating after each release, and replacing
+the `.deb` of a published release would break it.
 
 ## Not available
 
-There is no Flatpak: Flathub doesn't accept apps named after another company's
-product, and the bundle attached to an earlier release is no longer built.
+There is no Flatpak at the moment; the bundle attached to 1.6.0 is no longer built.
