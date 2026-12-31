@@ -19,6 +19,7 @@
 //! from a crash are cleaned up on start, and a lost server is reconnected
 //! with backoff. A microphone problem never touches the sound you hear.
 
+use crate::legacy;
 use crate::pulse::{client_proplist, in_snap, is_access_denied, APP_NAME};
 use crate::voice::{NoiseMode, VoiceLevels, VoiceProcessor, VOICE_RATE};
 use libpulse_binding as pulse;
@@ -620,7 +621,8 @@ impl MicSession {
         self.restore_to = server
             .default_source
             .clone()
-            .filter(|n| n != MIC_SOURCE && sources.iter().any(|s| &s.name == n));
+            .filter(|n| n != MIC_SOURCE && !legacy::is_device(n))
+            .filter(|n| sources.iter().any(|s| &s.name == n));
         let previous_default = server.default_source.clone();
         self.original_default = server
             .default_source
@@ -848,13 +850,20 @@ impl MicSession {
     }
 
     /// A previous run that crashed leaves its modules behind; Tonelynx is
-    /// single-instance (instance.rs), so any found now are stale.
+    /// single-instance (instance.rs), so any found now are stale. So are the
+    /// old app's: it has been asked to quit (legacy.rs), and a copy that still
+    /// runs sets its microphone up again.
     fn remove_leftovers(&mut self) -> Result<(), String> {
         let mut stale = Vec::new();
-        if let Some(source) = self.sources()?.into_iter().find(|s| s.name == MIC_SOURCE) {
-            stale.extend(source.owner_module);
+        for (source, sink) in [
+            (MIC_SOURCE, MIC_SINK),
+            (legacy::MIC_SOURCE, legacy::MIC_SINK),
+        ] {
+            if let Some(source) = self.sources()?.into_iter().find(|s| s.name == source) {
+                stale.extend(source.owner_module);
+            }
+            stale.extend(self.sink_owner(sink)?);
         }
-        stale.extend(self.sink_owner(MIC_SINK)?);
         for index in stale {
             log::info!("Removing leftover Tonelynx Microphone module #{index}");
             self.unload_module(index)?;
@@ -1394,7 +1403,7 @@ fn is_mic_candidate(source: &SourceEntry) -> bool {
     source.monitor_of.is_none()
         && source.name != MIC_SOURCE
         && !source.name.ends_with(".monitor")
-        && !crate::legacy::is_device(&source.name)
+        && !legacy::is_device(&source.name)
 }
 
 fn mic_devices(sources: &[SourceEntry]) -> Vec<AudioSource> {

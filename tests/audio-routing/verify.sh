@@ -239,11 +239,14 @@ start_app
 wait_for 10 sh -c "[ \$(grep -c 'Routing system audio through Tonelynx' /tmp/app.log) -gt $BEFORE ]"
 kill -KILL "$APP"; sleep 1
 expect "(after SIGKILL the leftover device is still there, as expected)" [ "$(sink_count tonelynx_sink)" -eq 1 ]
+# The same from FXSound for Linux, this app's old name (legacy.rs).
+pactl load-module module-null-sink sink_name=fxsound_sink >/dev/null
 BEFORE=$(routing_count)
 start_app
 expect "relaunch cleans up and routes again within 10 s" wait_for 10 sh -c "[ \$(grep -c 'Routing system audio through Tonelynx' /tmp/app.log) -gt $BEFORE ]"
 sleep 1
 expect "exactly one Tonelynx device after recovery" [ "$(sink_count tonelynx_sink)" -eq 1 ]
+expect "the old app's leftover device is removed too" no_sink fxsound_sink
 OUT=$(fx_output)
 probe_report "$OUT"
 expect "audio flows again ($OUT), exactly one copy" [ "$N" -eq 1 ]
@@ -582,11 +585,16 @@ wait_for 15 mic_started_after "$BEFORE"
 sleep 1
 kill -KILL "$APP"; sleep 1
 expect "(after SIGKILL the Tonelynx Microphone is still there, as expected)" [ "$(source_count tonelynx_mic)" -eq 1 ]
+# The same from the old app (legacy.rs).
+pactl load-module module-null-sink sink_name=fxsound_mic_sink >/dev/null
+pactl load-module module-remap-source master=fxsound_mic_sink.monitor source_name=fxsound_mic >/dev/null
 set_mic false standard true
 BEFORE=$(mic_running)
 start_app
 expect "switched off, a crash's leftover Tonelynx Microphone is removed" wait_for 10 no_source tonelynx_mic
 expect "and its internal feed" wait_for 5 no_sink tonelynx_mic_sink
+expect "the old app's leftover microphone is removed too" wait_for 5 no_source fxsound_mic
+expect "and its internal feed" wait_for 5 no_sink fxsound_mic_sink
 sleep 1
 expect "and nothing is recorded" [ "$(mic_running)" -eq "$BEFORE" ]
 

@@ -21,7 +21,7 @@ Up to 1.7.1 the app had another name (see 2.0.0). The older entries use the new 
 - Files you export now say Tonelynx. Preset files, configuration files and share links from the old app still open.
 
 ### If you use the Snap
-- Snaps can't read each other's settings, and a Snap can't change its name. In the old app, use Settings → Configuration file → Export…, then `sudo snap install tonelynx` and Import… there. After that, `sudo snap remove fxsound-linux`.
+- Snaps can't read each other's settings, and a Snap can't change its name. In the old app, use Settings → Configuration file → Export…, and quit it. Then `sudo snap install tonelynx`, and Import… there. After that, `sudo snap remove fxsound-linux`.
 
 ## [1.7.1] - 2026-12-30
 

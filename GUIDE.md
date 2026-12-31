@@ -81,8 +81,9 @@ That was this app's old name. Your settings and presets come with you:
 - **AppImage:** start the new one; it takes over the same way. Then delete the
   old file.
 - **Snap or Flatpak:** these can't read each other's settings. In the old app,
-  use **Settings → Configuration file → Export…**. Install one of the packages
-  above, and use **Import…** there. Then remove the old one:
+  use **Settings → Configuration file → Export…**, then **Quit FXSound** below
+  it. Install one of the packages above, and use **Import…** there. Then remove
+  the old one:
   `sudo snap remove fxsound-linux`, or
   `flatpak uninstall --user com.fxsound.linux`.
 

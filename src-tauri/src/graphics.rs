@@ -19,7 +19,7 @@ use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 /// Written before a GPU window is built, removed once it draws.
-const PENDING: &str = "gpu-window.pending";
+pub const PENDING: &str = "gpu-window.pending";
 
 /// How long a window on the GPU gets to report that it draws. The page sends
 /// `ui_ready` about 3 s after it mounts; a window open this long without it
@@ -132,9 +132,8 @@ fn decide(env_override: Option<bool>, wanted: bool, failed: bool) -> Choice {
 /// Tauri starts.
 pub fn apply(config_dir: Option<&Path>) -> Choice {
     let env_override = std::env::var_os("LIBGL_ALWAYS_SOFTWARE").map(|v| v != "0" && !v.is_empty());
-    // Only read here: a second launch also gets this far before it finds the
-    // running instance and exits, and must leave that instance's marker alone.
-    // The primary instance removes it with `disarm` once it holds the lock.
+    // Only read here; whether it may go depends on what this launch decides
+    // (see `disarm`).
     let failed = config_dir.is_some_and(|d| d.join(PENDING).exists());
     let choice = decide(env_override, config_dir.is_some_and(gpu_wanted), failed);
 
@@ -183,8 +182,7 @@ pub fn arm(choice: Choice, config_dir: Option<&Path>) {
     }
 }
 
-/// Remove the marker. Run once the primary instance holds the lock, so an old
-/// marker is read by one launch only.
+/// Remove the marker.
 pub fn disarm(config_dir: Option<&Path>) {
     if let Some(dir) = config_dir {
         let _ = std::fs::remove_file(dir.join(PENDING));

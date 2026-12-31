@@ -665,17 +665,26 @@ impl Session {
     }
 
     /// Remove a Tonelynx device left behind by a previous run that did not
-    /// shut down cleanly — but not one that a running Tonelynx is using.
+    /// shut down cleanly — but not one that a running Tonelynx is using. The
+    /// old app's goes too, unless it still runs (a snap can't ask it to quit).
     fn remove_leftovers(&mut self) -> Result<(), String> {
-        let sinks = self.sinks()?;
-        let Some(old) = sinks.into_iter().find(|s| s.name == VIRTUAL_SINK) else {
-            return Ok(());
-        };
-
-        if self.someone_records(old.monitor_source)? {
+        if !self.remove_leftover(VIRTUAL_SINK)? {
             return Err(
                 "Tonelynx is already running (another copy is using the Tonelynx device)".into(),
             );
+        }
+        self.remove_leftover(crate::legacy::SINK)?;
+        Ok(())
+    }
+
+    /// Unload the device called `sink`, if there is one. Returns false, and
+    /// leaves it, if a running app uses it.
+    fn remove_leftover(&mut self, sink: &str) -> Result<bool, String> {
+        let Some(old) = self.sinks()?.into_iter().find(|s| s.name == sink) else {
+            return Ok(true);
+        };
+        if self.someone_records(old.monitor_source)? {
+            return Ok(false);
         }
 
         let mut stale: Vec<u32> = old.owner_module.into_iter().collect();
@@ -683,7 +692,7 @@ impl Session {
         // name with scripts/setup-audio.sh; clear any such loopback too, or it
         // would end up looping a monitor straight back into the speakers.
         for (index, name, argument) in self.modules()? {
-            if name.contains("loopback") && argument.contains(VIRTUAL_SINK) {
+            if name.contains("loopback") && argument.contains(sink) {
                 stale.push(index);
             }
         }
@@ -691,10 +700,11 @@ impl Session {
             log::info!("Removing leftover Tonelynx module #{index}");
             self.unload_module(index)?;
         }
-        Ok(())
+        Ok(true)
     }
 
-    /// Whether a live Tonelynx process (other than this one) records `source`.
+    /// Whether a live Tonelynx process (other than this one), or the old app,
+    /// records `source`.
     fn someone_records(&mut self, source: u32) -> Result<bool, String> {
         self.ensure_ready()?;
         let found = Rc::new(RefCell::new(false));
@@ -711,7 +721,8 @@ impl Session {
                             .get_str("application.name")
                             .unwrap_or_default();
                         let pid = info.proplist.get_str("application.process.id");
-                        if app == APP_NAME && pid.as_deref() != Some(own_pid.as_str()) {
+                        let ours = [APP_NAME, crate::legacy::APP_NAME].contains(&app.as_str());
+                        if ours && pid.as_deref() != Some(own_pid.as_str()) {
                             let alive = pid
                                 .and_then(|p| p.parse::<i32>().ok())
                                 .is_none_or(process_alive);

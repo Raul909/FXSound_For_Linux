@@ -1,19 +1,28 @@
 //! The hand-over from FXSound for Linux, this app's name up to 1.7.1.
 //!
-//! The first start under the new name takes over the old app's settings,
-//! presets and "Start at login", and asks a copy that is still running to
-//! quit: two of them would both process the sound. The old settings stay where
-//! they are. A snap can reach none of this; there, a configuration file
-//! (Settings → Export…, Import…) carries the setup over.
+//! Tonelynx takes over the old app's settings, presets and "Start at login",
+//! and asks a copy that is still running to quit: two of them would both
+//! process the sound. Each step runs on every start and has nothing left to do
+//! after the first. The old settings stay where they are.
+//!
+//! A snap can reach none of this; there, a configuration file (Settings →
+//! Export…, Import…) carries the setup over.
 
 use std::io;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-use crate::autostart;
+use crate::pulse::in_snap;
+use crate::{autostart, graphics};
 
 const IDENTIFIER: &str = "com.fxsound.linux";
 const PROGRAM: &str = "fxsound-linux";
+
+/// How it introduces itself to the audio server, and its devices there.
+pub const APP_NAME: &str = "FXSound";
+pub const SINK: &str = "fxsound_sink";
+pub const MIC_SINK: &str = "fxsound_mic_sink";
+pub const MIC_SOURCE: &str = "fxsound_mic";
 
 /// How its preset and configuration files name their format. They are still
 /// read; new files carry the new name.
@@ -24,45 +33,52 @@ pub const CONFIG_FORMAT: &str = "fxsound-linux-config";
 /// own shutdown takes at most 5 s.
 const QUIT_TIMEOUT: Duration = Duration::from_secs(6);
 
-/// Whether an audio device belongs to the old app: its output, its microphone
-/// or the microphone's internal sink.
+/// Whether an audio device is the old app's.
 pub fn is_device(name: &str) -> bool {
-    name.starts_with("fxsound_")
+    [SINK, MIC_SINK, MIC_SOURCE].contains(&name)
 }
 
-/// On the first start under the new name, take over from the old app. Returns
-/// whether there was anything to take over. Must run before the settings are
-/// first read.
+/// Take over from the old app. Returns whether its settings were taken over.
+/// Must run once this is the only running copy (instance.rs), and before the
+/// settings are first read.
 pub fn take_over(config_dir: Option<&Path>) -> bool {
-    let Some(new) = config_dir else { return false };
-    let Some(old) = new.parent().map(|configs| configs.join(IDENTIFIER)) else {
-        return false;
-    };
-    if !settings_to_copy(&old, new) {
+    if in_snap() {
         return false;
     }
-    // First, because it saves its settings on the way out.
+    // First, because the old app saves its settings on the way out.
     stop_running_copies();
-    if let Err(e) = copy_settings(&old, new) {
-        eprintln!("Could not take over the settings in {}: {e}", old.display());
-        return false;
-    }
     move_autostart();
-    true
+    config_dir.is_some_and(take_over_settings)
 }
 
 fn settings_file(config_dir: &Path) -> PathBuf {
     config_dir.join("settings.json")
 }
 
-fn settings_to_copy(old: &Path, new: &Path) -> bool {
-    settings_file(old).exists() && !settings_file(new).exists()
+/// Copy the old settings, unless there are new ones already.
+fn take_over_settings(new: &Path) -> bool {
+    let Some(old) = new.parent().map(|configs| configs.join(IDENTIFIER)) else {
+        return false;
+    };
+    if !settings_file(&old).exists() || settings_file(new).exists() {
+        return false;
+    }
+    match copy_settings(&old, new) {
+        Ok(()) => true,
+        Err(e) => {
+            eprintln!("Could not take over the settings in {}: {e}", old.display());
+            false
+        }
+    }
 }
 
-/// Written beside the final file and renamed, so an interrupted copy is never
-/// mistaken for the settings.
 fn copy_settings(old: &Path, new: &Path) -> io::Result<()> {
     std::fs::create_dir_all(new)?;
+    // Present if the old app's last window on the GPU never drew: this one
+    // must not try the GPU again then.
+    let _ = std::fs::copy(old.join(graphics::PENDING), new.join(graphics::PENDING));
+    // Written beside the final file and renamed, so an interrupted copy is
+    // never mistaken for the settings.
     let unfinished = new.join("settings.json.old-app");
     std::fs::copy(settings_file(old), &unfinished)?;
     std::fs::rename(unfinished, settings_file(new))
@@ -138,16 +154,33 @@ mod tests {
     fn settings_are_copied_once_and_never_over_newer_ones() {
         let configs = configs("take-over");
         let (old, new) = (configs.join(IDENTIFIER), configs.join("new"));
-        assert!(!settings_to_copy(&old, &new), "nothing to take over");
+        assert!(!take_over_settings(&new), "nothing to take over");
 
         std::fs::create_dir_all(&old).unwrap();
         std::fs::write(settings_file(&old), "old").unwrap();
-        assert!(settings_to_copy(&old, &new));
-        copy_settings(&old, &new).unwrap();
+        assert!(take_over_settings(&new));
         assert_eq!(std::fs::read_to_string(settings_file(&new)).unwrap(), "old");
         assert!(settings_file(&old).exists(), "the old settings stay");
+        assert!(!new.join(graphics::PENDING).exists());
 
-        assert!(!settings_to_copy(&old, &new), "only the first start");
+        std::fs::write(settings_file(&new), "changed since").unwrap();
+        assert!(!take_over_settings(&new), "only once");
+        assert_eq!(
+            std::fs::read_to_string(settings_file(&new)).unwrap(),
+            "changed since"
+        );
+        std::fs::remove_dir_all(configs).unwrap();
+    }
+
+    #[test]
+    fn a_gpu_failure_is_taken_over_too() {
+        let configs = configs("take-over-gpu");
+        let (old, new) = (configs.join(IDENTIFIER), configs.join("new"));
+        std::fs::create_dir_all(&old).unwrap();
+        std::fs::write(settings_file(&old), "{}").unwrap();
+        std::fs::write(old.join(graphics::PENDING), "").unwrap();
+        assert!(take_over_settings(&new));
+        assert!(new.join(graphics::PENDING).exists());
         std::fs::remove_dir_all(configs).unwrap();
     }
 

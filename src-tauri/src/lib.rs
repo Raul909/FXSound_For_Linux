@@ -102,6 +102,22 @@ fn shut_down(state: &AppState) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // Started at login: process audio, but open no window.
+    let background = std::env::args()
+        .skip(1)
+        .any(|arg| arg == autostart::BACKGROUND_FLAG);
+
+    let instance = match instance::acquire(!background) {
+        instance::Instance::Primary(primary) => Arc::new(Mutex::new(Some(primary))),
+        instance::Instance::Secondary => {
+            if !background {
+                println!("Tonelynx is already running; bringing its window to the front.");
+            }
+            return;
+        }
+    };
+    let instance_for_setup = Arc::clone(&instance);
+
     let config_dir = graphics::config_dir();
     let took_over = legacy::take_over(config_dir.as_deref());
 
@@ -111,33 +127,14 @@ pub fn run() {
     // Mesa/Wayland, NVIDIA drivers, VMs) with "Could not create default EGL
     // display: EGL_BAD_PARAMETER", or wedges after the first paint.
     let graphics = graphics::apply(config_dir.as_deref());
-
-    // Started at login: process audio, but open no window.
-    let background = std::env::args()
-        .skip(1)
-        .any(|arg| arg == autostart::BACKGROUND_FLAG);
-
-    let instance = match instance::acquire(!background) {
-        instance::Instance::Primary(primary) => {
-            // This launch has read the marker (if any); clear it now that it
-            // is the one instance. `window::show` writes a new one. After a
-            // failed GPU launch it stays until the software window draws
-            // (`ui_ready`) or Tonelynx quits normally: the option is only
-            // turned off on disk a moment later, and if this launch died
-            // before that, the next one would try the GPU again.
-            if !graphics.previous_launch_failed {
-                graphics::disarm(config_dir.as_deref());
-            }
-            Arc::new(Mutex::new(Some(primary)))
-        }
-        instance::Instance::Secondary => {
-            if !background {
-                println!("Tonelynx is already running; bringing its window to the front.");
-            }
-            return;
-        }
-    };
-    let instance_for_setup = Arc::clone(&instance);
+    // This launch has read the marker (if any), so clear it; `window::show`
+    // writes a new one. After a failed GPU launch it stays until the software
+    // window draws (`ui_ready`) or Tonelynx quits normally: the option is only
+    // turned off on disk a moment later, and if this launch died before that,
+    // the next one would try the GPU again.
+    if !graphics.previous_launch_failed {
+        graphics::disarm(config_dir.as_deref());
+    }
 
     let app = tauri::Builder::default()
         // Logs go to stdout and to the app's log directory

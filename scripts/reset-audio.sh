@@ -6,6 +6,7 @@
 # quits. If it is killed outright (or crashes), they can be left as the
 # defaults with nothing behind them, so you hear nothing or send silence.
 # Starting Tonelynx again also cleans this up; this script does it without it.
+# Devices of the old app (FXSound for Linux, up to 1.7.1) are removed too.
 #
 # Usage: ./scripts/reset-audio.sh [output-device-name]
 #   With no argument, the first output device that is not Tonelynx's is used.
@@ -17,11 +18,11 @@ if ! pactl info >/dev/null 2>&1; then
     exit 1
 fi
 
-TARGET="${1:-$(pactl list short sinks | awk '$2 != "tonelynx_sink" && $2 != "tonelynx_mic_sink" && $2 != "auto_null" {print $2; exit}')}"
+TARGET="${1:-$(pactl list short sinks | awk '$2 !~ /^(tonelynx|fxsound)_(mic_)?sink$/ && $2 != "auto_null" {print $2; exit}')}"
 
 # Unload Tonelynx's device, plus any loopback early development builds wired
 # into it (scripts/setup-audio.sh in 1.1.x).
-MODULES=$(pactl list short modules | awk '/sink_name=tonelynx_sink/ || (/module-loopback/ && /tonelynx_sink/) {print $1}')
+MODULES=$(pactl list short modules | awk '/sink_name=(tonelynx|fxsound)_sink/ || (/module-loopback/ && /(tonelynx|fxsound)_sink/) {print $1}')
 if [ -z "$MODULES" ]; then
     echo "✓ No Tonelynx device present."
 else
@@ -38,8 +39,8 @@ else
 fi
 
 # The Tonelynx Microphone: its source first, then the sink feeding it.
-MIC_MODULES=$(pactl list short modules | awk '/source_name=tonelynx_mic( |$)/ {print $1}'; \
-              pactl list short modules | awk '/sink_name=tonelynx_mic_sink/ {print $1}')
+MIC_MODULES=$(pactl list short modules | awk '/source_name=(tonelynx|fxsound)_mic( |$)/ {print $1}'; \
+              pactl list short modules | awk '/sink_name=(tonelynx|fxsound)_mic_sink/ {print $1}')
 if [ -n "$MIC_MODULES" ]; then
     for m in $MIC_MODULES; do
         pactl unload-module "$m" && echo "✓ Removed Tonelynx Microphone module #$m"
