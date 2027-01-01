@@ -11,7 +11,6 @@ cross-correlation peak, so the report tells apart:
   * a train of arrivals     -> feedback (Tonelynx re-capturing its own output)
 """
 import json
-import struct
 import sys
 import wave
 

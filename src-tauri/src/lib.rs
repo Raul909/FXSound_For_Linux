@@ -100,7 +100,6 @@ fn shut_down(state: &AppState) {
     graphics::settle(state.config_dir.as_deref());
 }
 
-#[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     // Started at login: process audio, but open no window.
     let background = std::env::args()
