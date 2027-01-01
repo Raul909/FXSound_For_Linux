@@ -50,7 +50,7 @@ Exact commands for each distro are on the [download page](https://tonelynx.pages
 - Follows your output device and hot-plugged headphones. Volume keys keep working.
 - Keeps running from the tray with its window closed, and can start at login.
 - A dark and a light theme.
-- English, Deutsch, Español, Français, Italiano, Polski, Português (Brasil), Türkçe, Русский, Українська, 日本語 and 简体中文.
+- English, Deutsch, Español, Français, Italiano, Polski, Português (Brasil), Türkçe, Русский, Українська, Tiếng Việt, 日本語 and 简体中文.
 - No account, no ads, no telemetry.
 
 Design a preset in your browser, hear it on your own music and share it in the [EQ Lab](https://tonelynx.pages.dev/eq/). The [features page](https://tonelynx.pages.dev/features/) explains what each effect does and lists every preset's settings. [How it compares](https://tonelynx.pages.dev/compare/) with EasyEffects, JamesDSP and the other Linux equalizers.

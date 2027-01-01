@@ -15,7 +15,7 @@
 - **Microphone noise suppression** — Microphone tab → Process my microphone adds a "Tonelynx Microphone" with the background noise removed: Off, Light, Standard (RNNoise) or Voice isolation, plus Auto volume and Hear yourself
 - **Runs in the background** — close the window and processing continues; the tray icon reopens it, toggles processing or quits
 - **Start at login** — in the background, without the window (`tonelynx --background`)
-- **12 languages** — English (default), Deutsch, Español, Français, Italiano, Polski, Português (Brasil), Türkçe, Русский, Українська, 日本語, 简体中文
+- **13 languages** — English (default), Deutsch, Español, Français, Italiano, Polski, Português (Brasil), Türkçe, Русский, Українська, Tiếng Việt, 日本語, 简体中文
 - **Battery friendly** — the visualizer pauses in silence and whenever the window is hidden or minimized, Wayland included, and can be switched off
 - **Dark and light themes** — black and red, or a light one; the sun and moon switch at the top of the window changes between them
 - **Keyboard Accessible** — full keyboard navigation with ARIA roles on all sliders

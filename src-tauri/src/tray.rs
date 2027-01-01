@@ -56,6 +56,7 @@ fn labels(language: &str) -> [&'static str; 3] {
         "tr" => ["Tonelynx'i aç", "Ses işleme", "Tonelynx'ten çık"],
         "ru" => ["Открыть Tonelynx", "Обработка звука", "Выйти из Tonelynx"],
         "uk" => ["Відкрити Tonelynx", "Обробка звуку", "Вийти з Tonelynx"],
+        "vi" => ["Mở Tonelynx", "Xử lý âm thanh", "Thoát Tonelynx"],
         "ja" => ["Tonelynx を開く", "音声処理", "Tonelynx を終了"],
         "zh-CN" => ["打开 Tonelynx", "音效处理", "退出 Tonelynx"],
         _ => ["Open Tonelynx", "Audio processing", "Quit Tonelynx"],
@@ -213,7 +214,7 @@ mod tests {
     fn languages_match_the_interface() {
         // The codes offered in src/i18n.js.
         for code in [
-            "en", "de", "es", "fr", "it", "pl", "pt-BR", "tr", "ru", "uk", "ja", "zh-CN",
+            "en", "de", "es", "fr", "it", "pl", "pt-BR", "tr", "ru", "uk", "vi", "ja", "zh-CN",
         ] {
             assert!(is_language(code), "{code}");
         }
