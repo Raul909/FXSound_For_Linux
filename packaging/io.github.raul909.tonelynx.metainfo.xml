@@ -19,7 +19,7 @@
       <li>Save your own presets and share them as a file or a link</li>
       <li>Microphone noise suppression for calls, from Light to Voice isolation, with Auto volume</li>
       <li>A dark and a light theme</li>
-      <li>In English, German, Spanish, French, Italian, Polish, Brazilian Portuguese, Turkish, Russian, Ukrainian, Japanese and Simplified Chinese</li>
+      <li>In English, German, Spanish, French, Italian, Polish, Brazilian Portuguese, Turkish, Russian, Ukrainian, Vietnamese, Japanese and Simplified Chinese</li>
     </ul>
     <p>
       Tonelynx adds an output device called "Tonelynx", makes it the default and plays the processed sound on your real speakers or headphones. It works with PipeWire and PulseAudio.
