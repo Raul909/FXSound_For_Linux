@@ -15,7 +15,7 @@
 - **Microphone noise suppression** — Microphone tab → Process my microphone adds a "Tonelynx Microphone" with the background noise removed: Off, Light, Standard (RNNoise) or Voice isolation, plus Auto volume and Hear yourself
 - **Runs in the background** — close the window and processing continues; the tray icon reopens it, toggles processing or quits
 - **Start at login** — in the background, without the window (`tonelynx --background`)
-- **12 languages** — English (default), Deutsch, Español, Français, Italiano, Polski, Português (Brasil), Türkçe, Русский, Українська, 日本語, 简体中文
+- **13 languages** — English (default), Deutsch, Español, Français, Italiano, Polski, Português (Brasil), Türkçe, Русский, Українська, Tiếng Việt, 日本語, 简体中文
 - **Battery friendly** — the visualizer pauses in silence and whenever the window is hidden or minimized, Wayland included, and can be switched off
 - **Dark and light themes** — black and red, or a light one; the sun and moon switch at the top of the window changes between them
 - **Keyboard Accessible** — full keyboard navigation with ARIA roles on all sliders
@@ -39,15 +39,15 @@
 ### Debian / Ubuntu / Pop!_OS / Mint
 
 ```bash
-wget https://github.com/Raul909/Tonelynx/releases/latest/download/tonelynx_2.0.0_amd64.deb
-sudo apt install ./tonelynx_2.0.0_amd64.deb
+wget https://github.com/Raul909/Tonelynx/releases/latest/download/tonelynx_2.1.0_amd64.deb
+sudo apt install ./tonelynx_2.1.0_amd64.deb
 ```
 
 ### Fedora / RHEL / openSUSE
 
 ```bash
-wget https://github.com/Raul909/Tonelynx/releases/latest/download/tonelynx-2.0.0-1.x86_64.rpm
-sudo dnf install ./tonelynx-2.0.0-1.x86_64.rpm   # openSUSE: sudo zypper install ./tonelynx-2.0.0-1.x86_64.rpm
+wget https://github.com/Raul909/Tonelynx/releases/latest/download/tonelynx-2.1.0-1.x86_64.rpm
+sudo dnf install ./tonelynx-2.1.0-1.x86_64.rpm   # openSUSE: sudo zypper install ./tonelynx-2.1.0-1.x86_64.rpm
 ```
 
 ### Snap (systems running PipeWire)
@@ -66,9 +66,9 @@ device (the app says so in its window); use the AppImage or `.deb` instead.
 ### AppImage (any distro, Arch and Manjaro included)
 
 ```bash
-wget https://github.com/Raul909/Tonelynx/releases/latest/download/tonelynx_2.0.0_amd64.AppImage
-chmod +x tonelynx_2.0.0_amd64.AppImage
-./tonelynx_2.0.0_amd64.AppImage
+wget https://github.com/Raul909/Tonelynx/releases/latest/download/tonelynx_2.1.0_amd64.AppImage
+chmod +x tonelynx_2.1.0_amd64.AppImage
+./tonelynx_2.1.0_amd64.AppImage
 ```
 
 ### Coming from FXSound for Linux?

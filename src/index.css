@@ -954,10 +954,13 @@ select option {
   gap: 1.6rem;
 }
 
+/* In a narrow window the output gives way, never the status. */
 .status-bar__indicator {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   gap: 0.6rem;
+  white-space: nowrap;
 }
 
 .status-bar__dot {

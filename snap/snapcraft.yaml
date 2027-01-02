@@ -1,6 +1,6 @@
 name: tonelynx
 base: core22
-version: '2.0.0'
+version: '2.1.0'
 title: Tonelynx
 summary: Equalizer, bass boost and microphone noise suppression for Linux
 description: |
@@ -26,7 +26,7 @@ description: |
   * Runs from the system tray with its window closed, and can start at login
   * A dark and a light theme
   * English, Deutsch, Español, Français, Italiano, Polski, Português
-    (Brasil), Türkçe, Русский, Українська, 日本語 and 简体中文
+    (Brasil), Türkçe, Русский, Українська, Tiếng Việt, 日本語 and 简体中文
   * No account, no ads, no telemetry
 
   How it works: Tonelynx adds an output device called "Tonelynx" and makes it

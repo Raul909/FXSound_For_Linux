@@ -1,6 +1,6 @@
 [package]
 name = "tonelynx"
-version = "2.0.0"
+version = "2.1.0"
 description = "Audio enhancer for Linux with 10-band EQ and effects"
 authors = ["Tonelynx Contributors"]
 license = "MIT"

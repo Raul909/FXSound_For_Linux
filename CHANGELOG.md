@@ -10,6 +10,19 @@ Up to 1.7.1 the app had another name (see 2.0.0). The older entries use the new 
 
 ## [Unreleased]
 
+## [2.1.0] - 2027-01-02
+
+**Tonelynx now speaks Vietnamese.** Your settings and presets carry over from 2.0.0.
+
+### Added
+- **Tiếng Việt**, for the window and the tray menu (#551, by @lcaohoanq). Choose it in Settings → Language. That makes 13 languages.
+
+### Fixed
+- **The status at the bottom stays on one line in a narrow window.** In some languages, such as Japanese, Chinese, Spanish and Italian, it could wrap and squash its dot.
+
+### Changed
+- **Building from source uses [Bun](https://bun.com) instead of npm** (#549, by @lcaohoanq). The commands are in the README and the guide. The packages are the same as before.
+
 ## [2.0.0] - 2026-12-31
 
 **A new name: FXSound for Linux is now Tonelynx.** The old name read like an official Linux edition of FxSound, which it never was. It is the same app by the same people, and it stays free and open source. Tonelynx is inspired by FxSound for Windows, and is not affiliated with or endorsed by FxSound.
