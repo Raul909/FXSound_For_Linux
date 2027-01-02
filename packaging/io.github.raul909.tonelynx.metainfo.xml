@@ -52,6 +52,12 @@
   <developer_name>Tonelynx Contributors</developer_name>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="2.1.0" date="2027-01-02">
+      <description>
+        <p>Tonelynx now speaks Vietnamese, in the window and the tray menu: Settings, Language. That makes 13 languages.</p>
+        <p>Fixed: in a narrow window, the status at the bottom could wrap onto several lines in some languages.</p>
+      </description>
+    </release>
     <release version="2.0.0" date="2026-12-31">
       <description>
         <p>A new name: this app was called FXSound for Linux and is now Tonelynx. It is the same app by the same people.</p>

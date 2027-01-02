@@ -39,15 +39,15 @@
 ### Debian / Ubuntu / Pop!_OS / Mint
 
 ```bash
-wget https://github.com/Raul909/Tonelynx/releases/latest/download/tonelynx_2.0.0_amd64.deb
-sudo apt install ./tonelynx_2.0.0_amd64.deb
+wget https://github.com/Raul909/Tonelynx/releases/latest/download/tonelynx_2.1.0_amd64.deb
+sudo apt install ./tonelynx_2.1.0_amd64.deb
 ```
 
 ### Fedora / RHEL / openSUSE
 
 ```bash
-wget https://github.com/Raul909/Tonelynx/releases/latest/download/tonelynx-2.0.0-1.x86_64.rpm
-sudo dnf install ./tonelynx-2.0.0-1.x86_64.rpm   # openSUSE: sudo zypper install ./tonelynx-2.0.0-1.x86_64.rpm
+wget https://github.com/Raul909/Tonelynx/releases/latest/download/tonelynx-2.1.0-1.x86_64.rpm
+sudo dnf install ./tonelynx-2.1.0-1.x86_64.rpm   # openSUSE: sudo zypper install ./tonelynx-2.1.0-1.x86_64.rpm
 ```
 
 ### Snap (systems running PipeWire)
@@ -66,9 +66,9 @@ device (the app says so in its window); use the AppImage or `.deb` instead.
 ### AppImage (any distro, Arch and Manjaro included)
 
 ```bash
-wget https://github.com/Raul909/Tonelynx/releases/latest/download/tonelynx_2.0.0_amd64.AppImage
-chmod +x tonelynx_2.0.0_amd64.AppImage
-./tonelynx_2.0.0_amd64.AppImage
+wget https://github.com/Raul909/Tonelynx/releases/latest/download/tonelynx_2.1.0_amd64.AppImage
+chmod +x tonelynx_2.1.0_amd64.AppImage
+./tonelynx_2.1.0_amd64.AppImage
 ```
 
 ### Coming from FXSound for Linux?
