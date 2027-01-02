@@ -86,7 +86,6 @@ settle_output() {
     sleep 0.5
 }
 export -f queue_ms
-module_of() { pactl list short modules | awk -v n="sink_name=$1" 'index($0, n){print $1; exit}'; }
 
 echo; echo "=== 1. Launch"
 start_app

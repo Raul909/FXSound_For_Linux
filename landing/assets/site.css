@@ -321,9 +321,7 @@ td.yes { color: var(--ink); }
 .page-head { padding: clamp(40px, 6vw, 88px) 0 clamp(40px, 5vw, 72px); }
 .page-head .lead { margin-top: 24px; }
 .callout { border: 1px solid var(--ink); padding: 22px 24px; display: grid; gap: 8px; }
-.callout--warn { border-color: var(--accent-ink); }
 .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: start; }
-.figure-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
 .badge-snap img { height: 56px; width: auto; }
 
 /* ── EQ Lab ───────────────────────────────────────────────────────── */
@@ -469,7 +467,7 @@ input[type="range"] { accent-color: var(--accent); width: 100%; }
   .chain__step { border-left: 0 !important; border-top: 1px solid var(--ink); min-height: 0; gap: 8px; }
   .chain__step:first-child { border-top: 0; }
   .chain__step::after { display: none; }
-  .cols3, .split, .figure-pair { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .cols3, .split { grid-template-columns: minmax(0, 1fr); gap: 28px; }
   .shots { grid-template-columns: minmax(0, 1fr); max-width: 420px; }
   .row, .release { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .dls { grid-template-columns: minmax(0, 1fr); }

@@ -1637,7 +1637,7 @@ for (const key of Object.keys(STRINGS.en)) {
     }
 }
 
-export function isLanguage(code) {
+function isLanguage(code) {
     return Object.prototype.hasOwnProperty.call(STRINGS, code);
 }
 
