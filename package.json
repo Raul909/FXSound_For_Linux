@@ -1,6 +1,7 @@
 {
   "name": "tonelynx-app",
   "private": true,
+  "packageManager": "bun@1.4.5",
   "version": "2.0.0",
   "type": "module",
   "scripts": {

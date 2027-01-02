@@ -108,6 +108,10 @@ is a bypass: audio keeps flowing, unprocessed.
 
 ## Build from Source
 
+Install [Node.js 24](https://nodejs.org/) and [Bun](https://bun.com/docs/installation)
+before following the steps for your distribution. Use the Bun version listed
+in the `packageManager` field of `package.json`.
+
 ### Ubuntu / Debian
 
 ```bash
@@ -122,9 +126,9 @@ source $HOME/.cargo/env
 # Clone and build
 git clone https://github.com/Raul909/Tonelynx.git
 cd Tonelynx
-npm install
-npm run tauri:dev       # Development mode (hot reload)
-# npm run tauri:build   # Production binary (output in src-tauri/target/release)
+bun install --frozen-lockfile
+bun run tauri:dev       # Development mode (hot reload)
+# bun run tauri:build   # Production binary (output in src-tauri/target/release)
 ```
 
 ### Fedora / RHEL
@@ -141,8 +145,8 @@ source $HOME/.cargo/env
 # Clone and build
 git clone https://github.com/Raul909/Tonelynx.git
 cd Tonelynx
-npm install
-npm run tauri:dev
+bun install --frozen-lockfile
+bun run tauri:dev
 ```
 
 ### Arch Linux / Manjaro
@@ -159,8 +163,8 @@ source $HOME/.cargo/env
 # Clone and build
 git clone https://github.com/Raul909/Tonelynx.git
 cd Tonelynx
-npm install
-npm run tauri:dev
+bun install --frozen-lockfile
+bun run tauri:dev
 ```
 
 ---
@@ -173,6 +177,7 @@ npm run tauri:dev
 | Rust       | Audio processing backend |
 | React 19   | UI framework |
 | Vite       | Build tool |
+| Bun        | Dependency installation and package scripts |
 | PulseAudio | Linux audio system integration |
 | RustFFT    | Real-time spectrum analysis |
 
@@ -304,8 +309,8 @@ from `~/.local/share/io.github.raul909.tonelynx/logs/`.
 
 - Make sure all system dependencies are installed (see [Build from Source](#build-from-source))
 - Ensure Rust is up to date: `rustup update`
-- Ensure Node.js 20+ is installed: `node --version`
-- Clear build cache: `cd src-tauri && cargo clean && cd .. && npm run tauri:build`
+- Check Node.js 24 and Bun with `node --version` and `bun --version`.
+- Clear build cache: `cd src-tauri && cargo clean && cd .. && bun run tauri:build`
 
 ---
 

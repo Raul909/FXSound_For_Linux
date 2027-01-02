@@ -53,7 +53,9 @@ Merging to `main` redeploys the website (`.github/workflows/site.yml`), and the 
 
 ## Development setup
 
-**Prerequisites:** Rust (stable), Node.js 20+, and the Linux audio/webkit dev libraries.
+Install stable Rust, Node.js, [Bun](https://bun.com/docs/installation) and
+the Linux audio and WebKit development libraries. CI uses Node.js 24 and
+the Bun version pinned in `package.json`.
 
 ```bash
 # Debian / Ubuntu
@@ -70,17 +72,20 @@ Then:
 ```bash
 git clone https://github.com/Raul909/Tonelynx.git
 cd Tonelynx
-npm install
-npm run tauri:dev      # hot-reloading dev build
+bun install --frozen-lockfile
+bun run tauri:dev      # hot-reloading dev build
 ```
+
+When changing dependencies, use `bun add` or `bun remove` and commit
+`bun.lock` alongside `package.json`.
 
 ## Before you open a PR
 
 Please make sure these pass:
 
 ```bash
-npm run lint                      # frontend lint
-npm run build                     # frontend build
+bun run lint                      # frontend lint
+bun run build                     # frontend build
 cd src-tauri && cargo test        # Rust unit tests (audio engine)
 cargo fmt --check && cargo clippy # Rust formatting + lints
 ```
@@ -108,7 +113,7 @@ preservation, and reverb stability).
 
 ## Code style
 
-- **JavaScript/React:** follows the repo ESLint config (`npm run lint`).
+- **JavaScript/React:** follows the repo ESLint config (`bun run lint`).
 - **Rust:** `cargo fmt` defaults; prefer clear, allocation-free hot paths in the
   audio loop (it runs per audio buffer in real time).
 

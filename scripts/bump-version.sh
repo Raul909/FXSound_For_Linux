@@ -3,7 +3,7 @@
 #
 #   scripts/bump-version.sh 1.4.0
 #
-# Updates package.json + lock, Cargo.toml + Cargo.lock, tauri.conf.json,
+# Updates package.json, Cargo.toml + Cargo.lock, tauri.conf.json,
 # snapcraft.yaml, every page of the website (download file names, structured
 # data, labels) and GUIDE.md. The CHANGELOG entry and the AppStream <release>
 # are prose, so they stay yours to write; verify-version.sh fails until they
@@ -24,8 +24,8 @@ fi
 O=${OLD//./\\.}
 echo "Bumping $OLD -> $NEW"
 
-# npm keeps package.json and package-lock.json in step.
-npm version "$NEW" --no-git-tag-version >/dev/null
+# bun.lock does not store the root package version.
+bun pm pkg set "version=$NEW"
 
 # -i.bak works with both GNU and BSD sed; the backups are removed below.
 sed -i.bak -E "s/^version = \"$O\"/version = \"$NEW\"/" src-tauri/Cargo.toml

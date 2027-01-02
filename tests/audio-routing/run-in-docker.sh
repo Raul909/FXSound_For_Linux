@@ -6,7 +6,7 @@
 #   pa22  PulseAudio 15.99 (Ubuntu 22.04, Linux Mint 21)
 #   tiles the window in a tiling compositor instead (tests/tiling.sh);
 #         screenshots go to tiles/
-# Needs the frontend built first (npm ci && npm run build).
+# Needs the frontend built first (bun install --frozen-lockfile && bun run build).
 set -euo pipefail
 MODE="${1:-pw}"
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -19,7 +19,7 @@ case "$MODE" in
            mkdir -p "$ROOT/tiles" && chmod 777 "$ROOT/tiles" ;;
     *) echo "usage: $0 [pw|pa|pa22|tiles]" >&2; exit 2 ;;
 esac
-[ -f "$ROOT/dist/index.html" ] || { echo "Build the frontend first: npm ci && npm run build" >&2; exit 1; }
+[ -f "$ROOT/dist/index.html" ] || { echo "Build the frontend first: bun install --frozen-lockfile && bun run build" >&2; exit 1; }
 
 docker build --build-arg SERVER="$SERVER" --build-arg BASE="$BASE" -t "tonelynx-routing-$MODE" "$ROOT/tests/audio-routing"
 docker volume create tonelynx-routing-cargo >/dev/null

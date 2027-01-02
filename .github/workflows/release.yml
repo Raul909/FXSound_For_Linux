@@ -15,10 +15,6 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 24
-
       - uses: dtolnay/rust-toolchain@stable
 
       - name: Install system dependencies
@@ -31,10 +27,10 @@ jobs:
             libayatana-appindicator3-dev \
             librsvg2-dev libpulse-dev squashfs-tools
 
-      - run: npm ci
+      - uses: ./.github/actions/setup-frontend
 
       - name: Build Tauri app
-        run: npm run tauri:build
+        run: bun run tauri:build
 
       # Ship an AppImage that uses the system's libwayland: the bundled copy
       # broke WebKit next to newer Mesa releases (#516). Checked again here so
@@ -111,9 +107,12 @@ jobs:
       - name: Build the audio engine for the EQ Lab
         run: ./scripts/build-web-engine.sh
 
+      - uses: oven-sh/setup-bun@v2
+
       - name: Deploy to Cloudflare Pages
         uses: cloudflare/wrangler-action@v4
         with:
+          packageManager: bun
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           # --branch=main forces a PRODUCTION deploy. Tag pushes check out in
